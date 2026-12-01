@@ -18,12 +18,24 @@ const dmSans = DM_Sans({
   display: 'swap',
 })
 
+const title = `${brand.name} | Kachi Ghani Mustard Oil & Desi Ghee`
+const description =
+  'Shop kachi ghani mustard oil, cold-pressed oils and pure desi ghee from Sanjay Double Kohlu. Slow-pressed in a traditional kohlu, delivered across India.'
+
 export const metadata: Metadata = {
-  title: {
-    default: `${brand.name} | Kachi Ghani Mustard Oil, Cold-Pressed Oils & Desi Ghee`,
-    template: `%s | ${brand.name}`,
+  // Makes the share image and canonical URLs absolute.
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000'),
+  title: { default: title, template: `%s | ${brand.name}` },
+  description,
+  applicationName: brand.name,
+  openGraph: {
+    type: 'website',
+    locale: 'en_IN',
+    siteName: brand.name,
+    title,
+    description,
   },
-  description: brand.description,
+  twitter: { card: 'summary_large_image', title, description },
 }
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {

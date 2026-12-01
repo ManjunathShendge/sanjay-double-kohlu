@@ -1,3 +1,5 @@
+import type { Metadata } from 'next'
+
 import { BlogPreview } from './_components/blog-preview'
 import { Bestsellers } from './_components/bestsellers'
 import { CategoryRow } from './_components/category-row'
@@ -21,6 +23,11 @@ import {
   reviews,
   uses,
 } from './_data/home'
+
+// Title and description come from the root layout defaults.
+export const metadata: Metadata = {
+  alternates: { canonical: '/' },
+}
 
 export default function HomePage() {
   return (
