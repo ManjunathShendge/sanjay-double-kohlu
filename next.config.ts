@@ -1,9 +1,13 @@
 import type { NextConfig } from "next";
+import { sanity } from "next-sanity/live/cache-life";
 
 const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  // Sanity Live and the Sanity webhook invalidate cached content on publish,
+  // so the default time-based revalidation is turned off.
+  cacheLife: { default: sanity },
   turbopack: {
     rules: {
       "*.css": {

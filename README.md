@@ -1,5 +1,90 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
+## Ecommerce application structure
+
+The project uses a feature-oriented Next.js App Router structure. Routes live in `src/app`, shared UI in `src/components`, ecommerce domains in `src/features`, and shared infrastructure in `src/lib`. See `docs/architecture.md` for the rules behind each folder.
+
+```text
+src/
+├── app/
+│   ├── (shop)/              # storefront: home, catalog, product, cart, checkout
+│   ├── (auth)/              # login, register, password reset
+│   ├── (account)/           # orders, addresses, profile, wishlist
+│   ├── admin/               # admin dashboard
+│   ├── studio/              # embedded Sanity Studio (CMS editor)
+│   ├── api/
+│   │   ├── webhooks/        # payment, shipping and Sanity publish callbacks
+│   │   ├── health/          # liveness check
+│   │   └── cron/            # scheduled job triggers
+│   ├── error.tsx
+│   ├── global-error.tsx
+│   ├── not-found.tsx
+│   ├── sitemap.ts
+│   ├── robots.ts
+│   └── layout.tsx
+├── features/
+│   ├── auth/
+│   ├── users/               # profile, addresses, wishlist
+│   ├── catalog/             # products, variants, collections, search (content from Sanity)
+│   ├── content/             # blog, pages, FAQs, site settings (from Sanity)
+│   ├── reviews/
+│   ├── inventory/
+│   ├── cart/
+│   ├── checkout/
+│   ├── orders/              # order lifecycle, returns, refunds, support requests
+│   ├── payments/
+│   ├── promotions/
+│   ├── shipping/
+│   ├── notifications/
+│   └── reporting/           # analytics and reports
+├── components/
+│   ├── ui/
+│   ├── layout/
+│   ├── commerce/
+│   └── feedback/
+├── lib/
+│   ├── api/
+│   ├── auth/
+│   ├── config/
+│   ├── database/
+│   ├── errors/
+│   └── utils/
+├── hooks/
+├── providers/
+├── store/
+├── types/
+├── sanity/                  # CMS: env, client, live updates, schema, generated types
+├── instrumentation.ts       # server startup and error reporting
+└── test/
+    ├── unit/
+    ├── integration/
+    ├── fixtures/
+    └── mocks/
+
+db/
+└── migrations/              # database migrations
+e2e/
+docs/
+public/
+└── assets/
+    ├── images/
+    └── icons/
+```
+
+Pages read data through feature queries, and forms call feature Server Actions. Route Handlers in `src/app/api` exist only for callers outside the app, such as payment webhooks. Business rules and database access live inside each feature, never in `src/lib`.
+
+## Content management (Sanity)
+
+Products, collections, blog posts, pages, FAQs and site settings are edited in Sanity Studio at `/studio`. Stock levels and orders are not stored in Sanity: they live in the app database and are matched to product variants by SKU.
+
+Setup:
+
+1. Create a project at sanity.io/manage, or run `npx sanity@latest init` and choose the existing config.
+2. Copy `.env.example` to `.env.local` and fill in the `SANITY` values.
+3. In sanity.io/manage, add `http://localhost:3000` and the production URL under API > CORS origins, with credentials allowed.
+4. Add a webhook under API > Webhooks: URL `<site>/api/webhooks/sanity`, trigger on create, update and delete, HTTP method POST, and the secret from `SANITY_REVALIDATE_SECRET`.
+5. After changing the schema or a query, run `npm run typegen` to regenerate `src/sanity/types.ts`.
+
 ## Getting Started
 
 First, run the development server:

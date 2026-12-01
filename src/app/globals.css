@@ -1,26 +1,97 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/*
+ * Shiva Organic design tokens.
+ * Contrast-checked against WCAG AA: text on amber uses charcoal (7.7:1), never white (2.2:1).
+ * Amber as text uses --color-honey-ink, and badges use --color-terracotta-ink.
+ */
+@theme {
+  /* Brand */
+  --color-honey: #e8a317;
+  --color-honey-ink: #8a5a00;
+  --color-honey-soft: #fcefd3;
+  --color-honey-wash: #fdf6e7;
+  --color-forest: #1f3d2b;
+  --color-forest-deep: #17301f;
+  --color-forest-soft: #e6ede8;
+  --color-terracotta: #d9663d;
+  --color-terracotta-ink: #b5502a;
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+  /* Neutrals */
+  --color-cream: #fbf7f0;
+  --color-surface: #ffffff;
+  --color-charcoal: #1e1e1e;
+  --color-muted: #6b6b6b;
+  --color-line: #ece4d6;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  /* Type */
+  --font-display: var(--font-fraunces), "Georgia", "Times New Roman", serif;
+  --font-sans: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
+
+  /* Shape */
+  --radius-btn: 10px;
+  --radius-card: 16px;
+
+  /* Elevation */
+  --shadow-card: 0 1px 2px rgb(31 61 43 / 0.04), 0 8px 24px -14px rgb(31 61 43 / 0.14);
+  --shadow-lift: 0 22px 44px -20px rgb(31 61 43 / 0.3);
+
+  /* Motion */
+  --animate-marquee: marquee 38s linear infinite;
+
+  @keyframes marquee {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(-50%);
+    }
   }
 }
 
+html {
+  scroll-behavior: smooth;
+}
+
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-cream);
+  color: var(--color-charcoal);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-forest);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+/* Hero autoplay progress: the bar under the active thumbnail fills over one slide. */
+@keyframes hero-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* Horizontal scrollers keep scrolling but hide the bar. */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
 }

@@ -1,0 +1,194 @@
+import { defineArrayMember, defineField, defineType } from 'sanity'
+
+// Product content and pricing. Stock levels and orders are NOT stored here:
+// they live in the app database and are matched to variants by SKU.
+export const product = defineType({
+  name: 'product',
+  title: 'Product',
+  type: 'document',
+  groups: [
+    { name: 'main', title: 'Main', default: true },
+    { name: 'variants', title: 'Sizes & prices' },
+    { name: 'details', title: 'Details' },
+    { name: 'legal', title: 'Legal' },
+    { name: 'seo', title: 'SEO' },
+  ],
+  fields: [
+    defineField({
+      name: 'kind',
+      title: 'Product kind',
+      type: 'string',
+      group: 'main',
+      options: {
+        list: [
+          { title: 'Single product', value: 'single' },
+          { title: 'Bundle (taster pack, gift hamper)', value: 'bundle' },
+        ],
+        layout: 'radio',
+        direction: 'horizontal',
+      },
+      initialValue: 'single',
+      validation: (rule) => rule.required(),
+    }),
+    defineField({
+      name: 'title',
+      title: 'Name',
+      type: 'string',
+      group: 'main',
+      validation: (rule) => rule.required(),
+    }),
+    defineField({
+      name: 'slug',
+      title: 'URL slug',
+      type: 'slug',
+      group: 'main',
+      options: { source: 'title', maxLength: 96 },
+      validation: (rule) => rule.required(),
+    }),
+    defineField({
+      name: 'collections',
+      title: 'Collections',
+      type: 'array',
+      group: 'main',
+      description: 'Categories and "shop by" groups this product appears in.',
+      of: [defineArrayMember({ type: 'reference', to: [{ type: 'collection' }] })],
+      validation: (rule) => rule.unique(),
+    }),
+    defineField({
+      name: 'images',
+      title: 'Images',
+      type: 'array',
+      group: 'main',
+      description:
+        'The first image is the main image. Include a clear photo of the label showing MRP, net quantity and batch details.',
+      of: [
+        defineArrayMember({
+          type: 'image',
+          options: { hotspot: true },
+          fields: [
+            defineField({
+              name: 'alt',
+              title: 'Alternative text',
+              type: 'string',
+              validation: (rule) => rule.required(),
+            }),
+          ],
+        }),
+      ],
+      validation: (rule) => rule.required().min(1),
+    }),
+    defineField({
+      name: 'shortDescription',
+      title: 'Short description',
+      type: 'text',
+      rows: 3,
+      group: 'main',
+      validation: (rule) => rule.required().max(300),
+    }),
+    defineField({
+      name: 'variants',
+      title: 'Sizes & prices',
+      type: 'array',
+      group: 'variants',
+      description: 'Each size or pack is sold separately and has its own SKU and price.',
+      of: [defineArrayMember({ type: 'productVariant' })],
+      validation: (rule) => rule.required().min(1),
+    }),
+    defineField({
+      name: 'bundleItems',
+      title: 'Bundle contents',
+      type: 'array',
+      group: 'variants',
+      of: [defineArrayMember({ type: 'bundleItem' })],
+      hidden: ({ document }) => document?.kind !== 'bundle',
+      validation: (rule) =>
+        rule.custom((items, context) =>
+          context.document?.kind === 'bundle' && (!items || items.length === 0)
+            ? 'A bundle needs at least one item.'
+            : true,
+        ),
+    }),
+    defineField({
+      name: 'description',
+      title: 'Full description',
+      type: 'blockContent',
+      group: 'details',
+    }),
+    defineField({
+      name: 'highlights',
+      title: 'Highlights',
+      type: 'array',
+      group: 'details',
+      description: 'Short selling points, such as "Cold pressed" or "No preservatives".',
+      of: [defineArrayMember({ type: 'string' })],
+    }),
+    defineField({
+      name: 'extractionMethod',
+      title: 'Extraction method',
+      type: 'string',
+      group: 'details',
+      description: 'For oils only.',
+      options: {
+        list: [
+          { title: 'Cold pressed', value: 'cold-pressed' },
+          { title: 'Wood pressed (kachi ghani)', value: 'wood-pressed' },
+          { title: 'Expeller pressed', value: 'expeller-pressed' },
+          { title: 'Refined', value: 'refined' },
+        ],
+      },
+    }),
+    defineField({
+      name: 'ingredients',
+      title: 'Ingredients',
+      type: 'text',
+      rows: 2,
+      group: 'details',
+    }),
+    defineField({
+      name: 'usageInstructions',
+      title: 'How to use',
+      type: 'text',
+      rows: 3,
+      group: 'details',
+    }),
+    defineField({
+      name: 'storageInstructions',
+      title: 'Storage instructions',
+      type: 'text',
+      rows: 2,
+      group: 'details',
+    }),
+    defineField({
+      name: 'certifications',
+      title: 'Certifications',
+      type: 'array',
+      group: 'details',
+      of: [defineArrayMember({ type: 'string' })],
+      options: { layout: 'tags' },
+    }),
+    defineField({
+      name: 'compliance',
+      title: 'Legal declarations',
+      type: 'productCompliance',
+      group: 'legal',
+      validation: (rule) => rule.required(),
+    }),
+    defineField({
+      name: 'seo',
+      title: 'SEO',
+      type: 'seo',
+      group: 'seo',
+    }),
+  ],
+  preview: {
+    select: { title: 'title', kind: 'kind', media: 'images.0', variants: 'variants' },
+    prepare({ title, kind, media, variants }) {
+      const count = Array.isArray(variants) ? variants.length : 0
+      return {
+        title,
+        subtitle: `${kind === 'bundle' ? 'Bundle' : 'Product'} · ${count} size${count === 1 ? '' : 's'}`,
+        media,
+      }
+    },
+  },
+})
