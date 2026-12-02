@@ -1,5 +1,3 @@
-import type { ArtSpec } from '@/components/ui/product-art'
-
 export type ShopCategory = 'mustard' | 'ghee' | 'oils' | 'bulk' | 'gifting'
 
 /** What a product card needs. Maps from the Sanity product and its first variant. */
@@ -17,7 +15,6 @@ export interface ProductSummary {
   /** Rupees, tax inclusive. */
   price: number
   mrp: number
-  /** Real photo. When absent, the illustration in `art` is shown. */
-  image?: { src: string; alt: string }
-  art: ArtSpec
+  /** Product photograph. Interim lifestyle photos until product shots are uploaded to Sanity. */
+  image: { src: string; alt: string }
 }

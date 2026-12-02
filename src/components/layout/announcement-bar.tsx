@@ -1,20 +1,18 @@
-import { Droplets, MapPin, Truck } from 'lucide-react'
-
 import { brand } from '@/lib/config/brand'
 
 const items = [
-  { icon: Truck, text: `Free delivery on orders over ₹${brand.freeShippingThreshold}` },
-  { icon: Droplets, text: 'Kachi ghani, kohlu-pressed' },
-  { icon: MapPin, text: 'Delivering across India' },
+  `Complimentary delivery on orders over ₹${brand.freeShippingThreshold}`,
+  'Kachi ghani, kohlu-pressed',
+  'Delivering across India',
 ]
 
 export function AnnouncementBar() {
   return (
-    <div className="bg-forest text-white">
-      <ul className="mx-auto flex h-9 max-w-7xl items-center justify-center gap-6 px-6 text-xs font-medium tracking-wide">
-        {items.map(({ icon: Icon, text }, i) => (
-          <li key={text} className={i === 0 ? 'flex items-center gap-2' : 'hidden items-center gap-2 sm:flex'}>
-            <Icon aria-hidden className="size-3.5 text-honey" />
+    <div className="bg-navy-ink text-white/85">
+      <ul className="mx-auto flex h-9 max-w-340 items-center justify-center gap-8 px-6 text-[0.62rem] font-medium uppercase tracking-[0.28em]">
+        {items.map((text, i) => (
+          <li key={text} className={i === 0 ? 'flex items-center gap-8' : 'hidden items-center gap-8 md:flex'}>
+            {i > 0 ? <span aria-hidden className="size-1 rotate-45 bg-gold" /> : null}
             {text}
           </li>
         ))}

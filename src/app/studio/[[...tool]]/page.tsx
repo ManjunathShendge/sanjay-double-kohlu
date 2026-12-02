@@ -11,7 +11,7 @@ export default function StudioPage() {
   if (!isSanityConfigured) {
     return (
       <main className="grid min-h-svh place-items-center p-6 text-center">
-        <p className="max-w-md text-charcoal">
+        <p className="max-w-md text-ink">
           The content studio is not connected yet. Set <code>NEXT_PUBLIC_SANITY_PROJECT_ID</code> and redeploy.
         </p>
       </main>

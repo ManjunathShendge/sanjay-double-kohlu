@@ -1,9 +1,8 @@
-import { Clock } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
+import Image from 'next/image'
 import Link from 'next/link'
 
 import { Container, Section } from '@/components/ui/container'
-import { Honeycomb } from '@/components/ui/patterns'
-import { ProductArt } from '@/components/ui/product-art'
 import { RevealGroup, RevealItem } from '@/components/ui/reveal'
 import { SectionHeading } from '@/components/ui/section-heading'
 
@@ -13,31 +12,36 @@ export function BlogPreview({ posts }: { posts: typeof postsData }) {
   return (
     <Section aria-labelledby="blog-title">
       <Container>
-        <SectionHeading id="blog-title" eyebrow="The Journal" title="From Our Kitchen" viewAllHref="/blog" viewAllLabel="All articles" />
-        <RevealGroup as="ul" className="grid gap-6 md:grid-cols-3">
-          {posts.map((post) => (
-            <RevealItem as="li" key={post.href}>
-              <article className="group relative flex h-full flex-col overflow-hidden rounded-card bg-surface shadow-card transition-all duration-300 hover:-translate-y-1.5 hover:shadow-lift">
-                <div className="relative aspect-[16/10] overflow-hidden" style={{ backgroundColor: post.tint }}>
-                  <Honeycomb tone="green" className="opacity-40" />
-                  <div className="absolute inset-x-0 bottom-[-6%] mx-auto w-[46%] transition-transform duration-700 ease-out group-hover:-translate-y-2 group-hover:scale-105">
-                    <ProductArt art={post.art} title="" />
-                  </div>
-                </div>
-                <div className="flex flex-1 flex-col p-6">
-                  <p className="w-fit rounded-full bg-honey-soft px-3 py-1 text-[0.7rem] font-semibold uppercase tracking-[0.12em] text-honey-ink">
+        <SectionHeading id="blog-title" eyebrow="The Journal" title="From Our" italic="Kitchen" viewAllHref="/blog" viewAllLabel="All articles" />
+        <RevealGroup as="ul" className="grid gap-10 md:grid-cols-3 md:gap-8">
+          {posts.map((post, i) => (
+            <RevealItem as="li" key={post.href} className={i === 1 ? 'md:mt-16' : undefined}>
+              <article className="group relative flex h-full flex-col">
+                <div className="relative aspect-4/5 overflow-hidden rounded-card bg-parchment">
+                  <Image
+                    src={post.image.src}
+                    alt=""
+                    fill
+                    sizes="(min-width: 768px) 33vw, 100vw"
+                    className="object-cover transition-transform duration-[1.8s] ease-luxe group-hover:scale-[1.08]"
+                  />
+                  <span className="absolute inset-0 bg-navy-ink/0 transition-colors duration-700 group-hover:bg-navy-ink/20" />
+                  <span className="absolute left-5 top-5 bg-ivory/95 px-3 py-1.5 text-[0.6rem] font-medium uppercase tracking-[0.24em] text-navy backdrop-blur">
                     {post.tag}
-                  </p>
-                  <h3 className="mt-4 font-display text-xl font-medium leading-snug text-forest">
+                  </span>
+                </div>
+                <div className="flex flex-1 flex-col pt-6">
+                  <p className="text-[0.65rem] uppercase tracking-[0.24em] text-muted">{post.readTime}</p>
+                  <h3 className="mt-3 font-display text-[1.7rem] font-light leading-snug text-navy">
                     {/* The whole card is clickable through this link's stretched overlay. */}
-                    <Link href={post.href} className="after:absolute after:inset-0">
+                    <Link href={post.href} className="bg-linear-to-r from-gold to-gold bg-size-[0%_1px] bg-bottom-left bg-no-repeat transition-[background-size] duration-700 ease-luxe after:absolute after:inset-0 group-hover:bg-size-[100%_1px]">
                       {post.title}
                     </Link>
                   </h3>
-                  <p className="mt-auto flex items-center gap-1.5 pt-5 text-sm text-muted">
-                    <Clock aria-hidden className="size-4" />
-                    {post.readTime}
-                  </p>
+                  <span aria-hidden className="mt-5 inline-flex items-center gap-2 text-[0.68rem] font-medium uppercase tracking-[0.24em] text-gold-ink">
+                    Read the article
+                    <ArrowRight className="size-3.5 transition-transform duration-500 group-hover:translate-x-1.5" />
+                  </span>
                 </div>
               </article>
             </RevealItem>

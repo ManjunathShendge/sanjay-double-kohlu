@@ -8,6 +8,7 @@ import { Hero } from './_components/hero'
 import { Newsletter } from './_components/newsletter'
 import { OurStory } from './_components/our-story'
 import { PressStrip } from './_components/press-strip'
+import { PromiseBand } from './_components/promise-band'
 import { PromoBento } from './_components/promo-bento'
 import { ShopByUse } from './_components/shop-by-use'
 import { SocialProof } from './_components/social-proof'
@@ -33,6 +34,7 @@ export default function HomePage() {
   return (
     <>
       <Hero />
+      <PromiseBand />
       <CategoryRow categories={categories} />
       <PromoBento />
       <Bestsellers products={bestsellers} tabs={bestsellerTabs} />

@@ -1,4 +1,3 @@
-import type { ArtSpec } from '@/components/ui/product-art'
 import type { ProductSummary } from '@/features/catalog/types'
 
 /*
@@ -14,16 +13,31 @@ import type { ProductSummary } from '@/features/catalog/types'
  * - partner and press names (shown as "[Partner logo]" and "[Publication]")
  */
 
-// Colours for the product illustrations.
-const mustard = '#C98B1E'
-const groundnut = '#D9B26A'
-const til = '#7A4A26'
-const coconut = '#EFE8D6'
-const almond = '#E2B86B'
-const flax = '#B8862B'
-const ghee = '#F2D88C'
-const forest = '#1F3D2B'
-const kraft = '#8A5A00'
+// Interim photography (see public/images/CREDITS.md). Swap for real product
+// shots from Sanity before launch.
+export const photos = {
+  mustardOil: { src: '/images/hero-oil-jar.jpg', alt: 'Glass jar of golden mustard oil' },
+  ghee: { src: '/images/ghee-jar.jpg', alt: 'Jar of grainy, golden desi ghee' },
+  groundnut: { src: '/images/hero-groundnut.jpg', alt: 'Groundnuts and cold-pressed groundnut oil' },
+  sesame: { src: '/images/hero-sesame.jpg', alt: 'Sesame seeds and til oil' },
+  coconut: { src: '/images/hero-coconut.jpg', alt: 'Fresh coconut and virgin coconut oil' },
+  almonds: { src: '/images/almonds.jpg', alt: 'Almonds' },
+  flaxseed: { src: '/images/flaxseed.jpg', alt: 'Flax seeds' },
+  bottles: { src: '/images/oil-bottles.jpg', alt: 'Glass bottles of cold-pressed oil' },
+  bubbles: { src: '/images/oil-bubbles.jpg', alt: 'Fresh oil streaming from the press' },
+  hamper: { src: '/images/gift-hamper.jpg', alt: 'Premium festive gift hamper' },
+  pour: { src: '/images/oil-pour.jpg', alt: 'Golden oil pouring in a slow stream' },
+  field: { src: '/images/mustard-field.jpg', alt: 'Mustard fields in full yellow bloom' },
+  seeds: { src: '/images/mustard-seeds.jpg', alt: 'Mustard seeds, close up' },
+  press: { src: '/images/oil-mill.jpg', alt: 'Golden oil running from the press' },
+  tadka: { src: '/images/tadka-cooking.jpg', alt: 'Spices tempering in hot oil' },
+  frying: { src: '/images/deep-frying.jpg', alt: 'Frying in a kadai' },
+  pickles: { src: '/images/pickles.jpg', alt: 'Homemade achaar in jars' },
+  care: { src: '/images/hair-oil.jpg', alt: 'Oil for hair and body care' },
+  diya: { src: '/images/diya.jpg', alt: 'A lit brass diya' },
+  spices: { src: '/images/spices-kitchen.jpg', alt: 'Indian spices on a dark table' },
+} as const
+
 
 export const navLinks = [
   { label: 'Shop All', href: '/collections/all' },
@@ -41,7 +55,7 @@ export interface CategoryTile {
   name: string
   href: string
   count: number
-  art: ArtSpec
+  image: { src: string; alt: string }
 }
 
 export const categories: CategoryTile[] = [
@@ -49,35 +63,35 @@ export const categories: CategoryTile[] = [
     name: 'Kachi Ghani Mustard Oil',
     href: '/collections/mustard-oil',
     count: 6,
-    art: { kind: 'bottle', fill: mustard, label: 'Mustard' },
+    image: photos.mustardOil,
   },
-  { name: 'Desi Ghee', href: '/collections/desi-ghee', count: 4, art: { kind: 'ghee', fill: ghee, label: 'Desi Ghee' } },
+  { name: 'Desi Ghee', href: '/collections/desi-ghee', count: 4, image: photos.ghee },
   {
     name: 'Groundnut Oil',
     href: '/collections/groundnut-oil',
     count: 4,
-    art: { kind: 'bottle', fill: groundnut, label: 'Groundnut' },
+    image: photos.groundnut,
   },
-  { name: 'Til (Sesame) Oil', href: '/collections/til-oil', count: 3, art: { kind: 'bottle', fill: til, accent: kraft, label: 'Til' } },
+  { name: 'Til (Sesame) Oil', href: '/collections/til-oil', count: 3, image: photos.sesame },
   {
     name: 'Coconut Oil',
     href: '/collections/coconut-oil',
     count: 3,
-    art: { kind: 'bottle', fill: coconut, accent: forest, label: 'Coconut' },
+    image: photos.coconut,
   },
   {
     name: 'Almond & Speciality Oils',
     href: '/collections/speciality-oils',
     count: 5,
-    art: { kind: 'bottle', fill: almond, accent: kraft, label: 'Almond' },
+    image: photos.almonds,
   },
   {
     name: 'Bulk Tins (5 L & 15 L)',
     href: '/collections/bulk',
     count: 8,
-    art: { kind: 'tin', fill: mustard, label: '15 L' },
+    image: photos.press,
   },
-  { name: 'Gift Packs', href: '/collections/gifting', count: 4, art: { kind: 'box', fill: forest, label: 'Gift' } },
+  { name: 'Gift Packs', href: '/collections/gifting', count: 4, image: photos.hamper },
 ]
 
 export const bestsellers: ProductSummary[] = [
@@ -93,7 +107,7 @@ export const bestsellers: ProductSummary[] = [
     reviewCount: 640,
     price: 249,
     mrp: 290,
-    art: { kind: 'bottle', fill: mustard, label: 'Mustard' },
+    image: photos.mustardOil,
   },
   {
     id: 'p2',
@@ -107,7 +121,7 @@ export const bestsellers: ProductSummary[] = [
     reviewCount: 512,
     price: 399,
     mrp: 450,
-    art: { kind: 'ghee', fill: ghee, label: 'Desi Ghee' },
+    image: photos.ghee,
   },
   {
     id: 'p3',
@@ -121,7 +135,7 @@ export const bestsellers: ProductSummary[] = [
     reviewCount: 318,
     price: 329,
     mrp: 380,
-    art: { kind: 'bottle', fill: groundnut, label: 'Groundnut' },
+    image: photos.groundnut,
   },
   {
     id: 'p4',
@@ -135,7 +149,7 @@ export const bestsellers: ProductSummary[] = [
     reviewCount: 287,
     price: 1149,
     mrp: 1350,
-    art: { kind: 'tin', fill: mustard, label: '5 L' },
+    image: photos.bottles,
   },
   {
     id: 'p5',
@@ -149,7 +163,7 @@ export const bestsellers: ProductSummary[] = [
     reviewCount: 201,
     price: 449,
     mrp: 520,
-    art: { kind: 'bottle', fill: til, accent: kraft, label: 'Til' },
+    image: photos.sesame,
   },
   {
     id: 'p6',
@@ -163,7 +177,7 @@ export const bestsellers: ProductSummary[] = [
     reviewCount: 344,
     price: 749,
     mrp: 850,
-    art: { kind: 'ghee', fill: ghee, accent: '#B07F1F', label: 'Desi Ghee' },
+    image: photos.ghee,
   },
   {
     id: 'p7',
@@ -177,7 +191,7 @@ export const bestsellers: ProductSummary[] = [
     reviewCount: 96,
     price: 3249,
     mrp: 3750,
-    art: { kind: 'tin', fill: mustard, label: '15 L' },
+    image: photos.press,
   },
   {
     id: 'p8',
@@ -191,7 +205,7 @@ export const bestsellers: ProductSummary[] = [
     reviewCount: 158,
     price: 249,
     mrp: 290,
-    art: { kind: 'bottle', fill: coconut, accent: forest, label: 'Coconut' },
+    image: photos.coconut,
   },
   {
     id: 'p9',
@@ -205,7 +219,7 @@ export const bestsellers: ProductSummary[] = [
     reviewCount: 122,
     price: 599,
     mrp: 740,
-    art: { kind: 'box', fill: forest, label: 'Combo' },
+    image: photos.bottles,
   },
   {
     id: 'p10',
@@ -219,7 +233,7 @@ export const bestsellers: ProductSummary[] = [
     reviewCount: 134,
     price: 299,
     mrp: 349,
-    art: { kind: 'bottle', fill: almond, accent: kraft, label: 'Almond' },
+    image: photos.almonds,
   },
   {
     id: 'p11',
@@ -233,7 +247,7 @@ export const bestsellers: ProductSummary[] = [
     reviewCount: 61,
     price: 4499,
     mrp: 5100,
-    art: { kind: 'tin', fill: groundnut, label: '15 L' },
+    image: photos.press,
   },
   {
     id: 'p12',
@@ -247,7 +261,7 @@ export const bestsellers: ProductSummary[] = [
     reviewCount: 74,
     price: 1199,
     mrp: 1399,
-    art: { kind: 'box', fill: kraft, accent: '#FBF7F0', label: 'Festive' },
+    image: photos.hamper,
   },
   {
     id: 'p13',
@@ -261,7 +275,7 @@ export const bestsellers: ProductSummary[] = [
     reviewCount: 88,
     price: 279,
     mrp: 320,
-    art: { kind: 'bottle', fill: flax, accent: forest, label: 'Alsi' },
+    image: photos.flaxseed,
   },
 ]
 
@@ -274,14 +288,19 @@ export const bestsellerTabs = [
   { value: 'gifting', label: 'Gift Packs' },
 ] as const
 
-export type UseIcon = 'everyday' | 'frying' | 'pickles' | 'care' | 'puja'
-
-export const uses: { label: string; href: string; icon: UseIcon }[] = [
-  { label: 'Everyday Cooking', href: '/collections/everyday-cooking', icon: 'everyday' },
-  { label: 'Deep Frying', href: '/collections/deep-frying', icon: 'frying' },
-  { label: 'Pickles & Achaar', href: '/collections/pickles-achaar', icon: 'pickles' },
-  { label: 'Hair & Body Care', href: '/collections/hair-body-care', icon: 'care' },
-  { label: 'Puja & Diya', href: '/collections/puja-diya', icon: 'puja' },
+export const uses: {
+  label: string
+  note: string
+  href: string
+  image: { src: string; alt: string }
+  /** CSS object-position for the tall panel crop. */
+  focus?: string
+}[] = [
+  { label: 'Everyday Cooking', note: 'The aroma of a proper tadka', href: '/collections/everyday-cooking', image: photos.tadka },
+  { label: 'Deep Frying', note: 'High smoke point, clean finish', href: '/collections/deep-frying', image: photos.frying },
+  { label: 'Pickles & Achaar', note: 'Pungent, preserving, traditional', href: '/collections/pickles-achaar', image: photos.pickles },
+  { label: 'Hair & Body Care', note: 'Warm oil, slow ritual', href: '/collections/hair-body-care', image: photos.care },
+  { label: 'Puja & Diya', note: 'A pure flame for every prayer', href: '/collections/puja-diya', image: photos.diya, focus: '74% 72%' },
 ]
 
 export interface Deal {
@@ -333,23 +352,20 @@ export const posts = [
     tag: 'Oil Guide',
     readTime: '6 min read',
     href: '/blog/kachi-ghani-vs-refined-oil',
-    art: { kind: 'bottle', fill: mustard, label: 'Kachi Ghani' } as ArtSpec,
-    tint: '#FCEFD3',
+    image: photos.bubbles,
   },
   {
     title: 'Choosing the Right Oil for Every Indian Dish',
     tag: 'Cooking',
     readTime: '5 min read',
     href: '/blog/right-oil-for-indian-cooking',
-    art: { kind: 'bottle', fill: groundnut, label: 'Groundnut' } as ArtSpec,
-    tint: '#F6E7C8',
+    image: photos.spices,
   },
   {
     title: 'Desi Ghee: The Slow Way, Explained',
     tag: 'Desi Ghee',
     readTime: '4 min read',
     href: '/blog/desi-ghee-explained',
-    art: { kind: 'ghee', fill: ghee, label: 'Desi Ghee' } as ArtSpec,
-    tint: '#E6EDE8',
+    image: photos.ghee,
   },
 ]

@@ -1,112 +1,102 @@
 import { ArrowRight } from 'lucide-react'
+import Image from 'next/image'
 import Link from 'next/link'
 
 import { Container, Section } from '@/components/ui/container'
-import { Honeycomb } from '@/components/ui/patterns'
-import { ProductArt, type ArtSpec } from '@/components/ui/product-art'
 import { RevealGroup, RevealItem } from '@/components/ui/reveal'
 import { cn } from '@/lib/utils/format'
+
+import { photos } from '../_data/home'
 
 interface Promo {
   eyebrow: string
   title: string
+  italic: string
   text: string
   cta: string
   href: string
-  theme: 'cream' | 'forest' | 'amber'
-  art: ArtSpec[]
-  artLabel: string
+  image: { src: string; alt: string }
   className: string
 }
 
 const promos: Promo[] = [
   {
     eyebrow: 'Our Signature',
-    title: 'Kachi Ghani Mustard Oil from ₹249',
+    title: 'Kachi Ghani Mustard Oil,',
+    italic: 'from ₹249',
     text: 'Pressed slowly in a kohlu so the oil keeps its natural pungency, colour and aroma. The heart of every tadka.',
     cta: 'Shop Mustard Oil',
     href: '/collections/mustard-oil',
-    theme: 'cream',
-    art: [
-      { kind: 'bottle', fill: '#C98B1E', label: 'Mustard' },
-      { kind: 'tin', fill: '#C98B1E', label: '5 L' },
-    ],
-    artLabel: 'Bottle and tin of kachi ghani mustard oil',
-    className: 'lg:row-span-2 min-h-[22rem] lg:min-h-[34rem]',
+    image: photos.bubbles,
+    className: 'lg:row-span-2 min-h-120 lg:min-h-176',
   },
   {
     eyebrow: 'Pure Desi Ghee',
-    title: 'Slow-Cooked, Small Batches',
+    title: 'Slow-Cooked,',
+    italic: 'Small Batches',
     text: 'Golden, grainy ghee with the aroma of home-made.',
     cta: 'Shop Desi Ghee',
     href: '/collections/desi-ghee',
-    theme: 'forest',
-    art: [{ kind: 'ghee', fill: '#F2D88C', label: 'Desi Ghee' }],
-    artLabel: 'Jar of pure desi ghee',
-    className: 'min-h-[16rem]',
+    image: photos.ghee,
+    className: 'min-h-84',
   },
   {
     eyebrow: 'Bulk 15 L Tins',
-    title: 'For Kitchens & Shops',
+    title: 'For Kitchens',
+    italic: '& Shops',
     text: 'Better prices on 5 L and 15 L tins for restaurants, caterers and retailers.',
     cta: 'Shop Bulk Tins',
     href: '/collections/bulk',
-    theme: 'amber',
-    art: [{ kind: 'tin', fill: '#C98B1E', accent: '#D7DADF', label: '15 L' }],
-    artLabel: '15 litre tin of mustard oil',
-    className: 'min-h-[16rem]',
+    image: photos.press,
+    className: 'min-h-84',
   },
 ]
 
-const themes = {
-  cream: { card: 'bg-honey-wash border border-line', eyebrow: 'text-honey-ink', title: 'text-forest', text: 'text-muted', cta: 'bg-forest text-white hover:bg-forest-deep' },
-  forest: { card: 'bg-forest', eyebrow: 'text-honey', title: 'text-white', text: 'text-white/80', cta: 'bg-honey text-charcoal hover:bg-[#d4930f]' },
-  amber: { card: 'bg-honey', eyebrow: 'text-forest', title: 'text-charcoal', text: 'text-charcoal/80', cta: 'bg-forest text-white hover:bg-forest-deep' },
-} as const
-
 export function PromoBento() {
   return (
-    <Section aria-label="Featured offers">
+    <Section aria-label="Featured collections">
       <Container>
-        <RevealGroup className="grid gap-5 lg:grid-cols-[1.35fr_1fr] lg:grid-rows-2">
-          {promos.map((promo) => {
-            const t = themes[promo.theme]
-            const large = promo.theme === 'cream'
+        <RevealGroup className="grid gap-5 lg:grid-cols-[1.25fr_1fr] lg:grid-rows-2 lg:gap-6">
+          {promos.map((promo, i) => {
+            const large = i === 0
             return (
-              <RevealItem key={promo.title} className={cn('group relative overflow-hidden rounded-card', t.card, promo.className)}>
-                {promo.theme !== 'amber' ? (
-                  <Honeycomb tone={promo.theme === 'forest' ? 'white' : 'amber'} className="opacity-50 mask-[linear-gradient(to_left,black,transparent_70%)]" />
-                ) : null}
+              <RevealItem
+                key={promo.href}
+                className={cn('group relative isolate flex overflow-hidden rounded-card bg-navy-ink', promo.className)}
+              >
+                <Image
+                  src={promo.image.src}
+                  alt={promo.image.alt}
+                  fill
+                  sizes={large ? '(min-width: 1024px) 55vw, 100vw' : '(min-width: 1024px) 45vw, 100vw'}
+                  className="-z-20 object-cover transition-transform duration-[2s] ease-luxe group-hover:scale-[1.07]"
+                />
+                <div
+                  aria-hidden
+                  className="absolute inset-0 -z-10 bg-linear-to-t from-navy-ink/95 via-navy-ink/45 to-navy-ink/5 transition-opacity duration-700 group-hover:opacity-90"
+                />
+                {/* Inset gold frame. */}
+                <span
+                  aria-hidden
+                  className="pointer-events-none absolute inset-4 border border-gold-light/25 transition-[border-color,inset] duration-700 ease-luxe group-hover:inset-5 group-hover:border-gold-light/60 md:inset-5 md:group-hover:inset-6"
+                />
 
-                <div className={cn('relative z-10 flex h-full flex-col p-7 md:p-9', large ? 'max-w-sm pb-28 sm:pb-0' : 'max-w-[70%] sm:max-w-[62%]')}>
-                  <p className={cn('text-xs font-semibold uppercase tracking-[0.16em]', t.eyebrow)}>{promo.eyebrow}</p>
-                  <h3 className={cn('mt-3 font-display font-medium leading-tight', large ? 'text-4xl md:text-5xl' : 'text-2xl md:text-3xl', t.title)}>
-                    {promo.title}
+                <div className={cn('mt-auto flex flex-col p-9 text-white md:p-12', large ? 'max-w-lg' : 'max-w-sm')}>
+                  <p className="text-[0.68rem] font-medium uppercase tracking-[0.32em] text-gold-light">{promo.eyebrow}</p>
+                  <h3 className={cn('mt-4 font-display font-light leading-[1.02]', large ? 'text-5xl md:text-6xl' : 'text-4xl')}>
+                    {promo.title} <em className="text-gold-light">{promo.italic}</em>
                   </h3>
-                  <p className={cn('mt-3 text-sm leading-relaxed', t.text)}>{promo.text}</p>
+                  {/* Body copy eases open on hover for large screens; always visible elsewhere. */}
+                  <p className="mt-4 text-sm font-light leading-relaxed text-white/75 lg:max-h-0 lg:overflow-hidden lg:opacity-0 lg:transition-all lg:duration-700 lg:ease-luxe lg:group-hover:max-h-24 lg:group-hover:opacity-100 lg:group-focus-within:max-h-24 lg:group-focus-within:opacity-100">
+                    {promo.text}
+                  </p>
                   <Link
                     href={promo.href}
-                    className={cn('mt-auto inline-flex w-fit items-center gap-2 whitespace-nowrap rounded-btn px-5 py-2.5 text-sm font-semibold transition-colors', t.cta)}
+                    className="mt-6 inline-flex w-fit items-center gap-3 border-b border-gold-light/60 pb-1.5 text-[0.72rem] font-medium uppercase tracking-[0.24em] text-white transition-colors after:absolute after:inset-0 hover:text-gold-light"
                   >
                     {promo.cta}
-                    <ArrowRight aria-hidden className="size-4 transition-transform group-hover:translate-x-1" />
+                    <ArrowRight aria-hidden className="size-3.5 transition-transform duration-500 group-hover:translate-x-1.5" />
                   </Link>
-                </div>
-
-                {/* Product art bleeds off the bottom-right edge. */}
-                <div
-                  role="img"
-                  aria-label={promo.artLabel}
-                  className={cn(
-                    'pointer-events-none absolute transition-transform duration-700 ease-out group-hover:-translate-y-2 group-hover:-rotate-2',
-                    large ? '-bottom-10 -right-8 flex w-[78%] max-w-[26rem] md:-bottom-14' : '-bottom-12 -right-12 w-[46%] max-w-[15rem] sm:-right-10 sm:w-[52%]',
-                  )}
-                >
-                  {promo.art.map((art, i) => (
-                    <div key={i} className={cn(promo.art.length > 1 && (i === 0 ? 'w-[58%] translate-x-[18%]' : 'mt-[18%] w-[52%]'), promo.art.length === 1 && 'w-full')}>
-                      <ProductArt art={art} title="" />
-                    </div>
-                  ))}
                 </div>
               </RevealItem>
             )

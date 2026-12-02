@@ -52,10 +52,10 @@ export function AddToCartButton({
       aria-label={state === 'idle' ? `Add ${productName} to cart` : undefined}
       whileTap={{ scale: 0.97 }}
       className={cn(
-        'relative inline-flex w-full items-center justify-center overflow-hidden rounded-btn font-semibold transition-colors duration-300',
+        'relative inline-flex w-full items-center justify-center overflow-hidden rounded-btn font-medium uppercase transition-colors duration-500',
         'whitespace-nowrap',
-        compact ? 'h-9 px-3 text-xs' : 'h-11 px-2 text-sm sm:px-4',
-        state === 'added' ? 'bg-forest text-white' : 'bg-honey text-charcoal hover:bg-[#d4930f]',
+        compact ? 'h-9 px-3 text-[0.65rem] tracking-[0.18em]' : 'h-11 px-2 text-[0.7rem] tracking-[0.2em] sm:px-4',
+        state === 'added' ? 'bg-gold text-navy-ink' : 'bg-navy text-white hover:bg-navy-deep',
         className,
       )}
     >

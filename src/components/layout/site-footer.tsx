@@ -1,7 +1,7 @@
 import { Mail, Phone } from 'lucide-react'
 import Link from 'next/link'
 
-import { Honeycomb } from '@/components/ui/patterns'
+import { Ornament } from '@/components/ui/ornament'
 import { brand } from '@/lib/config/brand'
 
 import { Logo } from './logo'
@@ -41,24 +41,30 @@ const payments = ['UPI', 'Visa', 'Mastercard', 'Razorpay']
 
 export function SiteFooter() {
   return (
-    <footer className="relative overflow-hidden bg-forest text-white/80">
-      <Honeycomb tone="white" className="opacity-40 mask-[linear-gradient(to_bottom,black,transparent_60%)]" />
-      <div className="relative mx-auto max-w-7xl px-6 pb-10 pt-16 md:pt-20">
-        <div className="grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-3 lg:grid-cols-[1.4fr_1fr_1fr_1fr_1.4fr] lg:gap-12">
+    <footer className="relative overflow-hidden bg-navy-ink text-white/70">
+      {/* Gold hairline along the top edge. */}
+      <div aria-hidden className="h-px bg-linear-to-r from-transparent via-gold/70 to-transparent" />
+      <div className="relative mx-auto max-w-340 px-6 pb-10 pt-20 md:pt-28 lg:px-10">
+        <div className="mb-16 flex flex-col items-center text-center md:mb-20">
+          <p className="max-w-3xl font-display text-4xl font-light leading-tight text-white md:text-6xl">
+            Pure oils &amp; desi ghee, <em className="text-foil">the kohlu way.</em>
+          </p>
+          <Ornament tone="light" className="mt-8" />
+        </div>
+
+        <div className="grid grid-cols-2 gap-x-6 gap-y-12 border-t border-white/10 pt-16 md:grid-cols-3 lg:grid-cols-[1.5fr_1fr_1fr_1fr_1.4fr] lg:gap-12">
           <div className="col-span-2 max-w-xs md:col-span-3 lg:col-span-1">
             <Logo tone="light" />
-            <p className="mt-5 text-sm leading-relaxed">
-              {brand.description}
-            </p>
+            <p className="mt-6 text-sm font-light leading-relaxed">{brand.description}</p>
           </div>
 
           {columns.map((col) => (
             <nav key={col.title} aria-label={col.title}>
-              <h2 className="mb-4 font-display text-lg text-white">{col.title}</h2>
-              <ul className="space-y-2.5 text-sm">
+              <h2 className="mb-5 text-[0.65rem] font-medium uppercase tracking-[0.3em] text-gold-light">{col.title}</h2>
+              <ul className="space-y-3 text-sm font-light">
                 {col.links.map((link) => (
                   <li key={link.label}>
-                    <Link href={link.href} className="hover:text-honey">
+                    <Link href={link.href} className="transition-colors duration-300 hover:text-gold-light">
                       {link.label}
                     </Link>
                   </li>
@@ -68,26 +74,26 @@ export function SiteFooter() {
           ))}
 
           <div className="col-span-2 md:col-span-3 lg:col-span-1">
-            <h2 className="mb-4 font-display text-lg text-white">Contact &amp; Social</h2>
-            <ul className="space-y-3 text-sm">
+            <h2 className="mb-5 text-[0.65rem] font-medium uppercase tracking-[0.3em] text-gold-light">Contact &amp; Social</h2>
+            <ul className="space-y-3 text-sm font-light">
               <li className="flex items-start gap-2.5">
-                <Mail aria-hidden className="mt-0.5 size-4 shrink-0 text-honey" />
+                <Mail aria-hidden strokeWidth={1.5} className="mt-0.5 size-4 shrink-0 text-gold" />
                 {/* Placeholder until the client confirms contact details. */}
                 <span>{brand.supportEmail}</span>
               </li>
               <li className="flex items-start gap-2.5">
-                <Phone aria-hidden className="mt-0.5 size-4 shrink-0 text-honey" />
+                <Phone aria-hidden strokeWidth={1.5} className="mt-0.5 size-4 shrink-0 text-gold" />
                 <span>{brand.supportPhone}</span>
               </li>
             </ul>
-            <ul className="mt-5 flex flex-wrap gap-2">
+            <ul className="mt-6 flex flex-wrap gap-2">
               {brand.socials.map((s) => (
                 <li key={s.label}>
                   <a
                     href={s.href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-block rounded-full border border-white/25 px-3 py-1.5 text-xs font-medium hover:border-honey hover:text-honey"
+                    className="inline-block rounded-full border border-white/20 px-4 py-1.5 text-[0.62rem] font-medium uppercase tracking-[0.2em] transition-colors duration-300 hover:border-gold hover:text-gold-light"
                   >
                     {s.label}
                   </a>
@@ -97,16 +103,13 @@ export function SiteFooter() {
           </div>
         </div>
 
-        <div className="mt-14 flex flex-col gap-5 border-t border-white/15 pt-6 text-xs md:flex-row md:items-center md:justify-between">
+        <div className="mt-16 flex flex-col gap-5 border-t border-white/10 pt-6 text-xs font-light md:flex-row md:items-center md:justify-between">
           <p>© {brand.legalName} All rights reserved.</p>
           <div className="flex items-center gap-3">
             <span className="sr-only">We accept</span>
             <ul className="flex flex-wrap gap-2" aria-label="Payment methods">
               {payments.map((p) => (
-                <li
-                  key={p}
-                  className="rounded-md bg-white px-2.5 py-1 text-[0.7rem] font-bold tracking-wide text-forest"
-                >
+                <li key={p} className="border border-white/15 px-2.5 py-1 text-[0.6rem] font-medium uppercase tracking-[0.16em] text-white/80">
                   {p}
                 </li>
               ))}

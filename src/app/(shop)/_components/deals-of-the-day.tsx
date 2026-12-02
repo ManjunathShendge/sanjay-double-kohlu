@@ -1,63 +1,44 @@
 'use client'
 
 import { motion } from 'framer-motion'
+import Image from 'next/image'
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 
 import { ButtonLink } from '@/components/ui/button'
 import { Container, Section } from '@/components/ui/container'
-import { Honeycomb } from '@/components/ui/patterns'
-import { ProductArt } from '@/components/ui/product-art'
-import { Reveal, RevealGroup, RevealItem } from '@/components/ui/reveal'
+import { Reveal, RevealGroup, RevealItem, luxeEase } from '@/components/ui/reveal'
 import { SectionHeading } from '@/components/ui/section-heading'
 import { AddToCartButton } from '@/features/catalog/components/add-to-cart-button'
 import { ProductVisual } from '@/features/catalog/components/product-visual'
 import { discountPercent, formatINR } from '@/lib/utils/format'
 
-import type { Deal } from '../_data/home'
+import { photos, type Deal } from '../_data/home'
 
 export function DealsOfTheDay({ deals }: { deals: Deal[] }) {
   return (
     <Section aria-labelledby="deals-title">
       <Container>
-        <SectionHeading id="deals-title" eyebrow="Ends at midnight" title="Deals of the Day" viewAllHref="/collections/deals" />
+        <SectionHeading id="deals-title" eyebrow="Ends at midnight" title="Deals of" italic="the Day" viewAllHref="/collections/deals" />
 
-        <div className="grid gap-5 lg:grid-cols-[0.9fr_1.6fr]">
-          <Reveal className="relative flex min-h-[26rem] flex-col overflow-hidden rounded-card bg-forest p-8 text-white md:p-10">
-            <Honeycomb tone="white" className="opacity-60 mask-[linear-gradient(to_bottom,black,transparent_75%)]" />
-            <div className="relative z-10">
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-honey">Today only</p>
-              <h3 className="mt-3 max-w-xs font-display text-3xl font-medium leading-tight md:text-4xl">
-                Bring Nature Into Your Kitchen
+        <div className="grid gap-6 lg:grid-cols-[0.9fr_1.6fr]">
+          <Reveal className="grain relative isolate flex min-h-120 flex-col overflow-hidden rounded-card bg-navy-ink p-9 text-white md:p-12">
+            <Image src={photos.spices.src} alt="" fill sizes="(min-width: 1024px) 36vw, 100vw" className="-z-20 object-cover" />
+            <div aria-hidden className="absolute inset-0 -z-10 bg-linear-to-b from-navy-ink/95 via-navy-ink/75 to-navy-ink/40" />
+            <span aria-hidden className="pointer-events-none absolute inset-4 border border-gold-light/25 md:inset-5" />
+            <div className="relative">
+              <p className="text-[0.68rem] font-medium uppercase tracking-[0.32em] text-gold-light">Today only</p>
+              <h3 className="mt-4 max-w-xs font-display text-4xl font-light leading-[1.05] md:text-5xl">
+                The Kohlu&apos;s <em className="text-gold-light">Finest,</em> for Less
               </h3>
               <Countdown />
-              <ButtonLink href="/collections/deals" className="mt-7">
-                Shop Today&apos;s Deals
-              </ButtonLink>
             </div>
-            <div className="pointer-events-none relative mt-auto flex items-end justify-end gap-2 pt-6" aria-hidden>
-              <motion.div
-                className="w-[38%]"
-                initial={{ y: 40, opacity: 0 }}
-                whileInView={{ y: 0, opacity: 1 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.8, delay: 0.2 }}
-              >
-                <ProductArt art={{ kind: 'bottle', fill: '#C98B1E', label: 'Mustard' }} title="" />
-              </motion.div>
-              <motion.div
-                className="w-[44%]"
-                initial={{ y: 60, opacity: 0 }}
-                whileInView={{ y: 0, opacity: 1 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.8, delay: 0.35 }}
-              >
-                <ProductArt art={{ kind: 'ghee', fill: '#F2D88C', label: 'Desi Ghee' }} title="" />
-              </motion.div>
-            </div>
+            <ButtonLink href="/collections/deals" className="relative mt-auto w-fit">
+              Shop Today&apos;s Deals
+            </ButtonLink>
           </Reveal>
 
-          <RevealGroup as="ul" className="grid gap-4 sm:grid-cols-2">
+          <RevealGroup as="ul" className="grid gap-5 sm:grid-cols-2">
             {deals.map((deal) => (
               <RevealItem as="li" key={deal.product.id}>
                 <DealCard deal={deal} />
@@ -76,32 +57,31 @@ function DealCard({ deal }: { deal: Deal }) {
   const discount = discountPercent(product.price, product.mrp)
 
   return (
-    <article className="group flex h-full gap-4 rounded-card bg-surface p-4 shadow-card transition-all duration-300 hover:-translate-y-1 hover:shadow-lift">
+    <article className="group flex h-full gap-5 rounded-card border border-line bg-surface p-4 transition-[border-color,box-shadow] duration-500 hover:border-gold/50 hover:shadow-lift">
       <Link
         href={`/products/${product.slug}`}
         tabIndex={-1}
         aria-hidden
-        className="relative aspect-square w-28 shrink-0 self-start overflow-hidden rounded-xl bg-honey-wash p-2 sm:w-32"
+        className="relative aspect-4/5 w-28 shrink-0 self-stretch overflow-hidden rounded-card bg-parchment sm:w-32"
       >
-        <span className="relative block h-full w-full transition-transform duration-500 group-hover:scale-105">
-          <ProductVisual product={product} sizes="128px" />
-        </span>
+        <ProductVisual product={product} sizes="128px" className="transition-transform duration-[1.6s] ease-luxe group-hover:scale-110" />
         {discount > 0 ? (
-          <span className="absolute left-1.5 top-1.5 rounded-full bg-terracotta-ink px-2 py-0.5 text-[0.65rem] font-semibold text-white">
+          <span className="absolute left-2 top-2 bg-crimson px-1.5 py-0.5 text-[0.6rem] font-medium uppercase tracking-[0.14em] text-white">
             -{discount}%
           </span>
         ) : null}
       </Link>
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        <h3 className="line-clamp-2 text-sm font-semibold leading-snug text-charcoal">
-          <Link href={`/products/${product.slug}`} className="hover:text-forest">
+      <div className="flex min-w-0 flex-1 flex-col py-1">
+        <p className="text-[0.6rem] font-medium uppercase tracking-[0.26em] text-gold-ink">{product.categoryLabel}</p>
+        <h3 className="mt-1.5 line-clamp-2 font-display text-xl leading-tight text-navy">
+          <Link href={`/products/${product.slug}`} className="hover:text-gold-ink">
             {product.name}
-            <span className="font-normal text-muted"> · {product.size}</span>
           </Link>
         </h3>
-        <p className="mt-1.5 flex items-baseline gap-2">
-          <span className="font-bold text-charcoal">{formatINR(product.price)}</span>
+        <p className="mt-0.5 text-xs text-muted">{product.size}</p>
+        <p className="mt-2 flex items-baseline gap-2">
+          <span className="font-medium text-ink">{formatINR(product.price)}</span>
           <span className="text-xs text-muted line-through">
             <span className="sr-only">MRP </span>
             {formatINR(product.mrp)}
@@ -115,18 +95,18 @@ function DealCard({ deal }: { deal: Deal }) {
             aria-valuenow={sold}
             aria-valuemin={0}
             aria-valuemax={total}
-            className="h-2 overflow-hidden rounded-full bg-honey-soft"
+            className="h-px bg-line"
           >
             <motion.div
-              className="h-full rounded-full bg-terracotta"
+              className="-mt-px h-0.75 bg-linear-to-r from-gold to-crimson"
               initial={{ width: 0 }}
               whileInView={{ width: `${pct}%` }}
               viewport={{ once: true }}
-              transition={{ duration: 1.2, ease: [0.22, 1, 0.36, 1], delay: 0.2 }}
+              transition={{ duration: 1.6, ease: luxeEase, delay: 0.2 }}
             />
           </div>
-          <p className="mt-1.5 text-xs text-muted">
-            Sold: <span className="font-semibold text-charcoal">{sold}</span>/{total}
+          <p className="mt-2 text-[0.68rem] uppercase tracking-[0.16em] text-muted">
+            Sold <span className="font-medium text-ink">{sold}</span> of {total}
           </p>
         </div>
 
@@ -153,27 +133,35 @@ function Countdown() {
 
   const total = remaining === null ? null : Math.floor(remaining / 1000)
   const parts = [
-    { label: 'Days', value: total === null ? null : Math.floor(total / 86400) },
-    { label: 'Hours', value: total === null ? null : Math.floor((total % 86400) / 3600) },
-    { label: 'Mins', value: total === null ? null : Math.floor((total % 3600) / 60) },
-    { label: 'Secs', value: total === null ? null : total % 60 },
+    { label: 'Hours', value: total === null ? null : Math.floor(total / 3600) },
+    { label: 'Minutes', value: total === null ? null : Math.floor((total % 3600) / 60) },
+    { label: 'Seconds', value: total === null ? null : total % 60 },
   ]
 
   return (
-    <div className="mt-6">
+    <div className="mt-9">
       <p className="sr-only" aria-live="off">
-        {total === null ? '' : `Deals end in ${parts[1].value} hours and ${parts[2].value} minutes`}
+        {total === null ? '' : `Deals end in ${parts[0].value} hours and ${parts[1].value} minutes`}
       </p>
-      <ol aria-hidden className="flex gap-1.5 sm:gap-2.5">
+      <ol aria-hidden className="flex items-start gap-3 sm:gap-5">
         {parts.map((part, i) => (
-          <li key={part.label} className="flex items-center gap-1.5 sm:gap-2.5">
-            <span className="flex w-[3.4rem] flex-col items-center rounded-xl bg-white/10 py-2.5 ring-1 ring-white/15 sm:w-16">
-              <span className="font-display text-xl font-medium tabular-nums sm:text-2xl">
-                {part.value === null ? '--' : String(part.value).padStart(2, '0')}
+          <li key={part.label} className="flex items-start gap-3 sm:gap-5">
+            <span className="flex flex-col items-center">
+              <span className="relative block h-[3.6rem] overflow-hidden font-display text-6xl font-light leading-none tabular-nums text-white">
+                {/* Each new value slides up into place. */}
+                <motion.span
+                  key={part.value ?? 'empty'}
+                  className="block"
+                  initial={{ y: '60%', opacity: 0 }}
+                  animate={{ y: 0, opacity: 1 }}
+                  transition={{ duration: 0.5, ease: luxeEase }}
+                >
+                  {part.value === null ? '--' : String(part.value).padStart(2, '0')}
+                </motion.span>
               </span>
-              <span className="text-[0.6rem] uppercase tracking-[0.12em] text-white/70">{part.label}</span>
+              <span className="mt-2 text-[0.6rem] uppercase tracking-[0.28em] text-gold-light">{part.label}</span>
             </span>
-            {i < parts.length - 1 ? <span className="font-display text-lg text-honey sm:text-xl">:</span> : null}
+            {i < parts.length - 1 ? <span className="font-display text-5xl font-light leading-none text-gold/70">:</span> : null}
           </li>
         ))}
       </ol>

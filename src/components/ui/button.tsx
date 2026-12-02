@@ -2,26 +2,27 @@ import Link from 'next/link'
 
 import { cn } from '@/lib/utils/format'
 
-export type ButtonVariant = 'primary' | 'secondary' | 'forest' | 'light'
+export type ButtonVariant = 'gold' | 'navy' | 'outline' | 'light'
 export type ButtonSize = 'md' | 'lg'
 
+// The ::before layer wipes in from the left on hover for a slow, tailored fill.
 const base =
-  'inline-flex items-center justify-center gap-2 rounded-btn font-semibold transition-[background-color,color,border-color,transform] duration-200 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-60'
+  'relative isolate inline-flex items-center justify-center gap-2.5 overflow-hidden rounded-btn text-[0.78rem] font-medium uppercase tracking-[0.2em] transition-[color,border-color] duration-500 ease-luxe before:absolute before:inset-0 before:-z-10 before:origin-right before:scale-x-0 before:transition-transform before:duration-500 before:ease-luxe hover:before:origin-left hover:before:scale-x-100 active:scale-[0.99] disabled:pointer-events-none disabled:opacity-60'
 
 const variants: Record<ButtonVariant, string> = {
-  // Amber fill with charcoal text: white on amber fails WCAG AA (2.2:1).
-  primary: 'bg-honey text-charcoal hover:bg-[#d4930f]',
-  secondary: 'border-2 border-forest text-forest hover:bg-forest hover:text-white',
-  forest: 'bg-forest text-white hover:bg-forest-deep',
-  light: 'border-2 border-white/80 text-white hover:bg-white hover:text-forest',
+  // Navy text on gold: white on gold fails WCAG AA.
+  gold: 'bg-gold text-navy-ink before:bg-gold-light',
+  navy: 'bg-navy text-white before:bg-navy-deep',
+  outline: 'border border-navy/70 text-navy before:bg-navy hover:text-white',
+  light: 'border border-white/60 text-white before:bg-white hover:text-navy-ink',
 }
 
 const sizes: Record<ButtonSize, string> = {
-  md: 'h-11 px-5 text-sm',
-  lg: 'h-13 px-7 text-base',
+  md: 'h-11 px-6',
+  lg: 'h-14 px-9',
 }
 
-export function buttonClasses(variant: ButtonVariant = 'primary', size: ButtonSize = 'md', className?: string) {
+export function buttonClasses(variant: ButtonVariant = 'gold', size: ButtonSize = 'md', className?: string) {
   return cn(base, variants[variant], sizes[size], className)
 }
 

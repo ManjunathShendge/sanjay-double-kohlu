@@ -1,42 +1,56 @@
+import Image from 'next/image'
 import Link from 'next/link'
 
 import { Container, Section } from '@/components/ui/container'
-import { ProductArt } from '@/components/ui/product-art'
 import { RevealGroup, RevealItem } from '@/components/ui/reveal'
 import { SectionHeading } from '@/components/ui/section-heading'
 
 import type { CategoryTile } from '../_data/home'
 
+/** Arched photo tiles, echoing the temple arch, that scroll sideways on small screens. */
 export function CategoryRow({ categories }: { categories: CategoryTile[] }) {
   return (
     <Section aria-labelledby="categories-title">
       <Container>
         <SectionHeading
           id="categories-title"
-          eyebrow="Browse the pantry"
-          title="Shop by Category"
+          eyebrow="The Pantry"
+          title="Shop by"
+          italic="Category"
           viewAllHref="/collections/all"
+          align="center"
         />
       </Container>
 
-      {/* Scrolls sideways on small screens, becomes one row of eight on desktop. */}
       <RevealGroup
         as="ul"
-        className="no-scrollbar mx-auto flex max-w-7xl snap-x snap-mandatory gap-4 overflow-x-auto px-6 pb-4 lg:grid lg:grid-cols-8 lg:overflow-visible lg:pb-0"
+        className="no-scrollbar mx-auto flex max-w-340 snap-x snap-mandatory gap-5 overflow-x-auto px-6 pb-4 lg:grid lg:grid-cols-8 lg:gap-6 lg:overflow-visible lg:px-10 lg:pb-0"
       >
-        {categories.map((category) => (
-          <RevealItem as="li" key={category.name} className="w-[9.5rem] shrink-0 snap-start lg:w-auto">
-            <Link
-              href={category.href}
-              className="group flex h-full flex-col items-center rounded-[1.75rem] bg-surface px-3 pb-5 pt-4 text-center shadow-card transition-all duration-300 hover:-translate-y-1.5 hover:shadow-lift"
-            >
-              <span className="relative mb-3 grid aspect-square w-full place-items-center overflow-hidden rounded-full bg-honey-wash transition-colors duration-300 group-hover:bg-honey-soft">
-                <span className="block w-[78%] transition-transform duration-500 group-hover:scale-110 group-hover:-rotate-3">
-                  <ProductArt art={category.art} title="" className="pointer-events-none" />
-                </span>
+        {categories.map((category, i) => (
+          <RevealItem as="li" key={category.name} className="w-36 shrink-0 snap-start lg:w-auto">
+            <Link href={category.href} className="group flex h-full flex-col items-center text-center">
+              <span className="relative block aspect-3/4 w-full overflow-hidden rounded-t-full bg-parchment">
+                <Image
+                  src={category.image.src}
+                  alt=""
+                  fill
+                  sizes="(min-width: 1024px) 12vw, 9rem"
+                  className="object-cover transition-transform duration-[1.6s] ease-luxe group-hover:scale-110"
+                />
+                <span className="absolute inset-0 bg-navy-ink/10 transition-colors duration-700 group-hover:bg-navy-ink/0" />
+                {/* Gold arch outline that settles inward on hover. */}
+                <span
+                  aria-hidden
+                  className="absolute inset-0 rounded-t-full border border-gold-light/0 transition-all duration-700 ease-luxe group-hover:inset-1.5 group-hover:border-gold-light/80"
+                />
               </span>
-              <span className="text-sm font-semibold leading-snug text-charcoal">{category.name}</span>
-              <span className="mt-1 text-xs text-muted">{category.count} items</span>
+              <span className="mt-4 font-display text-[0.7rem] italic text-gold-ink">{String(i + 1).padStart(2, '0')}</span>
+              <span className="mt-1 font-display text-lg leading-tight text-navy transition-colors group-hover:text-gold-ink">
+                {category.name}
+              </span>
+              <span className="mt-1.5 text-[0.62rem] font-medium uppercase tracking-[0.24em] text-muted">
+                {category.count} items
+              </span>
             </Link>
           </RevealItem>
         ))}

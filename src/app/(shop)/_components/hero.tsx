@@ -1,44 +1,35 @@
 'use client'
 
 import { AnimatePresence, motion, useReducedMotion, type Variants } from 'framer-motion'
-import { ArrowRight } from 'lucide-react'
+import { ArrowLeft, ArrowRight } from 'lucide-react'
+import Image from 'next/image'
 import Link from 'next/link'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { buttonClasses } from '@/components/ui/button'
-import { IngredientArt, type IngredientKind } from '@/components/ui/ingredient-art'
-import { Honeycomb } from '@/components/ui/patterns'
-import { ProductArt, type ArtSpec } from '@/components/ui/product-art'
+import { luxeEase } from '@/components/ui/reveal'
 import { cn, formatINR } from '@/lib/utils/format'
 
 /* ------------------------------------------------------------------ */
-/* Data: one object per slide. Thumbnails are just an index selector.  */
+/* Data: one object per slide.                                         */
 /* ------------------------------------------------------------------ */
 
 interface Slide {
   id: string
   eyebrow: string
   titleLine1: string
+  /** Set in gold italic. */
   titleLine2: string
-  /** Replaces the first "O" of line 2 with an oil-drop glyph, e.g. in "Oil". */
-  dropReplacesO: boolean
   /** Max 45 words. */
   description: string
   price: number
   size: string
   ctaLink: string
-  /** Name shown in the thumbnail tooltip. */
+  /** Name shown on the slide tab. */
   name: string
-  product: ArtSpec
-  /** Optional cut-out photo. When present it replaces the illustration. */
-  heroImage?: { src: string; alt: string }
-  floating: [Floating, Floating, Floating]
-  accentColor: string
-}
-
-interface Floating {
-  kind: IngredientKind
-  color?: string
+  image: { src: string; alt: string }
+  /** CSS object-position, so the subject stays clear of the text column. */
+  focus: string
 }
 
 const slides: Slide[] = [
@@ -47,135 +38,102 @@ const slides: Slide[] = [
     eyebrow: 'Our Signature Oil',
     titleLine1: 'Kachi Ghani',
     titleLine2: 'Mustard Oil',
-    dropReplacesO: true,
     description:
       'Pressed slowly in a traditional kohlu from hand-picked mustard seeds. Sharp, pungent and full of the aroma that defines home cooking, from tadka to achaar.',
     price: 249,
     size: '1 L',
     ctaLink: '/products/kachi-ghani-mustard-oil-1l',
     name: 'Mustard Oil',
-    product: { kind: 'bottle', fill: '#C98B1E', label: 'Mustard' },
-    floating: [{ kind: 'flower' }, { kind: 'seeds', color: '#A8752A' }, { kind: 'leaf' }],
-    accentColor: '#E8A317',
+    image: { src: '/images/hero-oil-jar.jpg', alt: 'Glass jar of golden mustard oil' },
+    focus: '50% 50%',
   },
   {
     id: 'ghee',
     eyebrow: 'Slow-Cooked, Small Batches',
     titleLine1: 'Pure Desi',
     titleLine2: 'Cow Ghee',
-    dropReplacesO: false,
     description:
       'Slow-cooked from cultured butter until golden and grainy. A rich, nutty aroma for rotis, dal and sweets, made the way it was always made at home.',
     price: 399,
     size: '500 ml',
     ctaLink: '/products/pure-desi-ghee-500ml',
     name: 'Desi Ghee',
-    product: { kind: 'ghee', fill: '#F2D88C', label: 'Desi Ghee' },
-    floating: [{ kind: 'pot' }, { kind: 'drop', color: '#E9BE4A' }, { kind: 'ladle' }],
-    accentColor: '#D9A441',
+    image: { src: '/images/ghee-jar.jpg', alt: 'Jar of grainy, golden desi ghee' },
+    focus: '50% 35%',
   },
   {
     id: 'groundnut',
     eyebrow: 'For Everyday Frying',
     titleLine1: 'Cold-Pressed',
     titleLine2: 'Groundnut Oil',
-    dropReplacesO: true,
     description:
       'Light, nutty and well suited to everyday frying and sautéing. Pressed from bold groundnut kernels, with nothing added and nothing refined away.',
     price: 329,
     size: '1 L',
     ctaLink: '/products/cold-pressed-groundnut-oil-1l',
     name: 'Groundnut Oil',
-    product: { kind: 'bottle', fill: '#D9B26A', label: 'Groundnut' },
-    floating: [{ kind: 'peanut' }, { kind: 'peanut', color: '#C9A066' }, { kind: 'drop', color: '#E0BE6E' }],
-    accentColor: '#C8956A',
+    image: { src: '/images/hero-groundnut.jpg', alt: 'Groundnuts on a dark table' },
+    focus: '50% 70%',
   },
   {
     id: 'til',
     eyebrow: 'A Traditional Favourite',
     titleLine1: 'Kohlu-Pressed',
     titleLine2: 'Til Oil',
-    dropReplacesO: false,
     description:
       'Pressed from sesame seeds for a deep, earthy flavour. Loved in South Indian cooking, in winter sweets, and as a traditional massage oil.',
     price: 449,
     size: '1 L',
     ctaLink: '/products/kohlu-pressed-til-oil-1l',
     name: 'Til Oil',
-    product: { kind: 'bottle', fill: '#7A4A26', accent: '#8A5A00', label: 'Til' },
-    floating: [{ kind: 'seeds', color: '#EDE3CF' }, { kind: 'drop', color: '#9A6A3A' }, { kind: 'leaf', color: '#6F8F4E' }],
-    accentColor: '#D9663D',
+    image: { src: '/images/hero-sesame.jpg', alt: 'Sesame seeds' },
+    focus: '30% 40%',
   },
   {
     id: 'coconut',
     eyebrow: 'Kitchen & Care',
     titleLine1: 'Virgin',
     titleLine2: 'Coconut Oil',
-    dropReplacesO: true,
     description:
       'Pressed from fresh coconut for a clean, mild aroma. Cook with it every day, or use it for hair and skin care.',
     price: 249,
     size: '500 ml',
     ctaLink: '/products/virgin-coconut-oil-500ml',
     name: 'Coconut Oil',
-    product: { kind: 'bottle', fill: '#EFE8D6', accent: '#1F3D2B', label: 'Coconut' },
-    floating: [{ kind: 'coconut' }, { kind: 'leaf', color: '#4F7A45' }, { kind: 'drop', color: '#E8E2CF' }],
-    accentColor: '#8FB59A',
+    image: { src: '/images/hero-coconut.jpg', alt: 'Fresh coconut halves on a dark table' },
+    focus: '45% 50%',
   },
 ]
 
-const SLIDE_MS = 6000
-/** EXIT (~350ms) plus ENTER (~700ms). */
-const LOCK_MS = 1050
-const ease = [0.22, 1, 0.36, 1] as const
-
-/** Positions around the hero product, with the direction each piece drifts on exit. */
-const floatingSlots = [
-  { className: 'left-[2%] top-[14%] w-[20%]', out: [-1, -1], idle: 4.2 },
-  { className: 'right-[0%] top-[6%] w-[17%]', out: [1, -1], idle: 5.4 },
-  // Third piece is hidden on mobile, per spec.
-  { className: 'bottom-[10%] left-[8%] hidden w-[15%] md:block', out: [-1, 1], idle: 4.8 },
-]
-
-/* Soft-edged organic shapes, used as CSS masks so the honeycomb is clipped too. */
-const blobDesktop = svgUrl(
-  `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'><path d='M0 0 H74 C92 10 78 30 88 48 C98 66 80 84 90 100 H0 Z'/></svg>`,
-)
-const blobMobile = svgUrl(
-  `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'><path d='M0 0 H100 V78 C82 92 64 82 48 90 C30 99 14 88 0 94 Z'/></svg>`,
-)
-
-function svgUrl(svg: string) {
-  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`
-}
+const SLIDE_MS = 7000
+/** Long enough for the outgoing text to clear before the next arrives. */
+const LOCK_MS = 1200
 
 /* ------------------------------------------------------------------ */
 
 export function Hero() {
-  const [[index, direction], setSlide] = useState<[number, 1 | -1]>([0, 1])
+  const [index, setIndex] = useState(0)
   const [locked, setLocked] = useState(false)
   const [hovered, setHovered] = useState(false)
   const [focusWithin, setFocusWithin] = useState(false)
   const [tabHidden, setTabHidden] = useState(false)
-  const isMobile = useMediaQuery('(max-width: 767px)')
   const reduce = useReducedMotion() ?? false
   const tabsRef = useRef<HTMLDivElement>(null)
 
   const slide = slides[index]
-  const k = isMobile ? 0.5 : 1
   const paused = hovered || focusWithin || tabHidden || reduce
 
   const goTo = useCallback(
-    (next: number, dir?: 1 | -1) => {
+    (next: number) => {
       if (locked || next === index) return
       setLocked(true)
-      setSlide([next, dir ?? (next > index ? 1 : -1)])
+      setIndex(next)
       setTimeout(() => setLocked(false), reduce ? 350 : LOCK_MS)
     },
     [index, locked, reduce],
   )
-  const next = useCallback(() => goTo((index + 1) % slides.length, 1), [goTo, index])
-  const prev = useCallback(() => goTo((index - 1 + slides.length) % slides.length, -1), [goTo, index])
+  const next = useCallback(() => goTo((index + 1) % slides.length), [goTo, index])
+  const prev = useCallback(() => goTo((index - 1 + slides.length) % slides.length), [goTo, index])
 
   // Pause autoplay while the tab is hidden.
   useEffect(() => {
@@ -184,7 +142,7 @@ export function Hero() {
     return () => document.removeEventListener('visibilitychange', onVisibility)
   }, [])
 
-  // Keep the active thumbnail visible in the scrollable mobile row.
+  // Keep the active tab visible in the scrollable mobile row.
   useEffect(() => {
     const row = tabsRef.current
     const active = row?.querySelector<HTMLElement>(`[data-index="${index}"]`)
@@ -203,7 +161,7 @@ export function Hero() {
     if (!(e.key in keys)) return
     e.preventDefault()
     const target = keys[e.key]
-    goTo(target, e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : undefined)
+    goTo(target)
     tabsRef.current?.querySelector<HTMLButtonElement>(`[data-index="${target}"]`)?.focus()
   }
 
@@ -224,72 +182,112 @@ export function Hero() {
         }
       }}
       style={{ touchAction: 'pan-y' }}
-      className="relative isolate overflow-hidden"
+      className="grain relative isolate flex min-h-[min(max(40rem,calc(100svh-7rem)),56rem)] flex-col overflow-hidden bg-navy-ink text-white"
     >
-      {/* Deep green organic shape: anchored left on desktop, a top band on mobile. */}
+      {/* ---------------- Photography: crossfade with a slow Ken Burns push ----------------
+          Every slide stays mounted, so all photos load up front and crossfades never flash. */}
+      {slides.map((s, i) => {
+        const active = i === index
+        return (
+          <motion.div
+            key={s.id}
+            aria-hidden
+            className="absolute inset-0 -z-20"
+            initial={false}
+            animate={{ opacity: active ? 1 : 0 }}
+            transition={{ duration: reduce ? 0.3 : 1.4, ease: 'easeInOut' }}
+          >
+            <motion.div
+              // Remounting on activation restarts the push-in from full zoom.
+              key={active ? `${s.id}-on` : `${s.id}-off`}
+              className="absolute inset-0"
+              initial={reduce || !active ? false : { scale: 1.14 }}
+              animate={reduce || !active ? undefined : { scale: 1 }}
+              transition={{ duration: SLIDE_MS / 1000 + 2, ease: 'linear' }}
+            >
+              <Image
+                src={s.image.src}
+                alt=""
+                fill
+                sizes="100vw"
+                preload={i === 0}
+                className="object-cover"
+                style={{ objectPosition: s.focus }}
+              />
+            </motion.div>
+          </motion.div>
+        )
+      })}
+
+      {/* Navy wash: deep on the text side, clear over the subject. */}
       <div
         aria-hidden
-        className="absolute inset-x-0 top-0 -z-10 h-100 bg-forest mask-(--blob-m) mask-size-[100%_100%] md:inset-y-0 md:right-auto md:h-auto md:w-[54%] md:mask-(--blob-d)"
-        style={{ '--blob-m': blobMobile, '--blob-d': blobDesktop } as React.CSSProperties}
-      >
-        {/* Honeycomb lines at about 6% visible opacity. */}
-        <Honeycomb tone="white" className="opacity-35" />
+        className="absolute inset-0 -z-10 bg-linear-to-t from-navy-ink via-navy-ink/55 to-navy-ink/30 md:bg-linear-to-r md:from-navy-ink/95 md:via-navy-ink/60 md:to-navy-ink/5"
+      />
+      <div aria-hidden className="absolute inset-x-0 bottom-0 -z-10 h-56 bg-linear-to-t from-navy-ink/90 to-transparent" />
+
+      {/* ---------------- Copy ---------------- */}
+      <div className="mx-auto flex w-full max-w-340 flex-1 items-end px-6 pb-10 pt-28 md:items-center md:pb-16 md:pt-20 lg:px-10">
+        <div id="hero-panel" role="tabpanel" aria-labelledby={`hero-tab-${index}`} aria-live="polite" className="max-w-2xl">
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div key={slide.id} initial="enter" animate="center" exit="exit">
+              <motion.p
+                variants={fade(0.1, reduce)}
+                className="mb-6 flex items-center gap-4 text-[0.7rem] font-medium uppercase tracking-[0.36em] text-gold-light"
+              >
+                <motion.span
+                  aria-hidden
+                  className="h-px w-12 origin-left bg-gold-light"
+                  variants={reduce ? undefined : line}
+                />
+                {slide.eyebrow}
+              </motion.p>
+
+              <h1 className="font-display text-[3.4rem] font-light leading-[0.95] tracking-[-0.01em] sm:text-7xl lg:text-[6.6rem]">
+                <span className="sr-only">
+                  {slide.titleLine1} {slide.titleLine2}
+                </span>
+                <MaskLine delay={0.15} reduce={reduce}>
+                  {slide.titleLine1}
+                </MaskLine>
+                <MaskLine delay={0.28} reduce={reduce} className="text-foil italic">
+                  {slide.titleLine2}
+                </MaskLine>
+              </h1>
+
+              <motion.p
+                variants={fade(0.5, reduce)}
+                className="mt-7 max-w-md text-[0.95rem] font-light leading-relaxed text-white/75 md:text-base"
+              >
+                {slide.description}
+              </motion.p>
+
+              <motion.div variants={fade(0.62, reduce)} className="mt-10 flex flex-wrap items-center gap-4">
+                <Link href={slide.ctaLink} className={buttonClasses('gold', 'lg', 'group')}>
+                  Shop Now · {formatINR(slide.price)}
+                  <ArrowRight aria-hidden className="size-4 transition-transform duration-500 group-hover:translate-x-1" />
+                </Link>
+                <Link href="/collections/all" className={buttonClasses('light', 'lg')}>
+                  Explore the Range
+                </Link>
+              </motion.div>
+              <motion.p variants={fade(0.7, reduce)} className="mt-4 text-xs tracking-[0.2em] text-white/50 uppercase">
+                {slide.size} pack
+              </motion.p>
+            </motion.div>
+          </AnimatePresence>
+        </div>
       </div>
 
-      <div className="mx-auto grid max-w-7xl items-center gap-6 px-6 pb-10 pt-6 md:min-h-160 md:grid-cols-[45%_55%] md:gap-0 md:pb-14 md:pt-10 lg:min-h-[min(760px,calc(100svh-150px))]">
-        {/* ---------------- Text column ---------------- */}
-        <div className="relative z-10 md:pr-8">
-          <div id="hero-panel" role="tabpanel" aria-labelledby={`hero-tab-${index}`} aria-live="polite">
-            <AnimatePresence mode="wait" initial={false}>
-              <motion.div key={slide.id} initial="enter" animate="center" exit="exit">
-                <motion.p
-                  variants={textVariants(0, 0, k, reduce)}
-                  className="mb-4 inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-honey-ink md:text-honey"
-                >
-                  <span aria-hidden className="h-px w-8 bg-current" />
-                  {slide.eyebrow}
-                </motion.p>
-
-                <h1 className="font-display text-[2.6rem] font-medium leading-[1.02] tracking-tight text-forest sm:text-5xl md:text-white lg:text-[4.25rem]">
-                  <span className="sr-only">
-                    {slide.titleLine1} {slide.titleLine2}
-                  </span>
-                  <motion.span aria-hidden variants={textVariants(0, 0, k, reduce)} className="block">
-                    {slide.titleLine1}
-                  </motion.span>
-                  <motion.span aria-hidden variants={textVariants(0.06, 0.04, k, reduce)} className="block text-honey-ink md:text-honey">
-                    <TitleWithDrop text={slide.titleLine2} replace={slide.dropReplacesO} reduce={reduce} />
-                  </motion.span>
-                </h1>
-
-                <motion.p
-                  variants={textVariants(0.16, 0.08, k, reduce)}
-                  className="mt-5 max-w-md text-base leading-relaxed text-muted md:text-lg md:text-white/80"
-                >
-                  {slide.description}
-                </motion.p>
-
-                <motion.div variants={textVariants(0.2, 0.08, k, reduce)} className="mt-8 flex flex-wrap items-center gap-4">
-                  <Link href={slide.ctaLink} className={buttonClasses('primary', 'lg', 'group')}>
-                    Shop Now — {formatINR(slide.price)}
-                    <ArrowRight aria-hidden className="size-4 transition-transform group-hover:translate-x-1" />
-                  </Link>
-                  <span className="text-sm text-muted md:text-white/70">{slide.size} pack</span>
-                </motion.div>
-              </motion.div>
-            </AnimatePresence>
-          </div>
-
-          {/* ---------------- Thumbnails ---------------- */}
+      {/* ---------------- Tabs, counter and arrows ---------------- */}
+      <div className="mx-auto w-full max-w-340 px-6 pb-8 lg:px-10">
+        <div className="flex items-end gap-8 border-t border-white/15 pt-5">
           <div
             ref={tabsRef}
             role="tablist"
             aria-label="Choose a product"
             onKeyDown={onTabKeyDown}
-            className={cn(
-              'no-scrollbar -mx-6 mt-10 flex gap-4 overflow-x-auto px-6 pb-4 pt-9 md:mx-0 md:overflow-visible md:px-0',
-              locked && 'pointer-events-none',
-            )}
+            className={cn('no-scrollbar -mx-6 flex flex-1 gap-8 overflow-x-auto px-6 md:mx-0 md:px-0', locked && 'pointer-events-none')}
           >
             {slides.map((s, i) => {
               const active = i === index
@@ -302,39 +300,16 @@ export function Hero() {
                   role="tab"
                   aria-selected={active}
                   aria-controls="hero-panel"
-                  aria-label={s.name}
                   tabIndex={active ? 0 : -1}
                   onClick={() => goTo(i)}
-                  style={{ '--accent': s.accentColor } as React.CSSProperties}
-                  className="group relative shrink-0 cursor-pointer"
+                  className="group relative flex min-w-28 shrink-0 flex-col items-start gap-2 pb-1 text-left md:min-w-36"
                 >
-                  {/* Tooltip after 300ms of hover. */}
-                  <span
-                    aria-hidden
-                    className="pointer-events-none absolute -top-9 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md bg-charcoal px-2.5 py-1 text-xs font-medium text-white opacity-0 transition-opacity delay-0 duration-150 group-hover:opacity-100 group-hover:delay-300"
-                  >
-                    {s.name}
-                  </span>
-                  <span
-                    className={cn(
-                      'grid size-16 place-items-center overflow-hidden rounded-full border-[3px] bg-white p-1.5 shadow-card transition-[transform,border-color,opacity] duration-200',
-                      active
-                        ? 'scale-110 border-(--accent) opacity-100'
-                        : 'border-white opacity-85 group-hover:scale-[1.08] group-hover:border-(--accent) group-hover:opacity-100',
-                    )}
-                  >
-                    <ProductArt art={s.product} title="" />
-                  </span>
-                  {active ? (
-                    <motion.span
-                      layoutId="hero-thumb-bar"
-                      transition={{ duration: reduce ? 0 : 0.25, ease: 'easeOut' }}
-                      className="absolute -bottom-3.5 left-1/2 h-1 w-10 -translate-x-1/2 overflow-hidden rounded-full bg-forest/15 md:bg-white/25"
-                    >
-                      {/* Doubles as the autoplay progress bar. Its end advances the slide. */}
+                  {/* Progress track: fills over one slide, and its end advances the carousel. */}
+                  <span aria-hidden className="absolute -top-5.5 left-0 h-0.5 w-full overflow-hidden bg-transparent">
+                    {active ? (
                       <span
                         key={`${index}-${reduce}`}
-                        className="block h-full origin-left rounded-full bg-honey"
+                        className="block h-full origin-left bg-gold"
                         style={
                           reduce
                             ? { transform: 'scaleX(1)' }
@@ -345,90 +320,47 @@ export function Hero() {
                         }
                         onAnimationEnd={next}
                       />
-                    </motion.span>
-                  ) : null}
+                    ) : null}
+                  </span>
+                  <span
+                    className={cn(
+                      'font-display text-sm italic transition-colors duration-500',
+                      active ? 'text-gold-light' : 'text-white/40 group-hover:text-white/70',
+                    )}
+                  >
+                    {String(i + 1).padStart(2, '0')}
+                  </span>
+                  <span
+                    className={cn(
+                      'whitespace-nowrap text-[0.7rem] font-medium uppercase tracking-[0.24em] transition-colors duration-500',
+                      active ? 'text-white' : 'text-white/45 group-hover:text-white/80',
+                    )}
+                  >
+                    {s.name}
+                  </span>
                 </button>
               )
             })}
           </div>
-        </div>
 
-        {/* ---------------- Visual column ---------------- */}
-        <div className="relative order-first mx-auto aspect-square w-full max-w-[320px] md:order-0 md:max-w-150">
-          {/* Accent shape behind the product, recoloured per slide. */}
-          <motion.div
-            aria-hidden
-            className="absolute bottom-[6%] right-[4%] -z-10 aspect-square w-[62%] rounded-[58%_42%_52%_48%/48%_56%_44%_52%]"
-            initial={false}
-            animate={{ backgroundColor: `${slide.accentColor}59` }}
-            transition={{ duration: reduce ? 0.3 : 0.6, ease: 'easeInOut' }}
-          />
-
-          <AnimatePresence mode="wait" initial={false} custom={{ direction, k, reduce }}>
-            <motion.div key={slide.id} className="absolute inset-0" initial="enter" animate="center" exit="exit">
-              {/* Hero product, slightly right of centre. */}
-              <motion.div
-                custom={{ direction, k, reduce }}
-                variants={heroVariants}
-                className="absolute left-[22%] top-[6%] w-[64%]"
-              >
-                <motion.div
-                  animate={reduce ? undefined : { y: [0, -5, 0, 5, 0] }}
-                  transition={{ duration: 5, repeat: Infinity, ease: 'easeInOut' }}
-                  className="relative aspect-square drop-shadow-[0_28px_30px_rgb(31_61_43/0.25)]"
-                >
-                  {slide.heroImage ? (
-                    // eslint-disable-next-line @next/next/no-img-element -- cut-out PNGs are preloaded below
-                    <img src={slide.heroImage.src} alt={slide.heroImage.alt} className="h-full w-full object-contain" />
-                  ) : (
-                    <ProductArt art={slide.product} title={`${slide.name}, ${slide.size}`} />
-                  )}
-                </motion.div>
-              </motion.div>
-
-              {/* Floating ingredients. */}
-              {slide.floating.map((f, i) => {
-                const slot = floatingSlots[i]
-                return (
-                  // Explicit initial/animate/exit instead of variants: AnimatePresence replaces
-                  // `custom` on exiting children, so per-item values must not come from it.
-                  <motion.div
-                    key={i}
-                    initial={reduce ? { opacity: 0 } : { scale: 0.6, opacity: 0 }}
-                    animate={
-                      reduce
-                        ? { opacity: 1, transition: { duration: 0.3 } }
-                        : { scale: 1, opacity: 1, x: 0, y: 0, transition: { duration: 0.4, ease, delay: 0.2 + i * 0.09 } }
-                    }
-                    exit={
-                      reduce
-                        ? { opacity: 0, transition: { duration: 0.3 } }
-                        : {
-                            x: slot.out[0] * 30 * k,
-                            y: slot.out[1] * 30 * k,
-                            scale: 0.7,
-                            opacity: 0,
-                            transition: { duration: 0.25, ease: 'easeIn', delay: i * 0.05 },
-                          }
-                    }
-                    className={cn('absolute aspect-square', slot.className)}
-                  >
-                    <motion.div
-                      className="h-full w-full"
-                      animate={reduce ? undefined : { y: [0, -8, 0, 8, 0], rotate: [0, 3, 0, -3, 0] }}
-                      transition={{ duration: slot.idle, repeat: Infinity, ease: 'easeInOut', delay: i * 0.4 }}
-                    >
-                      <IngredientArt kind={f.kind} color={f.color} />
-                    </motion.div>
-                  </motion.div>
-                )
-              })}
-            </motion.div>
-          </AnimatePresence>
+          <div className="hidden items-center gap-6 md:flex">
+            <p aria-hidden className="font-display text-lg text-white/60">
+              <span className="text-3xl text-white">{String(index + 1).padStart(2, '0')}</span>
+              <span className="mx-1.5">/</span>
+              {String(slides.length).padStart(2, '0')}
+            </p>
+            <div className="flex gap-2">
+              <ArrowButton label="Previous product" onClick={prev}>
+                <ArrowLeft aria-hidden className="size-4" />
+              </ArrowButton>
+              <ArrowButton label="Next product" onClick={next}>
+                <ArrowRight aria-hidden className="size-4" />
+              </ArrowButton>
+            </div>
+          </div>
         </div>
       </div>
 
-      <Preload slides={slides} />
     </motion.section>
   )
 }
@@ -437,8 +369,7 @@ export function Hero() {
 /* Animation timelines                                                 */
 /* ------------------------------------------------------------------ */
 
-/** Text lines: exit left (250ms, ease-in), enter from the left (400ms). */
-function textVariants(enterDelay: number, exitDelay: number, k: number, reduce: boolean): Variants {
+function fade(enterDelay: number, reduce: boolean): Variants {
   if (reduce) {
     return {
       enter: { opacity: 0 },
@@ -447,93 +378,59 @@ function textVariants(enterDelay: number, exitDelay: number, k: number, reduce: 
     }
   }
   return {
-    enter: { x: -40 * k, opacity: 0 },
-    center: { x: 0, opacity: 1, transition: { duration: 0.4, ease, delay: enterDelay } },
-    exit: { x: -40 * k, opacity: 0, transition: { duration: 0.25, ease: 'easeIn', delay: exitDelay } },
+    enter: { y: 24, opacity: 0 },
+    center: { y: 0, opacity: 1, transition: { duration: 0.9, ease: luxeEase, delay: enterDelay } },
+    exit: { y: -12, opacity: 0, transition: { duration: 0.35, ease: 'easeIn' } },
   }
 }
 
-interface HeroCustom {
-  direction: 1 | -1
-  k: number
+const line: Variants = {
+  enter: { scaleX: 0 },
+  center: { scaleX: 1, transition: { duration: 0.9, ease: luxeEase, delay: 0.1 } },
+  exit: { scaleX: 0, transition: { duration: 0.3 } },
+}
+
+/** One headline line that rises out of a mask, like type set into place. */
+function MaskLine({
+  children,
+  delay,
+  reduce,
+  className,
+}: {
+  children: React.ReactNode
+  delay: number
   reduce: boolean
-}
-
-const heroVariants: Variants = {
-  enter: ({ direction, k, reduce }: HeroCustom) =>
-    reduce ? { opacity: 0 } : { x: 140 * direction * k, y: 0, rotate: 15, scale: 0.85, opacity: 0 },
-  center: ({ reduce }: HeroCustom) =>
-    reduce
-      ? { opacity: 1, transition: { duration: 0.3 } }
-      : {
-          x: 0,
-          y: 0,
-          scale: 1,
-          opacity: 1,
-          // Small overshoot: passes -2deg, then settles.
-          rotate: [15, -2, 0],
-          transition: { duration: 0.55, ease, rotate: { duration: 0.55, times: [0, 0.78, 1] } },
-        },
-  exit: ({ direction, k, reduce }: HeroCustom) =>
-    reduce
-      ? { opacity: 0, transition: { duration: 0.3 } }
-      : {
-          x: 80 * direction * k,
-          y: 40 * k,
-          rotate: -10,
-          scale: 0.85,
-          opacity: 0,
-          transition: { duration: 0.35, ease: 'easeIn' },
-        },
-}
-
-/* ------------------------------------------------------------------ */
-/* Pieces                                                              */
-/* ------------------------------------------------------------------ */
-
-/** Renders line 2, swapping its first "O" for an oil drop that pops in last. */
-function TitleWithDrop({ text, replace, reduce }: { text: string; replace: boolean; reduce: boolean }) {
-  const at = replace ? text.indexOf('O') : -1
-  if (at < 0) return <>{text}</>
+  className?: string
+}) {
   return (
-    <>
-      {text.slice(0, at)}
-      <motion.svg
-        viewBox="0 0 40 56"
-        className="mx-[0.02em] inline-block h-[0.78em] w-[0.58em] align-[-0.04em]"
-        initial={reduce ? { opacity: 0 } : { scale: 0, opacity: 0 }}
-        animate={reduce ? { opacity: 1 } : { scale: [0, 1.1, 1], opacity: 1 }}
-        transition={{ duration: 0.45, delay: reduce ? 0 : 0.45, times: [0, 0.7, 1] }}
+    <span aria-hidden className="block overflow-hidden pb-[0.08em]">
+      <motion.span
+        className={cn('block', className)}
+        variants={
+          reduce
+            ? fade(0, true)
+            : {
+                enter: { y: '105%' },
+                center: { y: '0%', transition: { duration: 1.1, ease: luxeEase, delay } },
+                exit: { y: '-105%', transition: { duration: 0.45, ease: [0.55, 0, 1, 0.45] } },
+              }
+        }
       >
-        <path d="M20 2 C20 2 2 26 2 38 a18 18 0 0 0 36 0 C38 26 20 2 20 2 Z" fill="#E8A317" />
-        <path d="M11 37 q0 -7 5 -12" stroke="#FFFFFF" strokeOpacity="0.6" strokeWidth="3.5" strokeLinecap="round" fill="none" />
-      </motion.svg>
-      {text.slice(at + 1)}
-    </>
+        {children}
+      </motion.span>
+    </span>
   )
 }
 
-/** Preloads any cut-out photos on mount so transitions never flash. */
-function Preload({ slides }: { slides: Slide[] }) {
-  useEffect(() => {
-    for (const s of slides) {
-      if (s.heroImage) {
-        const img = new Image()
-        img.src = s.heroImage.src
-      }
-    }
-  }, [slides])
-  return null
-}
-
-function useMediaQuery(query: string) {
-  const [matches, setMatches] = useState(false)
-  useEffect(() => {
-    const mql = window.matchMedia(query)
-    const update = () => setMatches(mql.matches)
-    update()
-    mql.addEventListener('change', update)
-    return () => mql.removeEventListener('change', update)
-  }, [query])
-  return matches
+function ArrowButton({ label, onClick, children }: { label: string; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      onClick={onClick}
+      className="grid size-12 place-items-center rounded-full border border-white/30 text-white transition-[background-color,border-color,color] duration-500 hover:border-gold hover:bg-gold hover:text-navy-ink"
+    >
+      {children}
+    </button>
+  )
 }

@@ -1,19 +1,21 @@
 import type { Metadata } from 'next'
-import { DM_Sans, Fraunces } from 'next/font/google'
+import { Cormorant_Garamond, Jost } from 'next/font/google'
 
 import { brand } from '@/lib/config/brand'
 import { MotionProvider } from '@/providers/motion-provider'
 
 import './globals.css'
 
-const fraunces = Fraunces({
-  variable: '--font-fraunces',
+const cormorant = Cormorant_Garamond({
+  variable: '--font-cormorant',
   subsets: ['latin'],
+  weight: ['300', '400', '500', '600'],
+  style: ['normal', 'italic'],
   display: 'swap',
 })
 
-const dmSans = DM_Sans({
-  variable: '--font-dm-sans',
+const jost = Jost({
+  variable: '--font-jost',
   subsets: ['latin'],
   display: 'swap',
 })
@@ -40,7 +42,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
-    <html lang="en-IN" className={`${fraunces.variable} ${dmSans.variable} h-full antialiased`}>
+    <html lang="en-IN" className={`${cormorant.variable} ${jost.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
         <MotionProvider>{children}</MotionProvider>
       </body>
