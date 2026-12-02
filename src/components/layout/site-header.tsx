@@ -1,9 +1,10 @@
 'use client'
 
 import { AnimatePresence, motion, useMotionValueEvent, useScroll } from 'framer-motion'
-import { ChevronDown, Heart, LayoutGrid, Menu, Search, ShoppingBag, User, X } from 'lucide-react'
+import { ChevronDown, ChevronRight, Heart, LayoutGrid, Menu, Search, ShoppingBag, User, X } from 'lucide-react'
 import Link from 'next/link'
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
+import { createPortal } from 'react-dom'
 
 import { useCart } from '@/features/cart/components/cart-provider'
 import { cn } from '@/lib/utils/format'
@@ -36,36 +37,28 @@ export function SiteHeader({ navLinks, categories }: { navLinks: NavLink[]; cate
         scrolled ? 'border-line shadow-[0_10px_30px_-20px_rgb(11_20_56/0.35)]' : 'border-transparent',
       )}
     >
+      {/* Phones and tablets: menu and search on the left, logo centred, cart on the right.
+          Desktop: logo, a full-width search bar, then the account actions. */}
       <div
         className={cn(
-          'mx-auto flex max-w-340 items-center gap-4 px-6 transition-[padding] duration-500 lg:px-10',
-          scrolled ? 'py-2.5' : 'py-4',
+          'mx-auto grid max-w-340 grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 transition-[padding] duration-500 sm:px-6 lg:flex lg:gap-8 lg:px-10',
+          scrolled ? 'py-2' : 'py-3 lg:py-4',
         )}
       >
-        <button
-          type="button"
-          onClick={() => setMenuOpen(true)}
-          aria-label="Open menu"
-          aria-expanded={menuOpen}
-          className="-ml-2 grid size-10 place-items-center rounded-full text-navy lg:hidden"
-        >
-          <Menu aria-hidden className="size-6" />
-        </button>
-
-        <Logo />
-
-        <SearchForm className="mx-auto hidden w-full max-w-xl lg:flex" />
-
-        <nav aria-label="Account" className="ml-auto flex items-center gap-1 lg:ml-0">
-          <button
-            type="button"
-            onClick={() => setSearchOpen((o) => !o)}
-            aria-label={searchOpen ? 'Close search' : 'Search'}
-            aria-expanded={searchOpen}
-            className="grid size-10 place-items-center rounded-full text-navy hover:bg-navy-soft lg:hidden"
-          >
+        <div className="-ml-2 flex items-center lg:hidden">
+          <IconButton label="Open menu" expanded={menuOpen} onClick={() => setMenuOpen(true)}>
+            <Menu aria-hidden className="size-5.5" />
+          </IconButton>
+          <IconButton label={searchOpen ? 'Close search' : 'Search'} expanded={searchOpen} onClick={() => setSearchOpen((o) => !o)}>
             {searchOpen ? <X aria-hidden className="size-5" /> : <Search aria-hidden className="size-5" />}
-          </button>
+          </IconButton>
+        </div>
+
+        <Logo className="justify-self-center lg:shrink-0" />
+
+        <SearchForm className="hidden min-w-0 max-w-xl flex-1 lg:mx-auto lg:flex" />
+
+        <nav aria-label="Account" className="-mr-2 flex items-center justify-self-end lg:mr-0 lg:shrink-0">
           <HeaderAction href="/account" label="Account" icon={<User aria-hidden className="size-5" />} className="hidden sm:flex" />
           <HeaderAction href="/account/wishlist" label="Wishlist" icon={<Heart aria-hidden className="size-5" />} className="hidden sm:flex" />
           <CartAction />
@@ -82,7 +75,7 @@ export function SiteHeader({ navLinks, categories }: { navLinks: NavLink[]; cate
             transition={{ duration: 0.25 }}
             className="overflow-hidden lg:hidden"
           >
-            <SearchForm className="flex px-6 pb-4" autoFocus />
+            <SearchForm className="flex px-4 pb-4 sm:px-6" autoFocus />
           </motion.div>
         ) : null}
       </AnimatePresence>
@@ -90,13 +83,14 @@ export function SiteHeader({ navLinks, categories }: { navLinks: NavLink[]; cate
       <div className="hidden border-t border-line/70 lg:block">
         <div className="mx-auto flex max-w-340 items-center gap-8 px-10">
           <CategoriesMenu categories={categories} />
-          <nav aria-label="Main">
-            <ul className="flex items-center gap-7 text-[0.68rem] font-medium uppercase tracking-[0.2em] text-ink">
-              {navLinks.map((link) => (
-                <li key={link.label}>
+          <nav aria-label="Main" className="no-scrollbar min-w-0 overflow-x-auto">
+            <ul className="flex items-center gap-5 text-[0.66rem] font-medium uppercase tracking-[0.18em] text-ink xl:gap-7 xl:text-[0.68rem] xl:tracking-[0.2em]">
+              {navLinks.map((link, i) => (
+                // The last few links wait for wide screens; they stay in the drawer and footer.
+                <li key={link.label} className={cn('shrink-0', i >= 6 && 'hidden xl:block')}>
                   <Link
                     href={link.href}
-                    className="relative block py-3.5 after:absolute after:inset-x-0 after:bottom-2.5 after:h-0.5 after:origin-left after:scale-x-0 after:bg-gold after:transition-transform after:duration-500 hover:text-navy hover:after:scale-x-100"
+                    className="relative block whitespace-nowrap py-3.5 after:absolute after:inset-x-0 after:bottom-2.5 after:h-0.5 after:origin-left after:scale-x-0 after:bg-gold after:transition-transform after:duration-500 hover:text-navy hover:after:scale-x-100"
                   >
                     {link.label}
                   </Link>
@@ -125,7 +119,7 @@ function SearchForm({ className, autoFocus }: { className?: string; autoFocus?: 
         type="search"
         autoFocus={autoFocus}
         placeholder="Search mustard oil, ghee, tins…"
-        className="h-11 w-full rounded-full border border-line bg-surface/70 pl-5 pr-12 text-sm font-light text-ink placeholder:text-muted focus:border-gold focus:outline-none"
+        className="h-11 w-full min-w-0 rounded-full border border-line bg-surface/70 pl-5 pr-12 text-sm font-light text-ink placeholder:text-muted focus:border-gold focus:outline-none"
       />
       <button
         type="submit"
@@ -135,6 +129,30 @@ function SearchForm({ className, autoFocus }: { className?: string; autoFocus?: 
         <Search aria-hidden className="size-4" />
       </button>
     </form>
+  )
+}
+
+function IconButton({
+  label,
+  expanded,
+  onClick,
+  children,
+}: {
+  label: string
+  expanded: boolean
+  onClick: () => void
+  children: React.ReactNode
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={label}
+      aria-expanded={expanded}
+      className="grid size-10 shrink-0 place-items-center rounded-full text-navy transition-colors hover:bg-navy-soft"
+    >
+      {children}
+    </button>
   )
 }
 
@@ -153,7 +171,7 @@ function HeaderAction({
     <Link
       href={href}
       className={cn(
-        'flex h-10 items-center gap-2 rounded-full px-3 text-sm font-medium text-navy hover:bg-navy-soft',
+        'flex h-10 shrink-0 items-center gap-2 rounded-full px-2.5 text-sm font-medium text-navy hover:bg-navy-soft xl:px-3',
         className,
       )}
     >
@@ -170,7 +188,7 @@ function CartAction() {
     <Link
       href="/cart"
       aria-label={`Cart, ${count} ${count === 1 ? 'item' : 'items'}`}
-      className="relative flex h-10 items-center gap-2 rounded-full px-3 text-sm font-medium text-navy hover:bg-navy-soft"
+      className="relative flex h-10 shrink-0 items-center gap-2 rounded-full px-2.5 text-sm font-medium text-navy hover:bg-navy-soft xl:px-3"
     >
       <ShoppingBag aria-hidden className="size-5" />
       <span aria-hidden className="hidden xl:inline">
@@ -178,16 +196,16 @@ function CartAction() {
       </span>
       <AnimatePresence initial={false}>
         {count > 0 ? (
-        <motion.span
-          key={count}
-          aria-hidden
-          initial={{ scale: 0.4 }}
-          animate={{ scale: 1 }}
-          transition={{ type: 'spring', stiffness: 600, damping: 14 }}
-          className="absolute -top-0.5 left-6 grid h-5 min-w-5 place-items-center rounded-full bg-gold px-1 text-[0.65rem] font-semibold text-navy-ink"
-        >
-          {count}
-        </motion.span>
+          <motion.span
+            key={count}
+            aria-hidden
+            initial={{ scale: 0.4 }}
+            animate={{ scale: 1 }}
+            transition={{ type: 'spring', stiffness: 600, damping: 14 }}
+            className="absolute -top-0.5 left-5.5 grid h-5 min-w-5 place-items-center rounded-full bg-gold px-1 text-[0.65rem] font-semibold text-navy-ink"
+          >
+            {count}
+          </motion.span>
         ) : null}
       </AnimatePresence>
     </Link>
@@ -216,13 +234,13 @@ function CategoriesMenu({ categories }: { categories: CategoryLink[] }) {
   }, [open])
 
   return (
-    <div ref={ref} className="relative">
+    <div ref={ref} className="relative shrink-0">
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-controls={panelId}
-        className="my-2 flex h-10 items-center gap-2 rounded-btn bg-navy px-4 text-[0.68rem] font-medium uppercase tracking-[0.2em] text-white transition-colors hover:bg-navy-deep"
+        className="my-2 flex h-10 items-center gap-2 whitespace-nowrap rounded-btn bg-navy px-4 text-[0.66rem] font-medium uppercase tracking-[0.18em] text-white transition-colors hover:bg-navy-deep"
       >
         <LayoutGrid aria-hidden className="size-4" />
         Browse Categories
@@ -244,7 +262,7 @@ function CategoriesMenu({ categories }: { categories: CategoryLink[] }) {
                   <Link
                     href={c.href}
                     onClick={() => setOpen(false)}
-                    className="flex items-center justify-between rounded-btn px-3 py-2.5 font-display text-lg text-navy transition-colors hover:bg-parchment hover:text-gold-ink"
+                    className="flex items-center justify-between gap-3 rounded-btn px-3 py-2.5 font-display text-lg text-navy transition-colors hover:bg-parchment hover:text-gold-ink"
                   >
                     {c.name}
                     <span className="text-xs text-muted">{c.count}</span>
@@ -259,6 +277,22 @@ function CategoriesMenu({ categories }: { categories: CategoryLink[] }) {
   )
 }
 
+const noopSubscribe = () => () => {}
+
+/** False during the server render and hydration, true once running in the browser. */
+function useIsClient() {
+  return useSyncExternalStore(
+    noopSubscribe,
+    () => true,
+    () => false,
+  )
+}
+
+/**
+ * Slide-in drawer for phones and tablets. It renders into <body> through a portal:
+ * the header's backdrop blur makes the header the containing block for fixed
+ * children, so a drawer left inside it would be squeezed into the header bar.
+ */
 function MobileMenu({
   open,
   onClose,
@@ -271,6 +305,7 @@ function MobileMenu({
   categories: CategoryLink[]
 }) {
   const closeRef = useRef<HTMLButtonElement>(null)
+  const isClient = useIsClient()
 
   useEffect(() => {
     if (!open) return
@@ -287,12 +322,14 @@ function MobileMenu({
     }
   }, [open, onClose])
 
-  return (
+  if (!isClient) return null
+
+  return createPortal(
     <AnimatePresence>
       {open ? (
-        <div className="fixed inset-0 z-50 lg:hidden">
+        <div key="mobile-menu" className="fixed inset-0 z-60 lg:hidden">
           <motion.div
-            className="absolute inset-0 bg-navy-ink/60"
+            className="absolute inset-0 bg-navy-ink/60 backdrop-blur-sm"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -305,53 +342,84 @@ function MobileMenu({
             initial={{ x: '-100%' }}
             animate={{ x: 0 }}
             exit={{ x: '-100%' }}
-            transition={{ type: 'spring', stiffness: 380, damping: 38 }}
-            className="absolute inset-y-0 left-0 flex w-[min(22rem,88vw)] flex-col overflow-y-auto bg-ivory"
+            transition={{ type: 'spring', stiffness: 380, damping: 40 }}
+            className="absolute inset-y-0 left-0 flex h-dvh w-[min(24rem,88vw)] flex-col bg-ivory shadow-lift"
           >
-            <div className="flex items-center justify-between border-b border-line px-5 py-4">
-              <Logo />
+            <div className="flex shrink-0 items-center justify-between gap-3 border-b border-line px-5 py-3">
+              <Logo className="min-w-0" />
               <button
                 ref={closeRef}
                 type="button"
                 onClick={onClose}
                 aria-label="Close menu"
-                className="grid size-10 place-items-center rounded-full text-navy hover:bg-navy-soft"
+                className="grid size-10 shrink-0 place-items-center rounded-full border border-line text-navy transition-colors hover:border-gold hover:bg-gold hover:text-navy-ink"
               >
                 <X aria-hidden className="size-5" />
               </button>
             </div>
-            <nav aria-label="Main" className="px-5 py-4">
-              <ul className="flex flex-col">
-                {navLinks.map((link) => (
-                  <li key={link.label}>
-                    <Link href={link.href} onClick={onClose} className="block border-b border-line/70 py-3.5 font-display text-xl text-navy">
-                      {link.label}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-              <p className="mb-2 mt-6 text-[0.65rem] font-medium uppercase tracking-[0.28em] text-gold-ink">Categories</p>
+
+            {/* Only the middle scrolls, so the header and account buttons stay put. */}
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-8 pt-5">
+              <SearchForm className="flex" />
+
+              <nav aria-label="Main" className="mt-4">
+                <ul className="flex flex-col">
+                  {navLinks.map((link, i) => (
+                    <motion.li
+                      key={link.label}
+                      initial={{ opacity: 0, x: -16 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ delay: 0.08 + i * 0.035, duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+                    >
+                      <Link
+                        href={link.href}
+                        onClick={onClose}
+                        className="flex items-center justify-between gap-3 border-b border-line/70 py-3.5 font-display text-[1.35rem] leading-tight text-navy transition-colors hover:text-gold-ink"
+                      >
+                        {link.label}
+                        <ChevronRight aria-hidden className="size-4 shrink-0 text-gold" />
+                      </Link>
+                    </motion.li>
+                  ))}
+                </ul>
+              </nav>
+
+              <p className="mb-3 mt-8 text-[0.62rem] font-medium uppercase tracking-[0.28em] text-gold-ink">Categories</p>
               <ul className="grid grid-cols-2 gap-2">
                 {categories.map((c) => (
                   <li key={c.name}>
-                    <Link href={c.href} onClick={onClose} className="block rounded-btn bg-surface px-3 py-2.5 text-sm text-ink">
+                    <Link
+                      href={c.href}
+                      onClick={onClose}
+                      className="flex h-full items-center rounded-btn border border-line bg-surface px-3 py-2.5 text-[0.8rem] leading-snug text-ink transition-colors hover:border-gold"
+                    >
                       {c.name}
                     </Link>
                   </li>
                 ))}
               </ul>
-              <div className="mt-6 flex gap-2">
-                <Link href="/account" onClick={onClose} className="flex flex-1 items-center justify-center gap-2 rounded-btn border border-navy py-2.5 text-[0.68rem] font-medium uppercase tracking-[0.2em] text-navy">
-                  <User aria-hidden className="size-4" /> Account
-                </Link>
-                <Link href="/account/wishlist" onClick={onClose} className="flex flex-1 items-center justify-center gap-2 rounded-btn border border-navy py-2.5 text-[0.68rem] font-medium uppercase tracking-[0.2em] text-navy">
-                  <Heart aria-hidden className="size-4" /> Wishlist
-                </Link>
-              </div>
-            </nav>
+            </div>
+
+            <div className="grid shrink-0 grid-cols-2 gap-2 border-t border-line bg-surface px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+              <Link
+                href="/account"
+                onClick={onClose}
+                className="flex items-center justify-center gap-2 rounded-btn border border-navy py-3 text-[0.65rem] font-medium uppercase tracking-[0.2em] text-navy"
+              >
+                <User aria-hidden className="size-4" /> Account
+              </Link>
+              <Link
+                href="/account/wishlist"
+                onClick={onClose}
+                className="flex items-center justify-center gap-2 rounded-btn bg-navy py-3 text-[0.65rem] font-medium uppercase tracking-[0.2em] text-white"
+              >
+                <Heart aria-hidden className="size-4" /> Wishlist
+              </Link>
+            </div>
           </motion.div>
         </div>
       ) : null}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   )
 }
