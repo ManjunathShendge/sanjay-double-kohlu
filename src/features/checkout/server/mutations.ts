@@ -26,6 +26,7 @@ import {
 import { verifyCheckoutSignature } from '@/features/payments/signature'
 import { checkDelivery } from '@/features/shipping/server/delivery'
 import { sendOrderPlacedEmails } from '@/features/notifications/server/order-emails'
+import { reportError } from '@/lib/monitoring'
 import {
   captureRazorpayPayment,
   createRazorpayOrder,
@@ -208,7 +209,7 @@ export async function startCheckout(rawCustomer: unknown, rawLines: unknown): Pr
     })
     razorpayOrderId = razorpayOrder.id
   } catch (error) {
-    console.error(error)
+    reportError(error, { area: 'checkout', step: 'create-razorpay-order', orderNumber })
     await cancelUnpaidOrder(orderId)
     return { ok: false, message: 'Could not start the payment. Please try again in a moment.' }
   }

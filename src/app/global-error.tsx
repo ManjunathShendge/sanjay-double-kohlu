@@ -1,5 +1,8 @@
 'use client' // Error boundaries must be Client Components
 
+import * as Sentry from '@sentry/nextjs'
+import { useEffect } from 'react'
+
 // Replaces the root layout when it fails, so it renders its own <html> and <body>
 // and does not receive global styles.
 export default function GlobalError({
@@ -9,7 +12,10 @@ export default function GlobalError({
   error: unknown
   retry: () => void
 }) {
-  console.error(error)
+  useEffect(() => {
+    console.error(error)
+    Sentry.captureException(error)
+  }, [error])
 
   return (
     <html lang="en">

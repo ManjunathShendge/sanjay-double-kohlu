@@ -1,5 +1,6 @@
 'use client' // Error boundaries must be Client Components
 
+import * as Sentry from '@sentry/nextjs'
 import { useEffect } from 'react'
 
 export default function Error({
@@ -10,8 +11,9 @@ export default function Error({
   retry: () => void
 }) {
   useEffect(() => {
-    // Server errors are also reported through onRequestError in src/instrumentation.ts.
+    // Browser render errors go to Sentry here; server errors through onRequestError in src/instrumentation.ts.
     console.error(error)
+    Sentry.captureException(error)
   }, [error])
 
   return (

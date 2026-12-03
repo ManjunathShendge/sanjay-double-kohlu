@@ -273,6 +273,16 @@ When a payment is confirmed, the customer gets an order confirmation and the own
 
 Each email is sent once, even though both checkout and the Razorpay webhook confirm payments. If Resend refuses a send (for example an unverified domain), the error is reported and the email is retried on the next payment confirmation. Without `RESEND_API_KEY`, no emails are sent and orders still work. Run `npm run notifications:test` to check the email content.
 
+## Error alerts (Sentry)
+
+Server errors, browser crashes, failed payment starts, failed Razorpay webhooks and failed order emails are reported to Sentry. Reports are tagged by area (`payments`, `checkout`, `email`), so you can set alerts for the ones that matter most.
+
+1. Create a free Sentry project (platform: Next.js) and copy its DSN.
+2. Set `SENTRY_DSN` and `NEXT_PUBLIC_SENTRY_DSN` to that DSN. Leave them empty to turn reporting off.
+3. In Sentry → Alerts, create a rule such as "a new issue is created, or `area` is `payments`" and send it to your email.
+
+Reports leave out customer details: no cookies, request bodies, query strings or user information are sent.
+
 ## Getting Started
 
 First, run the development server:

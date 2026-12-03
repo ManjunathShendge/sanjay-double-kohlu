@@ -1,0 +1,26 @@
+import * as Sentry from '@sentry/nextjs'
+
+// Browser error alerts (checkout and payment screens included). Off unless
+// NEXT_PUBLIC_SENTRY_DSN is set.
+const dsn = process.env.NEXT_PUBLIC_SENTRY_DSN
+
+if (dsn) {
+  Sentry.init({
+    dsn,
+    environment: process.env.NEXT_PUBLIC_SENTRY_ENVIRONMENT ?? process.env.NODE_ENV,
+    tracesSampleRate: 0,
+    // Keep customer data out of reports: no user info, cookies (session tokens), request
+    // bodies (checkout forms) or query strings. Only the browser and referring page are kept.
+    dataCollection: {
+      userInfo: false,
+      cookies: false,
+      httpHeaders: { request: { allow: ['user-agent', 'referer'] }, response: false },
+      httpBodies: [],
+      urlQueryParams: false,
+    },
+    // Noise from browser extensions and flaky networks, not store bugs.
+    ignoreErrors: ['ResizeObserver loop limit exceeded', 'ResizeObserver loop completed with undelivered notifications', /^Failed to fetch$/, /^Load failed$/],
+  })
+}
+
+export const onRouterTransitionStart = Sentry.captureRouterTransitionStart
