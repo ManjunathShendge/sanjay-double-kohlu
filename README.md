@@ -175,7 +175,7 @@ The old Better Auth endpoints and authentication table migration are removed.
    use the exact HTTPS store origin instead. Add test users in Google if needed.
 4. Restart the app and visit /login. Verify first sign-in, /account, logout, and
    repeat sign-in. Google credentials belong in the Supabase dashboard now;
-   AUTH_SECRET, AUTH_URL and GOOGLE_CLIENT_* are no longer read by this app.
+   The old AUTH_SECRET, AUTH_URL, GOOGLE_CLIENT_* and MYSQL_* settings are gone.
 
 Run npm run auth:test and npm run auth:session-test for local config, redirect,
 PKCE, and invalid-session checks. These do not replace a real Google login test.
