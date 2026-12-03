@@ -254,6 +254,14 @@ Open **Studio → Delivery areas** to decide where orders can be delivered:
 
 Shoppers can check their pincode on every product page. Checkout checks it again on the server and refuses payment for pincodes outside your delivery areas. Until this document is published, every valid Indian pincode is accepted. Run `npm run shipping:test` to check the rules.
 
+## Owner admin: orders and stock (/admin)
+
+Staff manage orders and stock at **/admin**. Products, prices and pages stay in Studio (/studio).
+
+1. Put staff email addresses in `ADMIN_EMAILS` (comma separated). Each person signs in at /login with that email (it must be confirmed). Anyone else who opens /admin gets a "not found" page.
+2. **Orders:** the queues are To pack → Packed → Shipped → Delivered, plus Needs review (payment problems) and Awaiting payment. Marking an order shipped needs a tracking number. Any step can be undone one step at a time. Every change is logged with who made it. Customers see the progress and the tracking link on their order page.
+3. **Stock:** packs are not tracked by default and sell without a limit. Enter a count to start tracking. A tracked pack shows "Sold out" on the product page at 0, and stock is held for 30 minutes while a customer pays.
+
 ## Getting Started
 
 First, run the development server:

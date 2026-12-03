@@ -51,3 +51,29 @@ assert.equal(isOrderNumber('SDK-0OIL1234'), false)
 assert.equal(isOrderNumber("SDK-ABCDEFGH' OR 1=1"), false)
 
 console.log('Order and payment model checks passed: signatures, customer validation and order numbers.')
+
+// Fulfilment steps
+{
+  const { validateFulfilmentChange, parseStockCount } = await import('../src/features/orders/model')
+  const paid = { orderStatus: 'paid' as const, from: 'unfulfilled' as const }
+  assert.equal(validateFulfilmentChange({ ...paid, to: 'packed' }).ok, true)
+  assert.equal(validateFulfilmentChange({ ...paid, orderStatus: 'pending_payment', to: 'packed' }).ok, false, 'unpaid orders cannot be packed')
+  assert.equal(validateFulfilmentChange({ ...paid, to: 'delivered' }).ok, false, 'cannot skip to delivered')
+  assert.equal(validateFulfilmentChange({ ...paid, to: 'shipped' }).ok, false, 'shipping needs a tracking number')
+  assert.equal(validateFulfilmentChange({ ...paid, to: 'shipped', shipment: { trackingNumber: ' AWB123 ' } }).ok, true, 'packing can be skipped')
+  assert.equal(validateFulfilmentChange({ ...paid, from: 'shipped', to: 'packed' }).ok, true, 'one step back corrects a mistake')
+  const back = validateFulfilmentChange({ ...paid, from: 'delivered', to: 'shipped' })
+  assert.ok(back.ok && !back.recordsShipment, 'stepping back to shipped keeps the existing tracking')
+  assert.equal(validateFulfilmentChange({ ...paid, to: 'unfulfilled' }).ok, false)
+  assert.equal(validateFulfilmentChange({ ...paid, to: 'lost' }).ok, false)
+  assert.equal(validateFulfilmentChange({ ...paid, to: 'shipped', shipment: { trackingNumber: 'A1', trackingUrl: 'javascript:alert(1)' } }).ok, false, 'tracking links must be https')
+  const shipped = validateFulfilmentChange({ ...paid, to: 'shipped', shipment: { courier: ' Delhivery ', trackingNumber: ' AWB123 ', trackingUrl: 'https://track.example/AWB123' } })
+  assert.ok(shipped.ok && shipped.shipment.courier === 'Delhivery' && shipped.shipment.trackingNumber === 'AWB123')
+
+  assert.deepEqual(parseStockCount('25', 0), { ok: true, count: 25 })
+  assert.equal(parseStockCount('3', 5).ok, false, 'stock cannot drop below held units')
+  assert.equal(parseStockCount('-1', 0).ok, false)
+  assert.equal(parseStockCount('2.5', 0).ok, false)
+  assert.equal(parseStockCount('', 0).ok, false)
+}
+console.log('Fulfilment and stock checks passed.')

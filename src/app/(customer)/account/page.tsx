@@ -4,7 +4,7 @@ import { Container } from '@/components/ui/container'
 import { ButtonLink } from '@/components/ui/button'
 import { SignOut } from '@/features/auth/components/sign-out'
 import { requireCustomer } from '@/features/auth/server/session'
-import { ORDER_STATUS_LABEL } from '@/features/orders/model'
+import { FULFILMENT_LABEL, ORDER_STATUS_LABEL } from '@/features/orders/model'
 import { listCustomerOrders } from '@/features/orders/server/queries'
 import { formatINRMinor } from '@/lib/utils/format'
 import Link from 'next/link'
@@ -39,7 +39,7 @@ async function CustomerAccount() {
               <li key={order.orderNumber} className="flex flex-wrap items-center justify-between gap-3 py-4">
                 <div>
                   <Link href={`/order-confirmation?order=${order.orderNumber}`} className="font-medium text-navy underline-offset-4 hover:underline">{order.orderNumber}</Link>
-                  <p className="mt-1 text-xs text-muted">{order.createdAt.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' })} · {order.itemCount} {order.itemCount === 1 ? 'item' : 'items'} · {ORDER_STATUS_LABEL[order.status]}</p>
+                  <p className="mt-1 text-xs text-muted">{order.createdAt.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' })} · {order.itemCount} {order.itemCount === 1 ? 'item' : 'items'} · {order.status === 'paid' ? FULFILMENT_LABEL[order.fulfilment] : ORDER_STATUS_LABEL[order.status]}</p>
                 </div>
                 <span className="font-medium text-navy">{formatINRMinor(order.totalMinor)}</span>
               </li>

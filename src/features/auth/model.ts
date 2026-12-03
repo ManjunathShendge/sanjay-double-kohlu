@@ -1,6 +1,6 @@
 /** Restrict post-login navigation to customer destinations, never arbitrary URLs. */
 export function safeReturnTo(value: unknown): string {
-  return typeof value === 'string' && ['/account', '/cart', '/checkout'].includes(value)
+  return typeof value === 'string' && ['/account', '/cart', '/checkout', '/admin'].includes(value)
     ? value : '/account'
 }
 

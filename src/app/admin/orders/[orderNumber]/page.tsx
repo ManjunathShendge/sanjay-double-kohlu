@@ -1,0 +1,151 @@
+import type { Metadata } from 'next'
+import { AlertTriangle, ArrowLeft, ExternalLink, Mail, Phone } from 'lucide-react'
+import Link from 'next/link'
+import { notFound } from 'next/navigation'
+import { Suspense } from 'react'
+
+import { FulfilmentBadge, PaymentBadge, formatAdminDate } from '@/features/admin/components/badges'
+import { FulfilmentPanel, ResolveReview, StaffNote } from '@/features/admin/components/order-actions'
+import { requireAdmin } from '@/features/admin/server/auth'
+import { getAdminOrder, type AdminOrderDetails } from '@/features/admin/server/orders'
+import { FULFILMENT_ADMIN_LABEL, isFulfilmentStatus } from '@/features/orders/model'
+import { formatINRMinor } from '@/lib/utils/format'
+
+export const metadata: Metadata = { title: 'Order' }
+
+export default function AdminOrderPage({ params }: PageProps<'/admin/orders/[orderNumber]'>) {
+  return (
+    <Suspense fallback={<p role="status" className="py-16 text-center text-muted">Loading order…</p>}>
+      <OrderContent params={params} />
+    </Suspense>
+  )
+}
+
+function describeEvent(event: AdminOrderDetails['events'][number]) {
+  const detail = event.detail
+  switch (event.kind) {
+    case 'fulfilment': {
+      const to = isFulfilmentStatus(detail.to) ? FULFILMENT_ADMIN_LABEL[detail.to] : 'updated'
+      const tracking = typeof detail.trackingNumber === 'string' && detail.trackingNumber ? ` · ${detail.courier ? `${detail.courier} ` : ''}${detail.trackingNumber}` : ''
+      return `Marked ${to.toLowerCase()}${tracking}`
+    }
+    case 'note': return detail.note ? 'Updated the staff note' : 'Cleared the staff note'
+    case 'review-resolved': return 'Marked the payment as reviewed'
+    default: return event.kind
+  }
+}
+
+async function OrderContent({ params }: Pick<PageProps<'/admin/orders/[orderNumber]'>, 'params'>) {
+  await requireAdmin()
+  const { orderNumber } = await params
+  const order = await getAdminOrder(orderNumber)
+  if (!order) notFound()
+  const paid = order.status === 'paid'
+  const address = order.address
+  const copyableAddress = [order.fullName, address.addressLine1, address.addressLine2, `${address.city}, ${address.state} ${address.postalCode}`, address.country, order.phone].filter(Boolean).join('\n')
+
+  return (
+    <>
+      <Link href="/admin" className="inline-flex min-h-11 items-center gap-2 text-sm text-gold-ink"><ArrowLeft aria-hidden className="size-4" /> All orders</Link>
+      <div className="mt-2 flex flex-wrap items-center gap-3">
+        <h1 className="font-mono text-3xl font-medium text-navy sm:text-4xl">{order.orderNumber}</h1>
+        <PaymentBadge status={order.status} />
+        <FulfilmentBadge status={order.fulfilment} paid={paid} />
+      </div>
+      <p className="mt-2 text-sm text-muted">Placed {formatAdminDate(order.createdAt)}{order.paidAt && <> · paid {formatAdminDate(order.paidAt)}</>} · {order.signedIn ? 'signed-in customer' : 'guest checkout'}</p>
+
+      {order.needsReview && (
+        <div role="alert" className="mt-6 flex flex-wrap items-start justify-between gap-4 rounded-card bg-crimson px-5 py-4 text-white">
+          <div className="flex gap-3">
+            <AlertTriangle aria-hidden className="mt-0.5 size-5 shrink-0" />
+            <div>
+              <p className="font-medium">This payment needs checking before you ship</p>
+              <p className="mt-1 text-sm text-white/85">{order.reviewReason ?? 'Check the payment in the Razorpay dashboard.'}</p>
+            </div>
+          </div>
+          <ResolveReview orderNumber={order.orderNumber} />
+        </div>
+      )}
+
+      <div className="mt-8 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
+        <div className="space-y-6">
+          <FulfilmentPanel
+            key={order.fulfilment}
+            orderNumber={order.orderNumber}
+            status={order.fulfilment}
+            paid={paid}
+            shipment={{ courier: order.courier ?? '', trackingNumber: order.trackingNumber ?? '', trackingUrl: order.trackingUrl ?? '' }}
+          />
+
+          <section aria-labelledby="items-heading" className="rounded-card border border-line bg-surface p-6">
+            <h2 id="items-heading" className="font-display text-3xl text-navy">Items to pack</h2>
+            <ul className="mt-4 divide-y divide-line border-y border-line">
+              {order.items.map((item) => (
+                <li key={item.sku} className="flex items-center justify-between gap-4 py-3.5 text-sm">
+                  <span className="min-w-0">
+                    <span className="block text-navy"><span className="mr-2 inline-grid min-w-8 place-items-center rounded-full bg-navy px-2 py-0.5 text-xs font-medium text-white">{item.quantity}×</span>{item.productName}</span>
+                    <span className="mt-1 block text-xs text-muted">{item.variantLabel} · <span className="font-mono">{item.sku}</span></span>
+                  </span>
+                  <span className="shrink-0 text-navy">{formatINRMinor(item.lineTotalMinor)}</span>
+                </li>
+              ))}
+            </ul>
+            <dl className="mt-4 space-y-1.5 text-sm">
+              <div className="flex justify-between"><dt className="text-muted">Subtotal</dt><dd className="text-navy">{formatINRMinor(order.subtotalMinor)}</dd></div>
+              <div className="flex justify-between"><dt className="text-muted">Delivery</dt><dd className="text-navy">{order.shippingMinor ? formatINRMinor(order.shippingMinor) : 'Free'}</dd></div>
+              <div className="flex justify-between border-t border-line pt-2 text-base"><dt className="text-navy">Total</dt><dd className="font-display text-2xl text-navy">{formatINRMinor(order.totalMinor)}</dd></div>
+            </dl>
+          </section>
+
+          <section aria-labelledby="history-heading" className="rounded-card border border-line bg-surface p-6">
+            <h2 id="history-heading" className="font-display text-2xl text-navy">History</h2>
+            <ol className="mt-4 space-y-3 border-l border-line pl-5 text-sm">
+              {order.events.map((event, i) => (
+                <li key={i} className="relative">
+                  <span aria-hidden className="absolute -left-[1.4rem] top-1.5 size-2 rounded-full bg-gold" />
+                  <span className="text-navy">{describeEvent(event)}</span>
+                  <span className="block text-xs text-muted">{formatAdminDate(event.createdAt)}{event.actorEmail && ` · ${event.actorEmail}`}</span>
+                </li>
+              ))}
+              {order.paidAt && <li className="relative"><span aria-hidden className="absolute -left-[1.4rem] top-1.5 size-2 rounded-full bg-emerald-700" /><span className="text-navy">Payment received</span><span className="block text-xs text-muted">{formatAdminDate(order.paidAt)}</span></li>}
+              <li className="relative"><span aria-hidden className="absolute -left-[1.4rem] top-1.5 size-2 rounded-full bg-line" /><span className="text-navy">Order placed</span><span className="block text-xs text-muted">{formatAdminDate(order.createdAt)}</span></li>
+            </ol>
+          </section>
+        </div>
+
+        <aside className="space-y-6 lg:sticky lg:top-24">
+          <section aria-labelledby="customer-heading" className="rounded-card border border-line bg-surface p-6">
+            <h2 id="customer-heading" className="font-display text-2xl text-navy">Ship to</h2>
+            <address className="mt-3 whitespace-pre-line text-sm not-italic leading-relaxed text-navy">{copyableAddress}</address>
+            {order.deliveryNote && <p className="mt-3 rounded-btn bg-gold-soft/60 px-3 py-2 text-sm text-navy"><span className="font-medium">Customer note:</span> {order.deliveryNote}</p>}
+            <div className="mt-4 flex flex-col gap-1 border-t border-line pt-4 text-sm">
+              <a href={`tel:${order.phone}`} className="inline-flex min-h-10 items-center gap-2 text-gold-ink hover:underline"><Phone aria-hidden className="size-4" />{order.phone}</a>
+              <a href={`mailto:${order.email}?subject=${encodeURIComponent(`Your order ${order.orderNumber}`)}`} className="inline-flex min-h-10 items-center gap-2 break-all text-gold-ink hover:underline"><Mail aria-hidden className="size-4 shrink-0" />{order.email}</a>
+            </div>
+          </section>
+
+          {order.trackingNumber && (
+            <section aria-labelledby="tracking-heading" className="rounded-card border border-line bg-surface p-6 text-sm">
+              <h2 id="tracking-heading" className="font-display text-2xl text-navy">Tracking</h2>
+              <p className="mt-2 text-navy">{order.courier && <>{order.courier} · </>}<span className="font-mono">{order.trackingNumber}</span></p>
+              {order.trackingUrl && <a href={order.trackingUrl} target="_blank" rel="noreferrer" className="mt-2 inline-flex min-h-10 items-center gap-1.5 text-gold-ink hover:underline">Open tracking <ExternalLink aria-hidden className="size-3.5" /></a>}
+            </section>
+          )}
+
+          <StaffNote key={order.staffNote ?? ''} orderNumber={order.orderNumber} note={order.staffNote ?? ''} />
+
+          <section aria-labelledby="payment-heading" className="rounded-card border border-line bg-surface p-6 text-sm">
+            <h2 id="payment-heading" className="font-display text-2xl text-navy">Payment</h2>
+            <dl className="mt-3 space-y-2">
+              <div><dt className="text-xs text-muted">Razorpay payment</dt><dd className="break-all font-mono text-navy">{order.razorpayPaymentId ?? '—'}</dd></div>
+              <div><dt className="text-xs text-muted">Razorpay order</dt><dd className="break-all font-mono text-navy">{order.razorpayOrderId ?? '—'}</dd></div>
+            </dl>
+            {order.razorpayPaymentId && (
+              <a href={`https://dashboard.razorpay.com/app/payments/${order.razorpayPaymentId}`} target="_blank" rel="noreferrer" className="mt-3 inline-flex min-h-10 items-center gap-1.5 text-gold-ink hover:underline">Open in Razorpay <ExternalLink aria-hidden className="size-3.5" /></a>
+            )}
+          </section>
+        </aside>
+      </div>
+    </>
+  )
+}

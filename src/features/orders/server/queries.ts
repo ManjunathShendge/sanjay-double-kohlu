@@ -2,12 +2,13 @@ import 'server-only'
 
 import { getDatabase, hasDatabaseConfig } from '@/lib/database/postgres'
 import { getCurrentCustomer } from '@/features/auth/server/session'
-import { isOrderNumber, type OrderStatus } from '../model'
+import { isOrderNumber, type FulfilmentStatus, type OrderStatus } from '../model'
 import { readRecentOrderIds } from './orders'
 
 export interface OrderSummary {
   orderNumber: string
   status: OrderStatus
+  fulfilment: FulfilmentStatus
   totalMinor: number
   createdAt: Date
   itemCount: number
@@ -16,6 +17,8 @@ export interface OrderSummary {
 export interface OrderDetails {
   orderNumber: string
   status: OrderStatus
+  fulfilment: FulfilmentStatus
+  shipment: { courier: string | null; trackingNumber: string | null; trackingUrl: string | null; shippedAt: Date | null; deliveredAt: Date | null }
   fullName: string
   email: string
   phone: string
@@ -58,6 +61,12 @@ export async function getViewableOrder(orderNumber: unknown): Promise<OrderDetai
     id: string
     order_number: string
     status: OrderStatus
+    fulfilment_status: FulfilmentStatus
+    courier: string | null
+    tracking_number: string | null
+    tracking_url: string | null
+    shipped_at: Date | null
+    delivered_at: Date | null
     full_name: string
     email: string
     phone: string
@@ -69,7 +78,7 @@ export async function getViewableOrder(orderNumber: unknown): Promise<OrderDetai
     created_at: Date
     paid_at: Date | null
   }[]>`
-    SELECT id, order_number, status, full_name, email, phone, shipping_address, delivery_note,
+    SELECT id, order_number, status, fulfilment_status, courier, tracking_number, tracking_url, shipped_at, delivered_at, full_name, email, phone, shipping_address, delivery_note,
       subtotal_minor, shipping_minor, total_minor, created_at, paid_at
     FROM commerce_orders
     WHERE order_number = ${orderNumber}
@@ -91,6 +100,14 @@ export async function getViewableOrder(orderNumber: unknown): Promise<OrderDetai
   return {
     orderNumber: order.order_number,
     status: order.status,
+    fulfilment: order.fulfilment_status,
+    shipment: {
+      courier: order.courier,
+      trackingNumber: order.tracking_number,
+      trackingUrl: order.tracking_url,
+      shippedAt: order.shipped_at,
+      deliveredAt: order.delivered_at,
+    },
     fullName: order.full_name,
     email: order.email,
     phone: order.phone,
@@ -119,11 +136,12 @@ export async function listCustomerOrders(customerId: string): Promise<OrderSumma
   const rows = await getDatabase()<{
     order_number: string
     status: OrderStatus
+    fulfilment_status: FulfilmentStatus
     total_minor: string
     created_at: Date
     item_count: string
   }[]>`
-    SELECT o.order_number, o.status, o.total_minor, o.created_at,
+    SELECT o.order_number, o.status, o.fulfilment_status, o.total_minor, o.created_at,
       COALESCE((SELECT SUM(quantity) FROM commerce_order_items i WHERE i.order_id = o.id), 0) AS item_count
     FROM commerce_orders o
     WHERE o.customer_id = ${customerId} AND o.status IN ('paid', 'pending_payment')
@@ -132,6 +150,7 @@ export async function listCustomerOrders(customerId: string): Promise<OrderSumma
   return rows.map((row) => ({
     orderNumber: row.order_number,
     status: row.status,
+    fulfilment: row.fulfilment_status,
     totalMinor: Number(row.total_minor),
     createdAt: row.created_at,
     itemCount: Number(row.item_count),

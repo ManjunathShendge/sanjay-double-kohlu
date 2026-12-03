@@ -3,7 +3,8 @@ import Link from 'next/link'
 
 import { Container } from '@/components/ui/container'
 import { ButtonLink } from '@/components/ui/button'
-import { ORDER_STATUS_LABEL } from '@/features/orders/model'
+import { FULFILMENT_LABEL, ORDER_STATUS_LABEL } from '@/features/orders/model'
+import { OrderTracker } from '@/features/orders/components/order-tracker'
 import { getViewableOrder } from '@/features/orders/server/queries'
 import { formatINRMinor } from '@/lib/utils/format'
 
@@ -60,8 +61,9 @@ export async function OrderConfirmationPage({ orderNumber }: { orderNumber: unkn
             <p className="text-xs uppercase tracking-[0.18em] text-muted">Order number</p>
             <p className="mt-2 font-medium text-navy">{order.orderNumber}</p>
           </div>
-          <p className="text-xs text-muted sm:text-right">Status: {ORDER_STATUS_LABEL[order.status]}</p>
+          <p className="text-xs text-muted sm:text-right">Status: {isPaid ? FULFILMENT_LABEL[order.fulfilment] : ORDER_STATUS_LABEL[order.status]}</p>
         </div>
+        {isPaid && <OrderTracker status={order.fulfilment} shipment={order.shipment} />}
 
         <div className="grid gap-8 pt-6 lg:grid-cols-[minmax(0,1fr)_16rem]">
           <section aria-labelledby="order-items">

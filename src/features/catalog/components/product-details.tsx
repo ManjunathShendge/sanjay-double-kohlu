@@ -1,11 +1,12 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { ArrowUpRight, Check, Minus, Plus } from 'lucide-react'
 import { activeVariants, type CatalogProduct, type CatalogCollection } from '../model'
 import { ProductVisual } from './product-visual'
 import { AddToCartButton } from './add-to-cart-button'
+import { getSoldOutSkusAction } from '@/features/inventory/actions'
 import { PincodeChecker } from '@/features/shipping/components/pincode-checker'
 import { cn, formatINR } from '@/lib/utils/format'
 
@@ -13,7 +14,22 @@ export function ProductDetails({ product, collections }: { product: CatalogProdu
   const variants = activeVariants(product)
   const [sku, setSku] = useState(variants[0]?.sku)
   const [quantity, setQuantity] = useState(1)
+  const [soldOut, setSoldOut] = useState<string[]>([])
   const chosen = variants.find((v) => v.sku === sku)
+  const chosenSoldOut = Boolean(chosen && soldOut.includes(chosen.sku))
+
+  // The page is cached, so live stock is checked once it loads. If the first pack has
+  // run out, move the selection to one that can still be bought.
+  useEffect(() => {
+    let cancelled = false
+    getSoldOutSkusAction(variants.map((v) => v.sku)).then((skus) => {
+      if (cancelled || !skus.length) return
+      setSoldOut(skus)
+      setSku((current) => (current && skus.includes(current) ? variants.find((v) => !skus.includes(v.sku))?.sku ?? current : current))
+    }).catch(() => {})
+    return () => { cancelled = true }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- Check once per product; variants come from the cached page.
+  }, [product.id])
   return <div className="grid items-start gap-10 pb-16 pt-3 md:grid-cols-2 lg:gap-20 lg:pb-24">
     <div>
       <div className="relative aspect-4/5 overflow-hidden rounded-card bg-parchment">
@@ -32,7 +48,7 @@ export function ProductDetails({ product, collections }: { product: CatalogProdu
         {chosen ? <><p className="flex flex-wrap items-baseline gap-3"><span className="font-display text-4xl text-navy">{formatINR(chosen.price)}</span><span className="text-sm text-muted">/ {chosen.label}</span></p>{chosen.caption && <p className="mt-2 text-xs text-muted">{chosen.caption}</p>}</> : <p className="text-lg text-muted">Currently unavailable</p>}
       </div>
       {variants.length > 0 && <fieldset><legend className="mb-3 text-xs font-medium uppercase tracking-[0.16em] text-navy">Choose your pack</legend><div className="grid grid-cols-2 gap-3">
-        {variants.map((v) => <button key={v.sku} type="button" aria-pressed={sku === v.sku} onClick={() => setSku(v.sku)} className={cn('min-h-20 cursor-pointer border p-4 text-left transition-colors',sku === v.sku ? 'border-navy bg-navy text-white' : 'border-line bg-surface text-navy hover:border-navy')}><span className="flex items-center justify-between gap-2 text-sm">{v.label}{sku === v.sku && <Check aria-hidden className="size-4 shrink-0" />}</span><span className="mt-2 block text-sm">{formatINR(v.price)}</span></button>)}
+        {variants.map((v) => <button key={v.sku} type="button" aria-pressed={sku === v.sku} onClick={() => setSku(v.sku)} className={cn('min-h-20 cursor-pointer border p-4 text-left transition-colors',sku === v.sku ? 'border-navy bg-navy text-white' : 'border-line bg-surface text-navy hover:border-navy')}><span className="flex items-center justify-between gap-2 text-sm">{v.label}{sku === v.sku && <Check aria-hidden className="size-4 shrink-0" />}</span><span className="mt-2 block text-sm">{formatINR(v.price)}{soldOut.includes(v.sku) && <span className={cn('ml-2 text-xs uppercase tracking-[0.14em]', sku === v.sku ? 'text-gold-light' : 'text-crimson')}>Sold out</span>}</span></button>)}
       </div></fieldset>}
       {chosen && <div className="mt-7">
         <p id="quantity-label" className="mb-3 text-xs uppercase tracking-[0.16em] text-navy">Quantity</p>
@@ -44,7 +60,9 @@ export function ProductDetails({ product, collections }: { product: CatalogProdu
           </div>
           <p className="text-sm text-muted">Subtotal <span className="ml-2 font-medium text-navy">{formatINR(chosen.price * quantity)}</span></p>
         </div>
-        <AddToCartButton key={`${chosen.sku}-${quantity}`} sku={chosen.sku} quantity={quantity} productName={`${product.name}, ${chosen.label}`} className="mt-5 h-13 cursor-pointer" />
+        {chosenSoldOut
+          ? <button type="button" disabled className="mt-5 flex h-13 w-full items-center justify-center rounded-btn border border-line bg-parchment text-label font-medium uppercase tracking-[0.2em] text-muted">Sold out</button>
+          : <AddToCartButton key={`${chosen.sku}-${quantity}`} sku={chosen.sku} quantity={quantity} productName={`${product.name}, ${chosen.label}`} className="mt-5 h-13 cursor-pointer" />}
         <p className="mt-3 text-xs leading-relaxed text-muted">Secure payment with UPI, cards, net banking or wallets via Razorpay.</p>
         <PincodeChecker className="mt-6" />
       </div>}

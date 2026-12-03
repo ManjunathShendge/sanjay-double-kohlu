@@ -6,7 +6,7 @@ import { authMode, loginErrorMessage, passwordStrength, safeReturnTo, validateEm
 const configured = { NEXT_PUBLIC_SUPABASE_URL: 'https://example.supabase.co', NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test' }
 
 test('only explicit customer destinations survive the login redirect', () => {
-  for (const value of ['/account', '/cart', '/checkout']) assert.equal(safeReturnTo(value), value)
+  for (const value of ['/account', '/cart', '/checkout', '/admin']) assert.equal(safeReturnTo(value), value)
   for (const value of ['https://evil.example', '//evil.example', '/\\evil.example', '/%2fevil.example', '/checkout?next=https://evil.example', ['//evil.example'], null, 'javascript:alert(1)']) {
     assert.equal(safeReturnTo(value), '/account')
   }
