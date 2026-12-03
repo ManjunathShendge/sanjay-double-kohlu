@@ -7,7 +7,7 @@ export type ButtonSize = 'md' | 'lg'
 
 // The ::before layer wipes in from the left on hover for a slow, tailored fill.
 const base =
-  'relative isolate inline-flex items-center justify-center gap-2.5 overflow-hidden rounded-btn text-[0.78rem] font-medium uppercase tracking-[0.2em] transition-[color,border-color] duration-500 ease-luxe before:absolute before:inset-0 before:-z-10 before:origin-right before:scale-x-0 before:transition-transform before:duration-500 before:ease-luxe hover:before:origin-left hover:before:scale-x-100 active:scale-[0.99] disabled:pointer-events-none disabled:opacity-60'
+  'relative isolate inline-flex items-center justify-center gap-2.5 overflow-hidden rounded-btn text-label font-medium uppercase tracking-[0.2em] transition-[color,border-color] duration-500 ease-luxe before:absolute before:inset-0 before:-z-10 before:origin-right before:scale-x-0 before:transition-transform before:duration-500 before:ease-luxe hover:before:origin-left hover:before:scale-x-100 active:scale-[0.99] disabled:pointer-events-none disabled:opacity-60'
 
 const variants: Record<ButtonVariant, string> = {
   // Navy text on gold: white on gold fails WCAG AA.

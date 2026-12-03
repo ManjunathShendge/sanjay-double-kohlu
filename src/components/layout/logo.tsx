@@ -22,7 +22,7 @@ export function Logo({ tone = 'dark', className }: { tone?: 'dark' | 'light'; cl
         </span>
         <span
           className={cn(
-            'mt-1.5 hidden whitespace-nowrap text-[0.55rem] font-medium uppercase tracking-[0.34em] sm:block',
+            'mt-1.5 hidden whitespace-nowrap text-micro font-medium uppercase tracking-[0.34em] sm:block',
             tone === 'dark' ? 'text-gold-ink' : 'text-gold-light',
           )}
         >

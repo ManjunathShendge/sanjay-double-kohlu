@@ -113,7 +113,7 @@ export function CheckoutPage() {
       <Container className="py-16 text-center">
         <h1 className="font-display text-5xl text-navy">Your cart is empty</h1>
         <p className="mt-3 text-sm text-muted">Add a product to your cart before starting checkout.</p>
-        <Link href="/cart" className="mt-7 inline-flex h-14 items-center rounded-btn bg-navy px-8 text-[0.72rem] font-medium uppercase tracking-[0.18em] text-white">Return to cart</Link>
+        <Link href="/cart" className="mt-7 inline-flex h-14 items-center rounded-btn bg-navy px-8 text-label font-medium uppercase tracking-[0.18em] text-white">Return to cart</Link>
       </Container>
     )
   }
@@ -138,7 +138,7 @@ export function CheckoutPage() {
 
   return (
     <Container className="py-8 md:py-14">
-      <nav aria-label="Checkout progress" className="flex items-center justify-center text-[0.65rem] font-medium uppercase tracking-[0.16em] text-muted">
+      <nav aria-label="Checkout progress" className="flex items-center justify-center text-eyebrow font-medium uppercase tracking-[0.16em] text-muted">
         <Link href="/cart" className="text-navy">Cart</Link>
         <span className="mx-3 h-px w-8 bg-gold sm:w-16" />
         <span className="text-navy">Checkout</span>
@@ -197,7 +197,7 @@ export function CheckoutPage() {
             </div>
           </section>
 
-          <button type="submit" disabled={submitting || hasUnavailable} className="mt-8 inline-flex h-14 w-full items-center justify-center gap-2 rounded-btn bg-navy px-6 text-[0.72rem] font-medium uppercase tracking-[0.18em] text-white disabled:cursor-not-allowed disabled:opacity-60">
+          <button type="submit" disabled={submitting || hasUnavailable} className="mt-8 inline-flex h-14 w-full items-center justify-center gap-2 rounded-btn bg-navy px-6 text-label font-medium uppercase tracking-[0.18em] text-white disabled:cursor-not-allowed disabled:opacity-60">
             {submitting ? 'Processing payment…' : `Pay ${formatINRMinor(totalMinor)}`}
           </button>
         </form>

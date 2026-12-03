@@ -69,7 +69,7 @@ export function AddToCartButton({
       className={cn(
         'relative inline-flex w-full items-center justify-center overflow-hidden rounded-btn font-medium uppercase transition-colors duration-500',
         'whitespace-nowrap',
-        compact ? 'h-9 px-3 text-[0.65rem] tracking-[0.18em]' : 'h-11 px-2 text-[0.7rem] tracking-[0.2em] sm:px-4',
+        compact ? 'h-9 px-3 text-eyebrow tracking-[0.18em]' : 'h-11 px-2 text-label tracking-[0.2em] sm:px-4',
         unavailable ? 'cursor-not-allowed bg-line text-muted' : state === 'added' ? 'bg-gold text-navy-ink' : 'bg-navy text-white hover:bg-navy-deep',
         className,
       )}

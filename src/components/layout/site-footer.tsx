@@ -33,7 +33,7 @@ export function SiteFooter({ collections, settings }: { collections: CatalogColl
     <footer className="relative overflow-hidden bg-navy-ink text-white/70">
       {/* Gold hairline along the top edge. */}
       <div aria-hidden className="h-px bg-linear-to-r from-transparent via-gold/70 to-transparent" />
-      <div className="relative mx-auto max-w-340 px-6 pb-10 pt-20 md:pt-28 lg:px-10">
+      <div className="relative mx-auto max-w-340 px-5 pb-10 pt-20 sm:px-8 md:pt-28 lg:px-14">
         <div className="mb-16 flex flex-col items-center text-center md:mb-20">
           <p className="max-w-3xl font-display text-4xl font-light leading-tight text-white md:text-6xl">
             Pure oils &amp; desi ghee, <em className="text-foil">the kohlu way.</em>
@@ -49,7 +49,7 @@ export function SiteFooter({ collections, settings }: { collections: CatalogColl
 
           {displayedColumns.map((col) => (
             <nav key={col.title} aria-label={col.title}>
-              <h2 className="mb-5 text-[0.65rem] font-medium uppercase tracking-[0.3em] text-gold-light">{col.title}</h2>
+              <h2 className="mb-5 text-eyebrow font-medium uppercase tracking-[0.3em] text-gold-light">{col.title}</h2>
               <ul className="space-y-3 text-sm font-light">
                 {col.links.map((link) => (
                   <li key={link.label}>
@@ -63,7 +63,7 @@ export function SiteFooter({ collections, settings }: { collections: CatalogColl
           ))}
 
           <div className="col-span-2 md:col-span-3 lg:col-span-1">
-            <h2 className="mb-5 text-[0.65rem] font-medium uppercase tracking-[0.3em] text-gold-light">Contact</h2>
+            <h2 className="mb-5 text-eyebrow font-medium uppercase tracking-[0.3em] text-gold-light">Contact</h2>
             <ul className="space-y-3 text-sm font-light">
               {settings.supportEmail && (
                 <li className="flex items-start gap-2.5">
@@ -89,7 +89,7 @@ export function SiteFooter({ collections, settings }: { collections: CatalogColl
                       href={s.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-block rounded-full border border-white/20 px-4 py-1.5 text-[0.62rem] font-medium uppercase tracking-[0.2em] transition-colors duration-300 hover:border-gold hover:text-gold-light"
+                      className="inline-block rounded-full border border-white/20 px-4 py-1.5 text-micro font-medium uppercase tracking-[0.2em] transition-colors duration-300 hover:border-gold hover:text-gold-light"
                     >
                       {s.platform}
                     </a>
@@ -106,7 +106,7 @@ export function SiteFooter({ collections, settings }: { collections: CatalogColl
             <span className="sr-only">We accept</span>
             <ul className="flex flex-wrap gap-2" aria-label="Payment methods">
               {payments.map((p) => (
-                <li key={p} className="border border-white/15 px-2.5 py-1 text-[0.6rem] font-medium uppercase tracking-[0.16em] text-white/80">
+                <li key={p} className="border border-white/15 px-2.5 py-1 text-micro font-medium uppercase tracking-[0.16em] text-white/80">
                   {p}
                 </li>
               ))}

@@ -41,7 +41,7 @@ export function SiteHeader({ navLinks, categories }: { navLinks: NavLink[]; cate
           Desktop: logo, a full-width search bar, then the account actions. */}
       <div
         className={cn(
-          'mx-auto grid max-w-340 grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 transition-[padding] duration-500 sm:px-6 lg:flex lg:gap-8 lg:px-10',
+          'mx-auto grid max-w-340 grid-cols-[1fr_auto_1fr] items-center gap-2 px-5 transition-[padding] duration-500 sm:px-8 lg:flex lg:gap-8 lg:px-14',
           scrolled ? 'py-2' : 'py-3 lg:py-4',
         )}
       >
@@ -80,10 +80,10 @@ export function SiteHeader({ navLinks, categories }: { navLinks: NavLink[]; cate
       </AnimatePresence>
 
       <div className="hidden border-t border-line/70 lg:block">
-        <div className="mx-auto flex max-w-340 items-center gap-8 px-10">
+        <div className="mx-auto flex max-w-340 items-center gap-8 px-14">
           <CategoriesMenu categories={categories} />
           <nav aria-label="Main" className="no-scrollbar min-w-0 overflow-x-auto">
-            <ul className="flex items-center gap-5 text-[0.66rem] font-medium uppercase tracking-[0.18em] text-ink xl:gap-7 xl:text-[0.68rem] xl:tracking-[0.2em]">
+            <ul className="flex items-center gap-5 text-eyebrow font-medium uppercase tracking-[0.18em] text-ink xl:gap-7 xl:text-eyebrow xl:tracking-[0.2em]">
               {navLinks.map((link, i) => (
                 // The last few links wait for wide screens; they stay in the drawer and footer.
                 <li key={link.label} className={cn('shrink-0', i >= 6 && 'hidden xl:block')}>
@@ -201,7 +201,7 @@ function CartAction() {
             initial={{ scale: 0.4 }}
             animate={{ scale: 1 }}
             transition={{ type: 'spring', stiffness: 600, damping: 14 }}
-            className="absolute -top-0.5 left-5.5 grid h-5 min-w-5 place-items-center rounded-full bg-gold px-1 text-[0.65rem] font-semibold text-navy-ink"
+            className="absolute -top-0.5 left-5.5 grid h-5 min-w-5 place-items-center rounded-full bg-gold px-1 text-eyebrow font-semibold text-navy-ink"
           >
             {count}
           </motion.span>
@@ -239,7 +239,7 @@ function CategoriesMenu({ categories }: { categories: CategoryLink[] }) {
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-controls={panelId}
-        className="my-2 flex h-10 items-center gap-2 whitespace-nowrap rounded-btn bg-navy px-4 text-[0.66rem] font-medium uppercase tracking-[0.18em] text-white transition-colors hover:bg-navy-deep"
+        className="my-2 flex h-10 items-center gap-2 whitespace-nowrap rounded-btn bg-navy px-4 text-eyebrow font-medium uppercase tracking-[0.18em] text-white transition-colors hover:bg-navy-deep"
       >
         <LayoutGrid aria-hidden className="size-4" />
         Browse Categories
@@ -383,14 +383,14 @@ function MobileMenu({
                 </ul>
               </nav>
 
-              <p className="mb-3 mt-8 text-[0.62rem] font-medium uppercase tracking-[0.28em] text-gold-ink">Categories</p>
+              <p className="mb-3 mt-8 text-micro font-medium uppercase tracking-[0.28em] text-gold-ink">Categories</p>
               <ul className="grid grid-cols-2 gap-2">
                 {categories.map((c) => (
                   <li key={c.name}>
                     <Link
                       href={c.href}
                       onClick={onClose}
-                      className="flex h-full items-center rounded-btn border border-line bg-surface px-3 py-2.5 text-[0.8rem] leading-snug text-ink transition-colors hover:border-gold"
+                      className="flex h-full items-center rounded-btn border border-line bg-surface px-3 py-2.5 text-label leading-snug text-ink transition-colors hover:border-gold"
                     >
                       {c.name}
                     </Link>
@@ -403,7 +403,7 @@ function MobileMenu({
               <Link
                 href="/account"
                 onClick={onClose}
-                className="flex items-center justify-center gap-2 rounded-btn border border-navy py-3 text-[0.65rem] font-medium uppercase tracking-[0.2em] text-navy"
+                className="flex items-center justify-center gap-2 rounded-btn border border-navy py-3 text-eyebrow font-medium uppercase tracking-[0.2em] text-navy"
               >
                 <User aria-hidden className="size-4" /> Account
               </Link>

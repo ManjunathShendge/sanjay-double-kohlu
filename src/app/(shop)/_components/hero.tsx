@@ -233,7 +233,7 @@ export function Hero({ productSlugs = [] }: { productSlugs?: string[] }) {
             <motion.div key={slide.id} initial="enter" animate="center" exit="exit">
               <motion.p
                 variants={fade(0.1, reduce)}
-                className="mb-6 flex items-center gap-4 text-[0.7rem] font-medium uppercase tracking-[0.36em] text-gold-light"
+                className="mb-6 flex items-center gap-4 text-label font-medium uppercase tracking-[0.36em] text-gold-light"
               >
                 <motion.span
                   aria-hidden
@@ -280,7 +280,7 @@ export function Hero({ productSlugs = [] }: { productSlugs?: string[] }) {
       </div>
 
       {/* ---------------- Tabs, counter and arrows ---------------- */}
-      <div className="mx-auto w-full max-w-340 px-6 pb-8 lg:px-10">
+      <div className="mx-auto w-full max-w-340 px-5 pb-8 sm:px-8 lg:px-14">
         <div className="flex items-end gap-8 border-t border-white/15 pt-5">
           <div
             ref={tabsRef}
@@ -332,7 +332,7 @@ export function Hero({ productSlugs = [] }: { productSlugs?: string[] }) {
                   </span>
                   <span
                     className={cn(
-                      'whitespace-nowrap text-[0.7rem] font-medium uppercase tracking-[0.24em] transition-colors duration-500',
+                      'whitespace-nowrap text-label font-medium uppercase tracking-[0.24em] transition-colors duration-500',
                       active ? 'text-white' : 'text-white/45 group-hover:text-white/80',
                     )}
                   >

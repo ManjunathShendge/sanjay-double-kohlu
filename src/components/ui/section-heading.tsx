@@ -45,7 +45,7 @@ export function SectionHeading({
         {eyebrow ? (
           <p
             className={cn(
-              'mb-4 flex items-center gap-3 text-[0.7rem] font-medium uppercase tracking-[0.32em]',
+              'mb-4 flex items-center gap-3 text-label font-medium uppercase tracking-[0.32em]',
               tone === 'dark' ? 'text-gold-ink' : 'text-gold-light',
             )}
           >
@@ -74,7 +74,7 @@ export function SectionHeading({
         <Link
           href={viewAllHref}
           className={cn(
-            'group shrink-0 items-center gap-2 border-b pb-1 text-[0.72rem] font-medium uppercase tracking-[0.22em] transition-colors',
+            'group shrink-0 items-center gap-2 border-b pb-1 text-label font-medium uppercase tracking-[0.22em] transition-colors',
             centred ? 'inline-flex' : 'hidden sm:inline-flex',
             tone === 'dark'
               ? 'border-navy/30 text-navy hover:border-gold hover:text-gold-ink'

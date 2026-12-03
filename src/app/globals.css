@@ -34,6 +34,26 @@
   --font-display: var(--font-cormorant), "Cormorant Garamond", Georgia, serif;
   --font-sans: var(--font-jost), ui-sans-serif, system-ui, sans-serif;
 
+  /*
+   * Type scale, one step larger than Tailwind's defaults for readability:
+   * body copy is 17px and nothing on the site is smaller than 12px.
+   */
+  --text-xs: 0.8125rem; /* 13px: captions, meta */
+  --text-xs--line-height: 1.55;
+  --text-sm: 0.9375rem; /* 15px: secondary copy */
+  --text-sm--line-height: 1.6;
+  --text-base: 1.0625rem; /* 17px: body copy */
+  --text-base--line-height: 1.65;
+  --text-lg: 1.1875rem; /* 19px: lead copy, prices */
+  --text-lg--line-height: 1.55;
+  /* Uppercase UI labels. Letter-spaced capitals need extra size to stay legible. */
+  --text-micro: 0.75rem; /* 12px: badges, pills */
+  --text-micro--line-height: 1.4;
+  --text-eyebrow: 0.8125rem; /* 13px: section eyebrows, nav labels */
+  --text-eyebrow--line-height: 1.45;
+  --text-label: 0.84375rem; /* 13.5px: buttons, form labels */
+  --text-label--line-height: 1.4;
+
   /* Shape: near-square corners read as tailored rather than playful. */
   --radius-btn: 2px;
   --radius-card: 4px;
@@ -76,6 +96,8 @@ body {
   background: var(--color-ivory);
   color: var(--color-ink);
   font-family: var(--font-sans);
+  font-size: var(--text-base);
+  line-height: var(--text-base--line-height);
   -webkit-font-smoothing: antialiased;
 }
 

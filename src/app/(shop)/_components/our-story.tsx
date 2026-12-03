@@ -39,7 +39,7 @@ export function OurStory() {
       <Container className="grid items-center gap-14 lg:grid-cols-[1.1fr_0.9fr] lg:gap-20">
         <div>
           <Reveal>
-            <p className="flex items-center gap-3 text-[0.7rem] font-medium uppercase tracking-[0.32em] text-gold-light">
+            <p className="flex items-center gap-3 text-label font-medium uppercase tracking-[0.32em] text-gold-light">
               <span aria-hidden className="h-px w-10 bg-current" />
               Our Story
             </p>
@@ -59,7 +59,7 @@ export function OurStory() {
           <Reveal delay={0.2}>
             <Link
               href="/pages/our-story"
-              className="group mt-12 inline-flex items-center gap-3 border-b border-gold-light/60 pb-1.5 text-[0.72rem] font-medium uppercase tracking-[0.24em] transition-colors hover:text-gold-light"
+              className="group mt-12 inline-flex items-center gap-3 border-b border-gold-light/60 pb-1.5 text-label font-medium uppercase tracking-[0.24em] transition-colors hover:text-gold-light"
             >
               Read Our Story
               <ArrowRight aria-hidden className="size-3.5 transition-transform duration-500 group-hover:translate-x-1.5" />
@@ -78,7 +78,7 @@ export function OurStory() {
           </LuxeImage>
           <Reveal delay={0.5} className="absolute -left-6 bottom-10 bg-ivory px-7 py-5 text-navy shadow-lift md:-left-12">
             <p className="font-display text-4xl font-light text-gold-ink">2×</p>
-            <p className="mt-1 text-[0.62rem] font-medium uppercase tracking-[0.24em] text-muted">The double kohlu</p>
+            <p className="mt-1 text-micro font-medium uppercase tracking-[0.24em] text-muted">The double kohlu</p>
           </Reveal>
         </motion.div>
       </Container>

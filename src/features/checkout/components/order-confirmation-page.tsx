@@ -37,7 +37,7 @@ export async function OrderConfirmationPage({ orderNumber }: { orderNumber: unkn
   const isPaid = order.status === 'paid'
   return (
     <Container className="py-10 md:py-16">
-      <nav aria-label="Checkout progress" className="flex items-center justify-center text-[0.65rem] font-medium uppercase tracking-[0.16em] text-muted">
+      <nav aria-label="Checkout progress" className="flex items-center justify-center text-eyebrow font-medium uppercase tracking-[0.16em] text-muted">
         <span className="text-navy">Cart</span>
         <span className="mx-3 h-px w-8 bg-gold sm:w-16" />
         <span className="text-navy">Checkout</span>
@@ -111,7 +111,7 @@ export async function OrderConfirmationPage({ orderNumber }: { orderNumber: unkn
       <div className="mx-auto mt-7 flex max-w-4xl flex-col justify-between gap-3 sm:flex-row">
         {isPaid
           ? <ButtonLink href="/account" variant="outline" size="lg">My account</ButtonLink>
-          : <Link href="/cart" className="inline-flex min-h-11 items-center justify-center rounded-btn border border-navy px-6 text-[0.72rem] font-medium uppercase tracking-[0.18em] text-navy">Return to cart</Link>}
+          : <Link href="/cart" className="inline-flex min-h-11 items-center justify-center rounded-btn border border-navy px-6 text-label font-medium uppercase tracking-[0.18em] text-navy">Return to cart</Link>}
         <ButtonLink href="/collections/all" variant="navy" size="lg">Continue shopping</ButtonLink>
       </div>
     </Container>

@@ -124,7 +124,7 @@ export function CartPage() {
             </div>
             <p className="mt-4 text-xs leading-relaxed text-muted">Delivery charges, taxes and final payable charges are not yet confirmed.</p>
             {hasUnavailable ? (
-              <button type="button" disabled className="mt-6 inline-flex h-14 w-full items-center justify-center rounded-btn bg-line px-6 text-[0.72rem] font-medium uppercase tracking-[0.18em] text-muted">Remove unavailable items first</button>
+              <button type="button" disabled className="mt-6 inline-flex h-14 w-full items-center justify-center rounded-btn bg-line px-6 text-label font-medium uppercase tracking-[0.18em] text-muted">Remove unavailable items first</button>
             ) : (
               <Link href="/checkout" className={buttonClasses('navy', 'lg', 'mt-6 w-full')}>Continue to checkout</Link>
             )}

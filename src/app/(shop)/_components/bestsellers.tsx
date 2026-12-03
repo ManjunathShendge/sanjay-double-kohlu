@@ -53,7 +53,7 @@ export function Bestsellers({
                   onClick={() => setActive(tab.value)}
                   aria-pressed={selected}
                   className={cn(
-                    'relative shrink-0 pb-4 text-[0.72rem] font-medium uppercase tracking-[0.22em] transition-colors duration-300',
+                    'relative shrink-0 pb-4 text-label font-medium uppercase tracking-[0.22em] transition-colors duration-300',
                     selected ? 'text-navy' : 'text-muted hover:text-navy',
                   )}
                 >
@@ -72,7 +72,7 @@ export function Bestsellers({
         </Reveal>
 
         {products.length === 0 && <p className="py-10 text-center text-muted">Our collection is being prepared. Please check back soon.</p>}
-        <motion.ul layout className="grid grid-cols-2 gap-x-4 gap-y-12 sm:gap-x-6 md:grid-cols-3 lg:grid-cols-4" aria-live="polite">
+        <motion.ul layout className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 md:grid-cols-3 lg:grid-cols-4 lg:gap-x-8 lg:gap-y-14" aria-live="polite">
           <AnimatePresence mode="popLayout" initial={false}>
             {visible.map((product, i) => (
               <motion.li

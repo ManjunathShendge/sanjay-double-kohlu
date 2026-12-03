@@ -84,7 +84,7 @@ export function PromoBento({ collectionSlugs = [] }: { collectionSlugs?: string[
                 />
 
                 <div className={cn('mt-auto flex flex-col p-9 text-white md:p-12', large ? 'max-w-lg' : 'max-w-sm')}>
-                  <p className="text-[0.68rem] font-medium uppercase tracking-[0.32em] text-gold-light">{promo.eyebrow}</p>
+                  <p className="text-eyebrow font-medium uppercase tracking-[0.32em] text-gold-light">{promo.eyebrow}</p>
                   <h3 className={cn('mt-4 font-display font-light leading-[1.02]', large ? 'text-5xl md:text-6xl' : 'text-4xl')}>
                     {promo.title} <em className="text-gold-light">{promo.italic}</em>
                   </h3>
@@ -94,7 +94,7 @@ export function PromoBento({ collectionSlugs = [] }: { collectionSlugs?: string[
                   </p>
                   <Link
                     href={promo.href}
-                    className="mt-6 inline-flex w-fit items-center gap-3 border-b border-gold-light/60 pb-1.5 text-[0.72rem] font-medium uppercase tracking-[0.24em] text-white transition-colors after:absolute after:inset-0 hover:text-gold-light"
+                    className="mt-6 inline-flex w-fit items-center gap-3 border-b border-gold-light/60 pb-1.5 text-label font-medium uppercase tracking-[0.24em] text-white transition-colors after:absolute after:inset-0 hover:text-gold-light"
                   >
                     {promo.cta}
                     <ArrowRight aria-hidden className="size-3.5 transition-transform duration-500 group-hover:translate-x-1.5" />

@@ -48,7 +48,7 @@ export function SocialProof({ partners, reviews }: { partners: string[]; reviews
                       {review.name}
                       <span className="font-light text-muted">, {review.city}</span>
                     </span>
-                    <span className="inline-flex items-center gap-1 text-[0.6rem] font-medium uppercase tracking-[0.16em] text-gold-ink">
+                    <span className="inline-flex items-center gap-1 text-micro font-medium uppercase tracking-[0.16em] text-gold-ink">
                       <BadgeCheck aria-hidden className="size-3.5" />
                       Verified
                     </span>
@@ -64,7 +64,7 @@ export function SocialProof({ partners, reviews }: { partners: string[]; reviews
         </RevealGroup>
 
         <Reveal className="mt-20 flex flex-col items-center gap-6 md:flex-row md:gap-10">
-          <p className="shrink-0 text-[0.65rem] font-medium uppercase tracking-[0.3em] text-muted">Trusted by [partner type]</p>
+          <p className="shrink-0 text-eyebrow font-medium uppercase tracking-[0.3em] text-muted">Trusted by [partner type]</p>
           <Marquee
             label="Partners"
             className="w-full flex-1"

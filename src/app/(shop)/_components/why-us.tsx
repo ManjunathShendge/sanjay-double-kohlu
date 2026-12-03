@@ -52,7 +52,7 @@ export function WhyUs() {
               <div className="grid size-40 place-items-center rounded-full bg-navy text-center text-white shadow-lift ring-1 ring-gold/40 ring-offset-4 ring-offset-ivory md:size-44">
                 <div>
                   <Counter to={100} suffix="%" className="block font-display text-5xl font-light text-gold-light" />
-                  <span className="mt-1 block text-[0.6rem] uppercase leading-relaxed tracking-[0.24em] text-white/80">
+                  <span className="mt-1 block text-micro uppercase leading-relaxed tracking-[0.24em] text-white/80">
                     Unrefined
                     <br />
                     Kohlu Pressed
@@ -79,13 +79,13 @@ export function WhyUs() {
             ))}
           </RevealGroup>
           <Reveal className="mt-8">
-            <p className="mb-3 flex items-center gap-2 text-[0.65rem] font-medium uppercase tracking-[0.24em] text-muted">
+            <p className="mb-3 flex items-center gap-2 text-eyebrow font-medium uppercase tracking-[0.24em] text-muted">
               <Lock aria-hidden className="size-3.5" />
               Secure payments
             </p>
             <ul aria-label="Accepted payment methods" className="flex flex-wrap gap-2">
               {['UPI', 'Visa', 'Mastercard', 'Razorpay'].map((method) => (
-                <li key={method} className="border border-line px-3.5 py-1.5 text-[0.68rem] font-medium uppercase tracking-[0.16em] text-navy">
+                <li key={method} className="border border-line px-3.5 py-1.5 text-eyebrow font-medium uppercase tracking-[0.16em] text-navy">
                   {method}
                 </li>
               ))}

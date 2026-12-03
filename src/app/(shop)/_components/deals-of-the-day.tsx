@@ -27,7 +27,7 @@ export function DealsOfTheDay({ deals }: { deals: Deal[] }) {
             <div aria-hidden className="absolute inset-0 -z-10 bg-linear-to-b from-navy-ink/95 via-navy-ink/75 to-navy-ink/40" />
             <span aria-hidden className="pointer-events-none absolute inset-4 border border-gold-light/25 md:inset-5" />
             <div className="relative">
-              <p className="text-[0.68rem] font-medium uppercase tracking-[0.32em] text-gold-light">Today only</p>
+              <p className="text-eyebrow font-medium uppercase tracking-[0.32em] text-gold-light">Today only</p>
               <h3 className="mt-4 max-w-xs font-display text-4xl font-light leading-[1.05] md:text-5xl">
                 The Kohlu&apos;s <em className="text-gold-light">Finest,</em> for Less
               </h3>
@@ -66,14 +66,14 @@ function DealCard({ deal }: { deal: Deal }) {
       >
         <ProductVisual product={product} sizes="128px" className="transition-transform duration-[1.6s] ease-luxe group-hover:scale-110" />
         {discount > 0 ? (
-          <span className="absolute left-2 top-2 bg-crimson px-1.5 py-0.5 text-[0.6rem] font-medium uppercase tracking-[0.14em] text-white">
+          <span className="absolute left-2 top-2 bg-crimson px-1.5 py-0.5 text-micro font-medium uppercase tracking-[0.14em] text-white">
             -{discount}%
           </span>
         ) : null}
       </Link>
 
       <div className="flex min-w-0 flex-1 flex-col py-1">
-        <p className="text-[0.6rem] font-medium uppercase tracking-[0.26em] text-gold-ink">{product.categoryLabel}</p>
+        <p className="text-micro font-medium uppercase tracking-[0.26em] text-gold-ink">{product.categoryLabel}</p>
         <h3 className="mt-1.5 line-clamp-2 font-display text-xl leading-tight text-navy">
           <Link href={`/products/${product.slug}`} className="hover:text-gold-ink">
             {product.name}
@@ -105,7 +105,7 @@ function DealCard({ deal }: { deal: Deal }) {
               transition={{ duration: 1.6, ease: luxeEase, delay: 0.2 }}
             />
           </div>
-          <p className="mt-2 text-[0.68rem] uppercase tracking-[0.16em] text-muted">
+          <p className="mt-2 text-eyebrow uppercase tracking-[0.16em] text-muted">
             Sold <span className="font-medium text-ink">{sold}</span> of {total}
           </p>
         </div>
@@ -159,7 +159,7 @@ function Countdown() {
                   {part.value === null ? '--' : String(part.value).padStart(2, '0')}
                 </motion.span>
               </span>
-              <span className="mt-2 text-[0.6rem] uppercase tracking-[0.28em] text-gold-light">{part.label}</span>
+              <span className="mt-2 text-micro uppercase tracking-[0.28em] text-gold-light">{part.label}</span>
             </span>
             {i < parts.length - 1 ? <span className="font-display text-5xl font-light leading-none text-gold/70">:</span> : null}
           </li>

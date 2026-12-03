@@ -26,19 +26,19 @@ export function BlogPreview({ posts }: { posts: typeof postsData }) {
                     className="object-cover transition-transform duration-[1.8s] ease-luxe group-hover:scale-[1.08]"
                   />
                   <span className="absolute inset-0 bg-navy-ink/0 transition-colors duration-700 group-hover:bg-navy-ink/20" />
-                  <span className="absolute left-5 top-5 bg-ivory/95 px-3 py-1.5 text-[0.6rem] font-medium uppercase tracking-[0.24em] text-navy backdrop-blur">
+                  <span className="absolute left-5 top-5 bg-ivory/95 px-3 py-1.5 text-micro font-medium uppercase tracking-[0.24em] text-navy backdrop-blur">
                     {post.tag}
                   </span>
                 </div>
                 <div className="flex flex-1 flex-col pt-6">
-                  <p className="text-[0.65rem] uppercase tracking-[0.24em] text-muted">{post.readTime}</p>
+                  <p className="text-eyebrow uppercase tracking-[0.24em] text-muted">{post.readTime}</p>
                   <h3 className="mt-3 font-display text-[1.7rem] font-light leading-snug text-navy">
                     {/* The whole card is clickable through this link's stretched overlay. */}
                     <Link href={post.href} className="bg-linear-to-r from-gold to-gold bg-size-[0%_1px] bg-bottom-left bg-no-repeat transition-[background-size] duration-700 ease-luxe after:absolute after:inset-0 group-hover:bg-size-[100%_1px]">
                       {post.title}
                     </Link>
                   </h3>
-                  <span aria-hidden className="mt-5 inline-flex items-center gap-2 text-[0.68rem] font-medium uppercase tracking-[0.24em] text-gold-ink">
+                  <span aria-hidden className="mt-5 inline-flex items-center gap-2 text-eyebrow font-medium uppercase tracking-[0.24em] text-gold-ink">
                     Read the article
                     <ArrowRight className="size-3.5 transition-transform duration-500 group-hover:translate-x-1.5" />
                   </span>

@@ -145,26 +145,26 @@ export function ShopCatalog({ products, collections }: { products: CatalogProduc
             </div>
 
             {visible.length > 0 ? (
-              <ul className="grid grid-cols-1 gap-x-5 gap-y-10 min-[400px]:grid-cols-2 xl:grid-cols-3 xl:gap-x-7">
+              <ul className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 md:grid-cols-3 xl:grid-cols-4 xl:gap-x-7 xl:gap-y-12">
                 {visible.map((product) => (
                   <li key={product.slug}>
                     <article className="group flex h-full flex-col">
-                      <button type="button" aria-label={`Explore ${product.name}`} onClick={() => setSelectedProduct(product)} className="relative block aspect-4/5 w-full cursor-pointer overflow-hidden rounded-card bg-parchment text-white">
-                        <ProductVisual product={product} sizes="(min-width: 1280px) 25vw, (min-width: 1024px) 35vw, (min-width: 400px) 50vw, 100vw" className="transition-transform duration-700 ease-luxe group-hover:scale-105 motion-reduce:transform-none motion-reduce:transition-none" />
+                      <button type="button" aria-label={`Explore ${product.name}`} onClick={() => setSelectedProduct(product)} className="relative block aspect-square w-full cursor-pointer overflow-hidden rounded-card bg-parchment text-white">
+                        <ProductVisual product={product} sizes="(min-width: 1280px) 22vw, (min-width: 768px) 30vw, 50vw" className="transition-transform duration-700 ease-luxe group-hover:scale-105 motion-reduce:transform-none motion-reduce:transition-none" />
                         <span aria-hidden className="absolute inset-0 bg-linear-to-t from-navy-ink/70 via-transparent to-navy-ink/10" />
-                        <span className="absolute left-4 top-4 border border-white/30 bg-navy-ink/65 px-3 py-1.5 text-[0.65rem] uppercase tracking-[0.16em]">{product.badge ?? 'The collection'}</span>
+                        {product.badge && <span className="absolute left-3 top-3 max-w-[calc(100%-1.5rem)] truncate border border-white/30 bg-navy-ink/65 px-2 py-1 text-micro uppercase tracking-[0.12em]">{product.badge}</span>}
                         <span aria-hidden className="absolute inset-3 border border-gold-light/0 transition-colors duration-500 group-hover:border-gold-light/70 motion-reduce:transition-none" />
-                        <span className="absolute inset-x-5 bottom-5 flex items-center justify-between text-xs tracking-wide">Explore product <span className="grid size-9 place-items-center rounded-full border border-white/60 transition-colors group-hover:bg-gold group-hover:text-navy"><ArrowRight aria-hidden className="size-4" /></span></span>
+                        <span className="absolute inset-x-4 bottom-4 hidden items-center justify-between text-sm sm:flex">Explore product <span className="grid size-9 place-items-center rounded-full border border-white/60 transition-colors group-hover:bg-gold group-hover:text-navy"><ArrowRight aria-hidden className="size-4" /></span></span>
                       </button>
-                      <div className="flex flex-1 flex-col pt-4">
-                        <p className="text-[0.65rem] font-medium uppercase tracking-[0.23em] text-gold-ink">{collections.find((c) => product.collectionIds.includes(c.id))?.title}</p>
-                        <h3 className="mt-1.5 font-display text-2xl leading-tight text-navy"><Link href={`/products/${product.slug}`} className="inline-flex min-h-11 items-center text-left transition-colors hover:text-gold-ink">{product.name}</Link></h3>
+                      <div className="flex flex-1 flex-col pt-3">
+                        <p className="text-eyebrow font-medium uppercase tracking-[0.23em] text-gold-ink">{collections.find((c) => product.collectionIds.includes(c.id))?.title}</p>
+                        <h3 className="mt-1 font-display text-xl leading-tight text-navy md:text-[1.35rem]"><Link href={`/products/${product.slug}`} className="inline-flex min-h-11 items-center text-left transition-colors hover:text-gold-ink">{product.name}</Link></h3>
                         <p lang="hi" className="mt-1 text-sm text-muted">{product.hindiName}</p>
-                        <div className="mt-auto flex items-baseline justify-between gap-2 pt-4">
+                        <div className="mt-auto flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 pt-3">
                           <p className="text-lg font-medium text-ink">{activeVariants(product).length > 1 && <span className="mr-1.5 text-xs font-normal text-muted">From</span>}{startingPrice(product) === null ? 'Unavailable' : formatINR(startingPrice(product)!)}</p>
                           <span className="text-xs text-muted">{activeVariants(product).length > 1 ? `${activeVariants(product).length} options` : activeVariants(product)[0]?.label}</span>
                         </div>
-                        <button type="button" onClick={() => setSelectedProduct(product)} aria-label={`Choose options for ${product.name}`} className="mt-4 flex min-h-11 cursor-pointer items-center justify-between border-t border-line text-xs font-medium uppercase tracking-[0.13em] text-navy transition-colors hover:text-gold-ink">Choose options <span aria-hidden>+</span></button>
+                        <button type="button" onClick={() => setSelectedProduct(product)} aria-label={`Choose options for ${product.name}`} className="mt-3 flex min-h-11 cursor-pointer items-center justify-between border-t border-line text-xs font-medium uppercase tracking-[0.13em] text-navy transition-colors hover:text-gold-ink">Choose options <span aria-hidden>+</span></button>
                       </div>
                     </article>
                   </li>

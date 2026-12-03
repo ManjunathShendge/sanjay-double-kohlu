@@ -43,11 +43,11 @@ export function CategoryRow({ categories }: { categories: CategoryTile[] }) {
                   className="absolute inset-0 rounded-t-full border border-gold-light/0 transition-all duration-700 ease-luxe group-hover:inset-1.5 group-hover:border-gold-light/80"
                 />
               </span>
-              <span className="mt-4 font-display text-[0.7rem] italic text-gold-ink">{String(i + 1).padStart(2, '0')}</span>
+              <span className="mt-4 font-display text-label italic text-gold-ink">{String(i + 1).padStart(2, '0')}</span>
               <span className="mt-1 font-display text-lg leading-tight text-navy transition-colors group-hover:text-gold-ink">
                 {category.name}
               </span>
-              <span className="mt-1.5 text-[0.62rem] font-medium uppercase tracking-[0.24em] text-muted">
+              <span className="mt-1.5 text-micro font-medium uppercase tracking-[0.24em] text-muted">
                 {category.count} items
               </span>
             </Link>

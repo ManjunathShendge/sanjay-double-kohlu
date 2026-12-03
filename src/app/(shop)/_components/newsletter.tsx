@@ -25,7 +25,7 @@ export function Newsletter() {
       <div aria-hidden className="absolute inset-0 -z-10 bg-navy-ink/80" />
       <Container className="relative py-24 md:py-36">
         <Reveal className="mx-auto flex max-w-2xl flex-col items-center text-center">
-          <p className="text-[0.7rem] font-medium uppercase tracking-[0.32em] text-gold-light">Kitchen Notes</p>
+          <p className="text-label font-medium uppercase tracking-[0.32em] text-gold-light">Kitchen Notes</p>
           <h2 id="newsletter-title" className="mt-5 font-display text-5xl font-light leading-[1.05] md:text-7xl">
             Get <em className="text-foil">10% off</em> your first order
           </h2>

@@ -1,9 +1,6 @@
 'use client'
 
-import { motion } from 'framer-motion'
-import { Heart } from 'lucide-react'
 import Link from 'next/link'
-import { useState } from 'react'
 
 import { StarRating } from '@/components/ui/star-rating'
 import { cn, discountPercent, formatINR } from '@/lib/utils/format'
@@ -18,13 +15,12 @@ import { ProductVisual } from './product-visual'
  * screens the bar stays visible.
  */
 export function ProductCard({ product, className }: { product: ProductSummary; className?: string }) {
-  const [wishlisted, setWishlisted] = useState(false)
   const discount = discountPercent(product.price, product.mrp)
   const href = `/products/${product.slug}`
 
   return (
     <article className={cn('group relative flex h-full flex-col', className)}>
-      <div className="relative aspect-4/5 overflow-hidden rounded-card bg-parchment">
+      <div className="relative aspect-square overflow-hidden rounded-card bg-parchment">
         <Link href={href} tabIndex={-1} aria-hidden className="absolute inset-0">
           <ProductVisual
             product={product}
@@ -41,53 +37,27 @@ export function ProductCard({ product, className }: { product: ProductSummary; c
         />
 
         {discount > 0 ? (
-          <span className="absolute left-4 top-4 bg-crimson px-2.5 py-1 text-[0.65rem] font-medium uppercase tracking-[0.18em] text-white">
+          <span className="absolute left-3 top-3 bg-crimson px-2 py-1 text-micro font-medium uppercase tracking-[0.14em] text-white">
             Save {discount}%
           </span>
         ) : null}
-
-        <button
-          type="button"
-          onClick={() => setWishlisted((w) => !w)}
-          aria-pressed={wishlisted}
-          aria-label={wishlisted ? `Remove ${product.name} from wishlist` : `Add ${product.name} to wishlist`}
-          className={cn(
-            'absolute right-4 top-4 grid size-9 place-items-center rounded-full bg-ivory/90 backdrop-blur transition-all duration-300',
-            'opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100',
-            wishlisted && 'opacity-100',
-          )}
-        >
-          <motion.span
-            key={String(wishlisted)}
-            initial={{ scale: 0.6 }}
-            animate={{ scale: 1 }}
-            transition={{ type: 'spring', stiffness: 500, damping: 15 }}
-          >
-            <Heart
-              aria-hidden
-              className={cn('size-4', wishlisted ? 'text-crimson' : 'text-navy')}
-              fill={wishlisted ? 'currentColor' : 'none'}
-              strokeWidth={1.5}
-            />
-          </motion.span>
-        </button>
 
         <div className="absolute inset-x-3 bottom-3 translate-y-[calc(100%+1rem)] opacity-0 transition-[transform,opacity] duration-500 ease-luxe group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:translate-y-0 group-focus-within:opacity-100 [@media(hover:none)]:translate-y-0 [@media(hover:none)]:opacity-100">
           <AddToCartButton sku={product.sku} productName={product.name} />
         </div>
       </div>
 
-      <div className="flex flex-1 flex-col items-center px-2 pt-5 text-center">
-        <p className="text-[0.62rem] font-medium uppercase tracking-[0.28em] text-gold-ink">{product.categoryLabel}</p>
-        <h3 className="mt-2 font-display text-xl leading-snug text-navy md:text-[1.4rem]">
+      <div className="flex flex-1 flex-col items-center px-1 pt-4 text-center">
+        <p className="text-micro font-medium uppercase tracking-[0.28em] text-gold-ink">{product.categoryLabel}</p>
+        <h3 className="mt-1.5 font-display text-xl leading-snug text-navy">
           <Link href={href} className="transition-colors hover:text-gold-ink">
             {product.name}
           </Link>
         </h3>
-        <p className="mt-0.5 text-xs tracking-wide text-muted">{product.size}</p>
+        <p className="mt-0.5 text-sm text-muted">{product.size}</p>
         {product.rating !== undefined && product.reviewCount !== undefined && <StarRating rating={product.rating} count={product.reviewCount} className="mt-2.5" />}
-        <p className="mt-2.5 flex items-baseline gap-2.5">
-          <span className="text-base font-medium tracking-wide text-ink">{formatINR(product.price)}</span>
+        <p className="mt-2 flex flex-wrap items-baseline justify-center gap-x-2.5">
+          <span className="text-lg font-medium text-ink">{formatINR(product.price)}</span>
           {discount > 0 ? (
             <span className="text-sm text-muted line-through">
               <span className="sr-only">MRP </span>
