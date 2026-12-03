@@ -1,6 +1,7 @@
 import 'server-only'
 
 import crypto from 'node:crypto'
+import { after } from 'next/server'
 
 import { getDatabase, hasDatabaseConfig } from '@/lib/database/postgres'
 import { getCurrentCustomer } from '@/features/auth/server/session'
@@ -24,6 +25,7 @@ import {
 } from '@/features/orders/server/orders'
 import { verifyCheckoutSignature } from '@/features/payments/signature'
 import { checkDelivery } from '@/features/shipping/server/delivery'
+import { sendOrderPlacedEmails } from '@/features/notifications/server/order-emails'
 import {
   captureRazorpayPayment,
   createRazorpayOrder,
@@ -266,7 +268,9 @@ export async function confirmPayment(input: unknown): Promise<ConfirmPaymentResu
   })
   // Anything other than captured is settled later by the webhook; the confirmation page shows it as pending.
   if (payment.status === 'captured') {
-    await markOrderPaid({ razorpayOrderId, razorpayPaymentId: payment.id, amountMinor: payment.amount })
+    const paid = await markOrderPaid({ razorpayOrderId, razorpayPaymentId: payment.id, amountMinor: payment.amount })
+    // Emails go out after the response, so the customer is never kept waiting on them.
+    if (paid.found) after(() => sendOrderPlacedEmails(paid.orderNumber))
   }
   return { ok: true, orderNumber: order.order_number }
 }

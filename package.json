@@ -23,6 +23,7 @@
     "orders:test": "sanity exec scripts/orders-model.test.ts",
     "content:test": "sanity exec scripts/enquiry-model.test.ts",
     "shipping:test": "sanity exec scripts/delivery-model.test.ts",
+    "notifications:test": "sanity exec scripts/order-emails.test.ts",
     "catalog:seed-samples": "sanity exec scripts/seed-sample-catalog.ts --with-user-token --",
     "catalog:remove-samples": "sanity exec scripts/remove-sample-catalog.ts --with-user-token --",
     "content:seed-pages": "sanity exec scripts/seed-store-pages.ts --with-user-token --"

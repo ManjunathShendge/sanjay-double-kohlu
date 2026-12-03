@@ -262,6 +262,17 @@ Staff manage orders and stock at **/admin**. Products, prices and pages stay in 
 2. **Orders:** the queues are To pack → Packed → Shipped → Delivered, plus Needs review (payment problems) and Awaiting payment. Marking an order shipped needs a tracking number. Any step can be undone one step at a time. Every change is logged with who made it. Customers see the progress and the tracking link on their order page.
 3. **Stock:** packs are not tracked by default and sell without a limit. Enter a count to start tracking. A tracked pack shows "Sold out" on the product page at 0, and stock is held for 30 minutes while a customer pays.
 
+## Order emails (Resend)
+
+When a payment is confirmed, the customer gets an order confirmation and the owner gets a "new order" alert. When an order is first marked shipped in /admin, the customer gets the tracking details.
+
+1. In Resend, add and verify the store's domain (it gives you DNS records to add), then create an API key.
+2. Set `RESEND_API_KEY`, `EMAIL_FROM` (for example `Sanjay Double Kohlu <orders@your-domain.in>`) and, optionally, `ORDER_ALERT_EMAILS` (defaults to `ADMIN_EMAILS`).
+3. Replies go to the support email set in Studio → Site settings.
+4. The same Resend account can send sign-up and password-reset emails: in Supabase → Authentication → Emails → SMTP, use host `smtp.resend.com`, port `465`, username `resend` and the API key as the password.
+
+Each email is sent once, even though both checkout and the Razorpay webhook confirm payments. If Resend refuses a send (for example an unverified domain), the error is reported and the email is retried on the next payment confirmation. Without `RESEND_API_KEY`, no emails are sent and orders still work. Run `npm run notifications:test` to check the email content.
+
 ## Getting Started
 
 First, run the development server:

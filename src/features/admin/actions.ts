@@ -1,5 +1,9 @@
 'use server'
 
+import { after } from 'next/server'
+
+import { sendOrderShippedEmail } from '@/features/notifications/server/order-emails'
+
 import { getAdmin } from './server/auth'
 import { changeFulfilment, resolveReview, saveStaffNote, type AdminActionResult } from './server/orders'
 import { setStock, untrackStock } from './server/stock'
@@ -17,7 +21,11 @@ export async function changeFulfilmentAction(input: { orderNumber: unknown; to: 
     shipment: { courier: input.courier, trackingNumber: input.trackingNumber, trackingUrl: input.trackingUrl },
     actorEmail: admin.email,
   })
-  void changed
+  // The customer hears about their parcel the first time it is marked shipped.
+  if (changed?.to === 'shipped' && typeof input.orderNumber === 'string') {
+    const orderNumber = input.orderNumber
+    after(() => sendOrderShippedEmail(orderNumber))
+  }
   return result
 }
 
