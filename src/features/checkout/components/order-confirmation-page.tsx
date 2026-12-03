@@ -1,35 +1,40 @@
-'use client'
-
-import { Check, PackageCheck } from 'lucide-react'
-import Image from 'next/image'
+import { Check, Clock, PackageCheck } from 'lucide-react'
 import Link from 'next/link'
 
 import { Container } from '@/components/ui/container'
 import { ButtonLink } from '@/components/ui/button'
-import { useCart } from '@/features/cart/components/cart-provider'
+import { ORDER_STATUS_LABEL } from '@/features/orders/model'
+import { getViewableOrder } from '@/features/orders/server/queries'
 import { formatINRMinor } from '@/lib/utils/format'
 
-export function OrderConfirmationPage() {
-  const { preview } = useCart()
+const HEADINGS = {
+  paid: { eyebrow: 'Order confirmed', title: 'Thank you for your order', body: 'Your payment was received. We will contact you when your order is on its way.' },
+  pending_payment: { eyebrow: 'Confirming payment', title: 'We are confirming your payment', body: 'This usually takes a few seconds. Refresh this page shortly. If money was debited, your order will be confirmed automatically.' },
+  cancelled: { eyebrow: 'Payment not completed', title: 'This order was not paid', body: 'No payment was taken for this order. Your cart may still have your items.' },
+  expired: { eyebrow: 'Payment not completed', title: 'This order was not paid', body: 'The payment window closed before a payment was received. Your cart may still have your items.' },
+} as const
 
-  if (!preview) {
+export async function OrderConfirmationPage({ orderNumber }: { orderNumber: unknown }) {
+  const order = await getViewableOrder(orderNumber)
+
+  if (!order) {
     return (
       <Container className="py-16 text-center">
         <div className="mx-auto grid size-16 place-items-center rounded-full border border-line bg-surface text-navy">
           <PackageCheck aria-hidden className="size-7" />
         </div>
-        <p className="mt-6 text-xs uppercase tracking-[0.22em] text-gold-ink">Preview unavailable</p>
-        <h1 className="mt-3 font-display text-4xl text-navy md:text-5xl">No confirmation preview is available</h1>
-        <p className="mx-auto mt-4 max-w-lg text-sm leading-relaxed text-muted">Preview state is kept in memory only. Refreshing or opening this page directly may clear it. Review your cart or continue shopping.</p>
+        <h1 className="mt-6 font-display text-4xl text-navy md:text-5xl">Order not found</h1>
+        <p className="mx-auto mt-4 max-w-lg text-sm leading-relaxed text-muted">Orders can be viewed from the browser that placed them, or from your account if you were signed in. If you need help, contact us with your order number.</p>
         <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
-          <ButtonLink href="/cart" variant="navy" size="lg">Return to cart</ButtonLink>
+          <ButtonLink href="/account" variant="navy" size="lg">My account</ButtonLink>
           <ButtonLink href="/collections/all" variant="outline" size="lg">Shop All</ButtonLink>
         </div>
       </Container>
     )
   }
 
-  const { customer } = preview
+  const heading = HEADINGS[order.status]
+  const isPaid = order.status === 'paid'
   return (
     <Container className="py-10 md:py-16">
       <nav aria-label="Checkout progress" className="flex items-center justify-center text-[0.65rem] font-medium uppercase tracking-[0.16em] text-muted">
@@ -41,72 +46,72 @@ export function OrderConfirmationPage() {
       </nav>
 
       <div className="mx-auto mt-10 max-w-4xl text-center">
-        <div className="mx-auto grid size-16 place-items-center rounded-full bg-gold text-navy-ink">
-          <Check aria-hidden className="size-7" strokeWidth={1.8} />
+        <div className={`mx-auto grid size-16 place-items-center rounded-full ${isPaid ? 'bg-gold text-navy-ink' : 'border border-line bg-surface text-navy'}`}>
+          {isPaid ? <Check aria-hidden className="size-7" strokeWidth={1.8} /> : <Clock aria-hidden className="size-7" strokeWidth={1.8} />}
         </div>
-        <p className="mt-6 text-xs uppercase tracking-[0.22em] text-gold-ink">Frontend preview</p>
-        <h1 className="mt-3 font-display text-5xl leading-tight text-navy md:text-6xl">Your order preview is ready</h1>
-        <p role="status" className="mx-auto mt-5 max-w-2xl text-sm leading-relaxed text-muted">No actual order was placed, no payment was taken, and no confirmation email was sent.</p>
+        <p className="mt-6 text-xs uppercase tracking-[0.22em] text-gold-ink">{heading.eyebrow}</p>
+        <h1 className="mt-3 font-display text-5xl leading-tight text-navy md:text-6xl">{heading.title}</h1>
+        <p role="status" className="mx-auto mt-5 max-w-2xl text-sm leading-relaxed text-muted">{heading.body}</p>
       </div>
 
       <div className="mx-auto mt-10 max-w-4xl rounded-card border border-line bg-surface p-5 md:p-8">
         <div className="flex flex-col justify-between gap-4 border-b border-line pb-5 sm:flex-row sm:items-end">
           <div className="text-left">
-            <p className="text-xs uppercase tracking-[0.18em] text-muted">Demo reference</p>
-            <p className="mt-2 font-medium text-navy">{preview.reference}</p>
+            <p className="text-xs uppercase tracking-[0.18em] text-muted">Order number</p>
+            <p className="mt-2 font-medium text-navy">{order.orderNumber}</p>
           </div>
-          <p className="text-xs text-muted sm:text-right">Status: Preview only</p>
+          <p className="text-xs text-muted sm:text-right">Status: {ORDER_STATUS_LABEL[order.status]}</p>
         </div>
 
         <div className="grid gap-8 pt-6 lg:grid-cols-[minmax(0,1fr)_16rem]">
-          <section aria-labelledby="preview-items">
-            <h2 id="preview-items" className="font-display text-3xl text-navy">Selected products</h2>
+          <section aria-labelledby="order-items">
+            <h2 id="order-items" className="font-display text-3xl text-navy">Your products</h2>
             <ul className="mt-4 divide-y divide-line border-y border-line">
-              {preview.lines.map((line) => (
-                <li key={line.sku} className="grid grid-cols-[4.5rem_minmax(0,1fr)_auto] items-center gap-4 py-4">
-                  <div className="relative aspect-square overflow-hidden rounded-card bg-parchment">
-                    {line.image ? <Image src={line.image.src} alt={line.image.alt} fill sizes="72px" className="object-cover" /> : <div className="flex size-full items-center justify-center text-center text-xs text-navy">No image</div>}
-                  </div>
+              {order.items.map((item) => (
+                <li key={item.sku} className="flex items-center justify-between gap-4 py-4">
                   <div className="min-w-0">
-                    <p className="text-sm font-medium text-navy">{line.product?.name}</p>
-                    <p className="mt-1 text-xs text-muted">{line.variant?.label} × {line.quantity}</p>
-                    <p className="mt-1 text-xs text-muted">{formatINRMinor(line.unitPriceMinor)} each</p>
+                    {item.productSlug
+                      ? <Link href={`/products/${item.productSlug}`} className="text-sm font-medium text-navy hover:underline">{item.productName}</Link>
+                      : <p className="text-sm font-medium text-navy">{item.productName}</p>}
+                    <p className="mt-1 text-xs text-muted">{item.variantLabel} × {item.quantity}</p>
+                    <p className="mt-1 text-xs text-muted">{formatINRMinor(item.unitPriceMinor)} each</p>
                   </div>
-                  <p className="text-sm font-medium text-navy">{formatINRMinor(line.lineTotalMinor)}</p>
+                  <p className="shrink-0 text-sm font-medium text-navy">{formatINRMinor(item.lineTotalMinor)}</p>
                 </li>
               ))}
             </ul>
-            <div className="mt-5 flex justify-between border-t border-line pt-5">
-              <span className="text-sm text-muted">Merchandise subtotal</span>
-              <span className="font-display text-2xl text-navy">{formatINRMinor(preview.subtotalMinor)}</span>
+            <dl className="mt-5 space-y-2 text-sm">
+              <div className="flex justify-between"><dt className="text-muted">Subtotal</dt><dd className="text-navy">{formatINRMinor(order.subtotalMinor)}</dd></div>
+              <div className="flex justify-between"><dt className="text-muted">Delivery</dt><dd className="text-navy">{order.shippingMinor === 0 ? 'Free' : formatINRMinor(order.shippingMinor)}</dd></div>
+            </dl>
+            <div className="mt-4 flex justify-between border-t border-line pt-5">
+              <span className="text-sm text-muted">{isPaid ? 'Total paid' : 'Order total'}</span>
+              <span className="font-display text-2xl text-navy">{formatINRMinor(order.totalMinor)}</span>
             </div>
           </section>
 
           <aside aria-labelledby="address-summary" className="rounded-card border border-line p-5">
-            <h2 id="address-summary" className="font-display text-2xl text-navy">Address preview</h2>
+            <h2 id="address-summary" className="font-display text-2xl text-navy">Delivery address</h2>
             <address className="mt-3 text-sm not-italic leading-relaxed text-muted">
-              <span className="font-medium text-navy">{customer.fullName}</span><br />
-              {customer.addressLine1}<br />
-              {customer.addressLine2 && <>{customer.addressLine2}<br /></>}
-              {customer.city}, {customer.state} {customer.postalCode}<br />
-              {customer.country}
+              <span className="font-medium text-navy">{order.fullName}</span><br />
+              {order.address.addressLine1}<br />
+              {order.address.addressLine2 && <>{order.address.addressLine2}<br /></>}
+              {order.address.city}, {order.address.state} {order.address.postalCode}<br />
+              {order.address.country}
             </address>
             <dl className="mt-5 border-t border-line pt-4 text-xs">
-              <dt className="text-muted">Email</dt><dd className="mt-1 break-all text-navy">{customer.email}</dd>
-              <dt className="mt-3 text-muted">Phone</dt><dd className="mt-1 text-navy">{customer.phone}</dd>
-              {customer.deliveryNote && <><dt className="mt-3 text-muted">Delivery note</dt><dd className="mt-1 text-navy">{customer.deliveryNote}</dd></>}
+              <dt className="text-muted">Email</dt><dd className="mt-1 break-all text-navy">{order.email}</dd>
+              <dt className="mt-3 text-muted">Phone</dt><dd className="mt-1 text-navy">{order.phone}</dd>
+              {order.deliveryNote && <><dt className="mt-3 text-muted">Delivery note</dt><dd className="mt-1 text-navy">{order.deliveryNote}</dd></>}
             </dl>
           </aside>
-        </div>
-
-        <div className="mt-7 grid gap-3 border-t border-line pt-5 text-sm sm:grid-cols-2">
-          <p className="rounded-btn bg-parchment px-4 py-3 text-muted"><strong className="text-navy">Delivery:</strong> Status unconfirmed</p>
-          <p className="rounded-btn bg-parchment px-4 py-3 text-muted"><strong className="text-navy">Payment:</strong> Not processed</p>
         </div>
       </div>
 
       <div className="mx-auto mt-7 flex max-w-4xl flex-col justify-between gap-3 sm:flex-row">
-        <Link href="/cart" className="inline-flex min-h-11 items-center justify-center rounded-btn border border-navy px-6 text-[0.72rem] font-medium uppercase tracking-[0.18em] text-navy">Return to cart / edit selection</Link>
+        {isPaid
+          ? <ButtonLink href="/account" variant="outline" size="lg">My account</ButtonLink>
+          : <Link href="/cart" className="inline-flex min-h-11 items-center justify-center rounded-btn border border-navy px-6 text-[0.72rem] font-medium uppercase tracking-[0.18em] text-navy">Return to cart</Link>}
         <ButtonLink href="/collections/all" variant="navy" size="lg">Continue shopping</ButtonLink>
       </div>
     </Container>

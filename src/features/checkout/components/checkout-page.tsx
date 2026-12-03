@@ -7,113 +7,101 @@ import { useRef, useState, type FormEvent } from 'react'
 
 import { Container } from '@/components/ui/container'
 import { useCart } from '@/features/cart/components/cart-provider'
-import { createCheckoutDraftAction } from '@/features/checkout/actions'
+import { confirmPaymentAction, startCheckoutAction } from '@/features/checkout/actions'
+import {
+  EMPTY_CUSTOMER,
+  normalizeCustomer,
+  validateCustomer,
+  type CheckoutCustomer,
+  type CheckoutErrors,
+} from '@/features/checkout/model'
+import { SHIPPING_FLAT_MINOR } from '@/features/orders/model'
+import { openRazorpayCheckout } from '@/features/payments/components/razorpay-checkout'
 import { formatINRMinor } from '@/lib/utils/format'
 
-type Customer = {
-  fullName: string
-  email: string
-  phone: string
-  addressLine1: string
-  addressLine2: string
-  city: string
-  state: string
-  postalCode: string
-  country: string
-  deliveryNote: string
-}
-type Errors = Partial<Record<keyof Customer, string>>
-
-const initial: Customer = {
-  fullName: '',
-  email: '',
-  phone: '',
-  addressLine1: '',
-  addressLine2: '',
-  city: '',
-  state: '',
-  postalCode: '',
-  country: 'India',
-  deliveryNote: '',
-}
+type Customer = CheckoutCustomer
+type Errors = CheckoutErrors
 
 export function CheckoutPage() {
   const router = useRouter()
-  const { lines, subtotalMinor, isHydrated, createPreview } = useCart()
-  const [values, setValues] = useState(initial)
+  const { lines, subtotalMinor, isHydrated, clear } = useCart()
+  const [values, setValues] = useState<Customer>(EMPTY_CUSTOMER)
   const [errors, setErrors] = useState<Errors>({})
   const [submitting, setSubmitting] = useState(false)
   const [submissionError, setSubmissionError] = useState('')
   const errorSummaryRef = useRef<HTMLDivElement>(null)
   const hasUnavailable = lines.some((line) => !line.available)
+  const totalMinor = subtotalMinor + SHIPPING_FLAT_MINOR
 
   function update(name: keyof Customer, value: string) {
     setValues((current) => ({ ...current, [name]: value }))
     if (errors[name]) setErrors((current) => ({ ...current, [name]: undefined }))
   }
 
-  function validate(): Errors {
-    const next: Errors = {}
-    if (!values.fullName.trim()) next.fullName = 'Enter your full name.'
-    if (!values.email.trim()) next.email = 'Enter your email address.'
-    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email.trim())) next.email = 'Enter a valid email address.'
-    if (!values.phone.trim()) next.phone = 'Enter your phone number.'
-    else {
-      const digits = values.phone.replace(/\D/g, '')
-      if (digits.length < 7 || digits.length > 15) next.phone = 'Enter a valid phone number.'
-    }
-    if (!values.addressLine1.trim()) next.addressLine1 = 'Enter your address.'
-    if (!values.city.trim()) next.city = 'Enter your city.'
-    if (!values.state.trim()) next.state = 'Enter your state or region.'
-    if (!values.postalCode.trim()) next.postalCode = 'Enter your postal code.'
-    else if (values.country.trim().toLowerCase() === 'india' && !/^\d{6}$/.test(values.postalCode.trim())) next.postalCode = 'India postal codes must contain 6 digits.'
-    if (!values.country.trim()) next.country = 'Enter your country.'
-    return next
+  function showErrors(next: Errors) {
+    setErrors(next)
+    requestAnimationFrame(() => errorSummaryRef.current?.focus())
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (submitting) return
     if (!lines.length || hasUnavailable) return
-    const nextErrors = validate()
+    const customer = normalizeCustomer(values)
+    const nextErrors = validateCustomer(customer)
     setErrors(nextErrors)
     if (Object.keys(nextErrors).length) {
-      requestAnimationFrame(() => errorSummaryRef.current?.focus())
+      showErrors(nextErrors)
       return
     }
     setSubmitting(true)
-    const customer = {
-      ...values,
-      fullName: values.fullName.trim(),
-      email: values.email.trim(),
-      phone: values.phone.trim(),
-      addressLine1: values.addressLine1.trim(),
-      addressLine2: values.addressLine2.trim(),
-      city: values.city.trim(),
-      state: values.state.trim(),
-      postalCode: values.postalCode.trim(),
-      country: values.country.trim(),
-      deliveryNote: values.deliveryNote.trim(),
-    }
-    let draftResult
+    setSubmissionError('')
+
     try {
-      draftResult = await createCheckoutDraftAction(
+      const started = await startCheckoutAction(
+        customer,
         lines.map((line) => ({ sku: line.sku, quantity: line.quantity })),
       )
+      if (!started.ok) {
+        setSubmissionError(started.message)
+        if (started.errors) showErrors(started.errors)
+        setSubmitting(false)
+        return
+      }
+
+      const { payment } = started
+      const outcome = await openRazorpayCheckout({
+        key: payment.keyId,
+        order_id: payment.razorpayOrderId,
+        amount: payment.amountMinor,
+        currency: payment.currency,
+        name: 'Sanjay Double Kohlu',
+        description: `Order ${started.orderNumber}`,
+        timeout: payment.timeoutSeconds,
+        prefill: payment.prefill,
+        theme: { color: '#13205a' },
+      }, (message) => setSubmissionError(`${message} You can try again or use another payment method.`))
+
+      if (outcome.status === 'dismissed') {
+        setSubmissionError('Payment was not completed. Your cart is saved; you can try again.')
+        setSubmitting(false)
+        return
+      }
+
+      const confirmed = await confirmPaymentAction({
+        razorpayOrderId: outcome.response.razorpay_order_id,
+        razorpayPaymentId: outcome.response.razorpay_payment_id,
+        signature: outcome.response.razorpay_signature,
+      })
+      if (!confirmed.ok) {
+        setSubmissionError(`${confirmed.message} Order reference: ${started.orderNumber}.`)
+        setSubmitting(false)
+        return
+      }
+      clear()
+      router.push(`/order-confirmation?order=${encodeURIComponent(confirmed.orderNumber)}`)
     } catch {
-      setSubmissionError('Could not save the preview right now. Please try again.')
-      setSubmitting(false)
-      return
-    }
-    if (!draftResult.ok && draftResult.message !== 'Database checkout is not configured.') {
-      setSubmissionError(draftResult.message)
-      setSubmitting(false)
-      return
-    }
-    const snapshot = createPreview(customer)
-    if (snapshot) router.push('/order-confirmation')
-    else {
-      setSubmissionError('The checkout preview could not be created from the current cart.')
+      setSubmissionError('Something went wrong while starting the payment. Please try again.')
       setSubmitting(false)
     }
   }
@@ -123,7 +111,7 @@ export function CheckoutPage() {
   if (!lines.length) {
     return (
       <Container className="py-16 text-center">
-        <h1 className="font-display text-5xl text-navy">No items to preview</h1>
+        <h1 className="font-display text-5xl text-navy">Your cart is empty</h1>
         <p className="mt-3 text-sm text-muted">Add a product to your cart before starting checkout.</p>
         <Link href="/cart" className="mt-7 inline-flex h-14 items-center rounded-btn bg-navy px-8 text-[0.72rem] font-medium uppercase tracking-[0.18em] text-white">Return to cart</Link>
       </Container>
@@ -171,7 +159,7 @@ export function CheckoutPage() {
 
           {hasUnavailable && (
             <div role="alert" className="mb-6 border-l-4 border-gold bg-parchment px-5 py-4 text-sm text-navy">
-              Remove unavailable cart items before previewing an order.
+              Remove unavailable cart items before paying.
             </div>
           )}
           {submissionError && (
@@ -181,8 +169,8 @@ export function CheckoutPage() {
           )}
 
           <section aria-labelledby="contact-heading" className="border-b border-line pb-8">
-            <h1 id="contact-heading" className="font-display text-4xl text-navy md:text-5xl">Checkout preview</h1>
-            <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted">This is a frontend preview. No order or payment will be created, and no form data will be sent.</p>
+            <h1 id="contact-heading" className="font-display text-4xl text-navy md:text-5xl">Checkout</h1>
+            <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted">Enter your delivery details, then pay securely with Razorpay using UPI, card, net banking or a wallet.</p>
             <div className="mt-7 grid gap-5 sm:grid-cols-2">
               {field('fullName', 'Full name', { required: true, autoComplete: 'name' })}
               {field('email', 'Email', { required: true, type: 'email', inputMode: 'email', autoComplete: 'email' })}
@@ -210,7 +198,7 @@ export function CheckoutPage() {
           </section>
 
           <button type="submit" disabled={submitting || hasUnavailable} className="mt-8 inline-flex h-14 w-full items-center justify-center gap-2 rounded-btn bg-navy px-6 text-[0.72rem] font-medium uppercase tracking-[0.18em] text-white disabled:cursor-not-allowed disabled:opacity-60">
-            {submitting ? 'Preparing preview…' : 'Preview order confirmation'}
+            {submitting ? 'Processing payment…' : `Pay ${formatINRMinor(totalMinor)}`}
           </button>
         </form>
 
@@ -224,14 +212,17 @@ export function CheckoutPage() {
               </li>
             ))}
           </ul>
-          <div className="mt-5 flex items-center justify-between border-t border-line pt-5">
-            <span className="text-sm text-muted">Merchandise subtotal</span>
-            <span className="font-display text-2xl text-navy">{formatINRMinor(subtotalMinor)}</span>
+          <dl className="mt-5 space-y-2 text-sm">
+            <div className="flex items-center justify-between"><dt className="text-muted">Subtotal</dt><dd className="text-navy">{formatINRMinor(subtotalMinor)}</dd></div>
+            <div className="flex items-center justify-between"><dt className="text-muted">Delivery</dt><dd className="text-navy">{SHIPPING_FLAT_MINOR === 0 ? 'Free' : formatINRMinor(SHIPPING_FLAT_MINOR)}</dd></div>
+          </dl>
+          <div className="mt-4 flex items-center justify-between border-t border-line pt-5">
+            <span className="text-sm text-muted">Total</span>
+            <span className="font-display text-2xl text-navy">{formatINRMinor(totalMinor)}</span>
           </div>
-          <p className="mt-4 text-xs leading-relaxed text-muted">Delivery and final charges are pending confirmation.</p>
           <div className="mt-5 flex items-start gap-2 border-t border-line pt-5 text-xs text-muted">
             <ShieldCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-gold-ink" />
-            <span>No payment details are collected in this preview.</span>
+            <span>Payments are processed by Razorpay. Card and bank details are never sent to this store.</span>
           </div>
           <Link href="/cart" className="mt-5 inline-flex min-h-11 items-center text-sm text-gold-ink underline underline-offset-4">Edit selection</Link>
         </aside>

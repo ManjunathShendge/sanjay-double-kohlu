@@ -1,51 +1,37 @@
+-- Carts and inventory. The app connects as the table owner from server code only;
+-- RLS without policies keeps these tables closed to the public Supabase Data API.
+
 CREATE TABLE IF NOT EXISTS commerce_carts (
-  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-  cart_key CHAR(36) NOT NULL,
-  status ENUM('open', 'converted', 'abandoned') NOT NULL DEFAULT 'open',
-  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  PRIMARY KEY (id),
-  UNIQUE KEY uq_commerce_carts_key (cart_key)
-) ENGINE=InnoDB;
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  cart_key UUID NOT NULL UNIQUE,
+  status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'converted', 'abandoned')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
 
 CREATE TABLE IF NOT EXISTS commerce_cart_items (
-  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-  cart_id BIGINT UNSIGNED NOT NULL,
-  sku VARCHAR(191) NOT NULL,
-  quantity INT UNSIGNED NOT NULL,
-  unit_price_minor BIGINT UNSIGNED NOT NULL,
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  cart_id BIGINT NOT NULL REFERENCES commerce_carts(id) ON DELETE CASCADE,
+  sku TEXT NOT NULL,
+  quantity INTEGER NOT NULL CHECK (quantity BETWEEN 1 AND 99),
+  unit_price_minor BIGINT NOT NULL CHECK (unit_price_minor >= 0),
   currency CHAR(3) NOT NULL DEFAULT 'INR',
-  product_snapshot JSON NULL,
-  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  PRIMARY KEY (id),
-  UNIQUE KEY uq_commerce_cart_item (cart_id, sku),
-  CONSTRAINT ck_commerce_cart_quantity CHECK (quantity BETWEEN 1 AND 99),
-  CONSTRAINT fk_commerce_cart_items_cart FOREIGN KEY (cart_id)
-    REFERENCES commerce_carts(id) ON DELETE CASCADE
-) ENGINE=InnoDB;
+  product_snapshot JSONB,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (cart_id, sku)
+);
 
+-- A SKU without a row here is not stock-tracked and is limited only by Sanity's active flag.
 CREATE TABLE IF NOT EXISTS commerce_inventory (
-  sku VARCHAR(191) NOT NULL,
-  quantity_available INT UNSIGNED NOT NULL DEFAULT 0,
-  quantity_reserved INT UNSIGNED NOT NULL DEFAULT 0,
+  sku TEXT PRIMARY KEY,
+  quantity_available INTEGER NOT NULL DEFAULT 0 CHECK (quantity_available >= 0),
+  quantity_reserved INTEGER NOT NULL DEFAULT 0 CHECK (quantity_reserved >= 0),
   active BOOLEAN NOT NULL DEFAULT FALSE,
-  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  PRIMARY KEY (sku),
-  CONSTRAINT ck_commerce_reserved CHECK (quantity_reserved <= quantity_available)
-) ENGINE=InnoDB;
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CHECK (quantity_reserved <= quantity_available)
+);
 
-CREATE TABLE IF NOT EXISTS commerce_checkout_drafts (
-  id CHAR(36) NOT NULL,
-  cart_id BIGINT UNSIGNED NOT NULL,
-  status ENUM('pending', 'cancelled', 'converted') NOT NULL DEFAULT 'pending',
-  subtotal_minor BIGINT UNSIGNED NOT NULL,
-  currency CHAR(3) NOT NULL DEFAULT 'INR',
-  expires_at TIMESTAMP NOT NULL,
-  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  PRIMARY KEY (id),
-  KEY idx_commerce_checkout_cart (cart_id),
-  CONSTRAINT fk_commerce_checkout_cart FOREIGN KEY (cart_id)
-    REFERENCES commerce_carts(id) ON DELETE CASCADE
-) ENGINE=InnoDB;
+ALTER TABLE commerce_carts ENABLE ROW LEVEL SECURITY;
+ALTER TABLE commerce_cart_items ENABLE ROW LEVEL SECURITY;
+ALTER TABLE commerce_inventory ENABLE ROW LEVEL SECURITY;

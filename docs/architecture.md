@@ -91,17 +91,44 @@ External provider -> `src/app/api/webhooks` -> feature `server/mutations.ts` -> 
 
 A feature may call another feature's server functions. For example, checkout calls cart, inventory, promotions, and payments. A feature never queries another feature's tables directly.
 
-## MySQL commerce foundation
+## Commerce database (Supabase Postgres)
 
-Set `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_USER`, `MYSQL_PASSWORD`, and
-`MYSQL_DATABASE` in the server environment. Run `npm run db:migrate` to create
-the cart, cart-item, inventory and checkout-draft tables.
+Carts, inventory, orders and payment events live in the Supabase Postgres
+database. Server code connects with `DATABASE_URL` through
+`src/lib/database/postgres.ts`; the browser never touches these tables. Every
+commerce table has row-level security enabled with no policies, so the public
+Supabase Data API (publishable key) cannot read or write them. Migrations live
+in `db/migrations` and `npm run db:migrate` applies the ones not yet recorded in
+`schema_migrations`.
 
-When MySQL is unconfigured, the storefront intentionally falls back to the
-existing browser preview cart and checkout snapshot. Personal checkout details
-are not stored in MySQL. Server cart operations derive prices from fresh published Sanity
-catalog reads and MySQL stores only variant SKU, quantity and server-derived unit
-prices. No payment or real order is created by this foundation.
+When `DATABASE_URL` is unset, the cart falls back to browser storage and
+checkout reports that online payment is unavailable.
+
+### Order and payment flow
+
+1. `startCheckout` re-reads prices from published Sanity content, checks the
+   submitted lines match the server cart, and in one transaction creates a
+   `pending_payment` order, copies each line's name and price onto it, and holds
+   stock for SKUs that have a `commerce_inventory` row. SKUs without a row are
+   not stock-tracked. Earlier unpaid attempts from the same cart are cancelled.
+2. A Razorpay order is created for the server-computed total and Razorpay
+   Checkout opens in the browser.
+3. On success, `confirmPayment` verifies the checkout signature, re-reads the
+   payment from the Razorpay API, captures it if needed, and calls
+   `markOrderPaid`. The Razorpay webhook (`/api/webhooks/razorpay`) calls the same
+   function, so payments are recorded even if the browser closes.
+4. `markOrderPaid` is idempotent. It turns held stock into a sale and converts
+   the cart. Late payments (after expiry or cancellation), duplicate payments,
+   amount mismatches and stock shortfalls are still recorded as paid but set
+   `needs_review` with a `review_reason` for staff to resolve.
+5. Unpaid orders hold stock for 30 minutes (`PAYMENT_WINDOW_MINUTES`); the
+   Razorpay modal times out at 25. Expired holds are released whenever a new
+   checkout starts.
+
+Guests can view an order confirmation only from the browser that placed it (an
+httpOnly cookie of recent order IDs); signed-in customers see their orders on
+`/account`. Delivery is currently free: `SHIPPING_FLAT_MINOR` in
+`src/features/orders/model.ts` sets the charge.
 
 ## Rules
 

@@ -1,0 +1,139 @@
+import 'server-only'
+
+import { getDatabase, hasDatabaseConfig } from '@/lib/database/postgres'
+import { getCurrentCustomer } from '@/features/auth/server/session'
+import { isOrderNumber, type OrderStatus } from '../model'
+import { readRecentOrderIds } from './orders'
+
+export interface OrderSummary {
+  orderNumber: string
+  status: OrderStatus
+  totalMinor: number
+  createdAt: Date
+  itemCount: number
+}
+
+export interface OrderDetails {
+  orderNumber: string
+  status: OrderStatus
+  fullName: string
+  email: string
+  phone: string
+  address: {
+    addressLine1: string
+    addressLine2?: string
+    city: string
+    state: string
+    postalCode: string
+    country: string
+  }
+  deliveryNote: string | null
+  subtotalMinor: number
+  shippingMinor: number
+  totalMinor: number
+  createdAt: Date
+  paidAt: Date | null
+  items: Array<{
+    sku: string
+    productName: string
+    productSlug: string | null
+    variantLabel: string
+    quantity: number
+    unitPriceMinor: number
+    lineTotalMinor: number
+  }>
+}
+
+/**
+ * Loads an order only for the browser that placed it or the signed-in customer
+ * who owns it. Anyone else gets null, even with a valid order number.
+ */
+export async function getViewableOrder(orderNumber: unknown): Promise<OrderDetails | null> {
+  if (!isOrderNumber(orderNumber) || !hasDatabaseConfig()) return null
+  const [recentIds, customer] = await Promise.all([readRecentOrderIds(), getCurrentCustomer()])
+  if (!recentIds.length && !customer) return null
+
+  const sql = getDatabase()
+  const [order] = await sql<{
+    id: string
+    order_number: string
+    status: OrderStatus
+    full_name: string
+    email: string
+    phone: string
+    shipping_address: OrderDetails['address']
+    delivery_note: string | null
+    subtotal_minor: string
+    shipping_minor: string
+    total_minor: string
+    created_at: Date
+    paid_at: Date | null
+  }[]>`
+    SELECT id, order_number, status, full_name, email, phone, shipping_address, delivery_note,
+      subtotal_minor, shipping_minor, total_minor, created_at, paid_at
+    FROM commerce_orders
+    WHERE order_number = ${orderNumber}
+      AND (id = ANY(${recentIds}::uuid[]) OR (${customer?.id ?? null}::uuid IS NOT NULL AND customer_id = ${customer?.id ?? null}::uuid))`
+  if (!order) return null
+
+  const items = await sql<{
+    sku: string
+    product_name: string
+    product_slug: string | null
+    variant_label: string
+    quantity: number
+    unit_price_minor: string
+    line_total_minor: string
+  }[]>`
+    SELECT sku, product_name, product_slug, variant_label, quantity, unit_price_minor, line_total_minor
+    FROM commerce_order_items WHERE order_id = ${order.id} ORDER BY id`
+
+  return {
+    orderNumber: order.order_number,
+    status: order.status,
+    fullName: order.full_name,
+    email: order.email,
+    phone: order.phone,
+    address: order.shipping_address,
+    deliveryNote: order.delivery_note,
+    subtotalMinor: Number(order.subtotal_minor),
+    shippingMinor: Number(order.shipping_minor),
+    totalMinor: Number(order.total_minor),
+    createdAt: order.created_at,
+    paidAt: order.paid_at,
+    items: items.map((item) => ({
+      sku: item.sku,
+      productName: item.product_name,
+      productSlug: item.product_slug,
+      variantLabel: item.variant_label,
+      quantity: item.quantity,
+      unitPriceMinor: Number(item.unit_price_minor),
+      lineTotalMinor: Number(item.line_total_minor),
+    })),
+  }
+}
+
+/** Paid and in-progress orders for a signed-in customer, newest first. */
+export async function listCustomerOrders(customerId: string): Promise<OrderSummary[]> {
+  if (!hasDatabaseConfig()) return []
+  const rows = await getDatabase()<{
+    order_number: string
+    status: OrderStatus
+    total_minor: string
+    created_at: Date
+    item_count: string
+  }[]>`
+    SELECT o.order_number, o.status, o.total_minor, o.created_at,
+      COALESCE((SELECT SUM(quantity) FROM commerce_order_items i WHERE i.order_id = o.id), 0) AS item_count
+    FROM commerce_orders o
+    WHERE o.customer_id = ${customerId} AND o.status IN ('paid', 'pending_payment')
+    ORDER BY o.created_at DESC
+    LIMIT 20`
+  return rows.map((row) => ({
+    orderNumber: row.order_number,
+    status: row.status,
+    totalMinor: Number(row.total_minor),
+    createdAt: row.created_at,
+    itemCount: Number(row.item_count),
+  }))
+}

@@ -20,7 +20,6 @@ import {
   resolveCartLines,
   resolveVariant,
   subtotalMinor,
-  type CartSnapshot,
   type ResolvedCartLine,
   type StoredCartLine,
 } from '../model'
@@ -31,13 +30,10 @@ interface CartContextValue {
   count: number
   subtotalMinor: number
   isHydrated: boolean
-  preview: CartSnapshot | null
   addItem: (sku: string, quantity?: number) => Promise<{ ok: boolean; message: string }>
   setQuantity: (sku: string, quantity: number) => void
   removeItem: (sku: string) => void
   clear: () => void
-  createPreview: (customer: CartSnapshot['customer']) => CartSnapshot | null
-  clearPreview: () => void
 }
 
 const CartContext = createContext<CartContextValue | null>(null)
@@ -45,7 +41,6 @@ const CartContext = createContext<CartContextValue | null>(null)
 export function CartProvider({ children, products: shopProducts }: { children: React.ReactNode; products: CatalogProduct[] }) {
   const [storedLines, setStoredLines] = useState<StoredCartLine[]>([])
   const [isHydrated, setIsHydrated] = useState(false)
-  const [preview, setPreview] = useState<CartSnapshot | null>(null)
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -131,34 +126,17 @@ export function CartProvider({ children, products: shopProducts }: { children: R
     void clearCartAction()
   }, [])
 
-  const createPreview = useCallback((customer: CartSnapshot['customer']) => {
-    const snapshotLines = resolveCartLines(shopProducts, storedLines)
-    if (!snapshotLines.length || snapshotLines.some((line) => !line.available)) return null
-    const snapshot: CartSnapshot = {
-      reference: `DEMO-${Date.now().toString(36).toUpperCase().slice(-8)}`,
-      createdAt: new Date().toISOString(),
-      lines: snapshotLines,
-      subtotalMinor: subtotalMinor(snapshotLines),
-      customer,
-    }
-    setPreview(snapshot)
-    return snapshot
-  }, [shopProducts, storedLines])
-
   const value = useMemo<CartContextValue>(() => ({
     products: shopProducts,
     lines,
     count,
     subtotalMinor: cartSubtotalMinor,
     isHydrated,
-    preview,
     addItem,
     setQuantity,
     removeItem,
     clear,
-    createPreview,
-    clearPreview: () => setPreview(null),
-  }), [shopProducts, lines, count, cartSubtotalMinor, isHydrated, preview, addItem, setQuantity, removeItem, clear, createPreview])
+  }), [shopProducts, lines, count, cartSubtotalMinor, isHydrated, addItem, setQuantity, removeItem, clear])
 
   return <CartContext value={value}>{children}</CartContext>
 }

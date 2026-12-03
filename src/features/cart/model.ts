@@ -26,25 +26,6 @@ export interface ResolvedCartLine {
   image: { src: string; alt: string } | undefined
 }
 
-export interface CartSnapshot {
-  reference: string
-  createdAt: string
-  lines: ResolvedCartLine[]
-  subtotalMinor: number
-  customer: {
-    fullName: string
-    email: string
-    phone: string
-    addressLine1: string
-    addressLine2?: string
-    city: string
-    state: string
-    postalCode: string
-    country: string
-    deliveryNote?: string
-  }
-}
-
 export function normalizeQuantity(quantity: unknown, fallback = 1): number {
   if (typeof quantity !== 'number' || !Number.isInteger(quantity)) return fallback
   return Math.min(CART_MAX_QUANTITY, Math.max(1, quantity))

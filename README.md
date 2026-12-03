@@ -118,7 +118,7 @@ temporary collection passed the real publish/update/unpublish lifecycle against
 the local production server, including draft isolation, route availability and
 sitemap refresh. Cleanup preserved all eight original product drafts. Hosted
 webhook delivery and browser live-update events remain unverified. Draft previews,
-visual editing, customer accounts, payments and orders are separate milestones.
+visual editing and customer accounts are separate milestones.
 
 To check the publishing lifecycle against a local production server:
 
@@ -169,9 +169,36 @@ The old Better Auth endpoints and authentication table migration are removed.
 Run npm run auth:test and npm run auth:session-test for local config, redirect,
 PKCE, and invalid-session checks. These do not replace a real Google login test.
 
-Migration status: authentication uses Supabase; cart, inventory and checkout
-still use MySQL. The commerce PostgreSQL migration and existing data transfer
-are the next milestone. Keep MYSQL_* configured until that migration is complete.
+## Database and payments (Supabase Postgres + Razorpay)
+
+Carts, stock, orders and payments are stored in the Supabase Postgres database.
+Checkout takes payment through Razorpay (UPI, cards, net banking, wallets).
+See `docs/architecture.md` for the full order and payment flow.
+
+1. In Supabase, open **Connect**, copy the **Transaction pooler** connection
+   string (port 6543), replace `[YOUR-PASSWORD]` with the database password, and
+   set it as `DATABASE_URL` in `.env.local`. This is server-only; never add a
+   `NEXT_PUBLIC_` prefix.
+2. Run `npm run db:migrate` to create the tables. It is safe to re-run.
+3. In the Razorpay Dashboard (test mode first), generate API keys under
+   **Account & Settings > API Keys** and set `RAZORPAY_KEY_ID` and
+   `RAZORPAY_KEY_SECRET`.
+4. Under **Webhooks**, add `<site>/api/webhooks/razorpay` with the events
+   `payment.captured`, `order.paid` and `payment.failed`, choose a secret, and set
+   it as `RAZORPAY_WEBHOOK_SECRET`. Webhooks need a public URL, so test them on a
+   deployed preview or through a tunnel.
+5. Keep automatic capture on (Account & Settings > Payment capture). Checkout
+   also captures authorised payments itself as a fallback.
+6. Restart the app, add a product to the cart and pay with a Razorpay test card
+   or test UPI ID.
+
+Stock is tracked only for SKUs that have a row in `commerce_inventory`; other
+SKUs are limited only by Sanity's active flag. Orders with `needs_review = true`
+(late, duplicate or short-stock payments) must be checked by staff in the
+Supabase table editor until an admin screen exists. Delivery is free until a
+charge is set in `SHIPPING_FLAT_MINOR` (`src/features/orders/model.ts`).
+
+Run `npm run orders:test` for signature, validation and order-number checks.
 Sanity continues to manage public catalog content.
 
 ## Getting Started

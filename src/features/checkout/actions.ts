@@ -1,7 +1,11 @@
 'use server'
 
-import { createCheckoutDraft } from './server/mutations'
+import { confirmPayment, startCheckout } from './server/mutations'
 
-export async function createCheckoutDraftAction(lines: Array<{ sku: string; quantity: number }>) {
-  return createCheckoutDraft(lines)
+export async function startCheckoutAction(customer: unknown, lines: unknown) {
+  return startCheckout(customer, lines)
+}
+
+export async function confirmPaymentAction(response: unknown) {
+  return confirmPayment(response)
 }

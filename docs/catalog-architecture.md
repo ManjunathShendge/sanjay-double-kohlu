@@ -17,9 +17,9 @@ bounded to 500 products and 200 collections and fail explicitly above that size.
 Server pagination remains required for larger catalogs. Static fixtures are kept
 for development reference but are not selected by storefront routes or cart code.
 
-Cart and checkout mutations fetch prices uncached from the published API. The
-checkout remains a preview: payment, order creation, inventory reservations and
-customer accounts are not implemented. On 2026-12-03, authenticated verification
+Cart and checkout mutations fetch prices uncached from the published API.
+Checkout creates real orders paid through Razorpay, with stock held during
+payment (see `docs/architecture.md`). On 2026-12-03, authenticated verification
 confirmed eight inactive product drafts. A temporary collection passed draft
 isolation, publish/update/unpublish, new-route and sitemap checks through the
 local production server and timed cache refresh. Test records were removed.
@@ -99,18 +99,15 @@ Acceptance checks: add a new collection without changing JSX; add a product with
 in multiple collections; handle missing images, no reviews, no matching results,
 inactive variants and unknown slugs. No invented stock, ratings or discount data.
 
-## Frontend cart and checkout preview
+## Cart and checkout
 
-The storefront now has reusable `/cart`, `/checkout`, and `/order-confirmation`
-routes for frontend preview behavior. Cart lines are identified by variant SKU;
-the fixture catalog resolves names, prices, variant labels and images. The
-browser stores only a versioned list of SKU/quantity pairs in localStorage.
-Personal checkout values remain in React memory and are not persisted or sent.
+`/cart`, `/checkout` and `/order-confirmation` are shared routes. Cart lines are
+identified by variant SKU and stored in the database cart, with a versioned
+SKU/quantity copy in localStorage. The cart provider derives header counts, line
+totals and the subtotal from integer paise. It keeps unknown or inactive stored
+SKUs as visible unavailable lines and rejects them at checkout.
 
-The cart provider derives header counts, line totals and the merchandise subtotal
-from integer paise. It retains unknown or inactive stored SKUs as visible
-unavailable cart lines, while rejecting those SKUs in purchase actions. The
-checkout preview creates an in-memory snapshot before navigation, but does not
-clear the cart or create an order. Database-backed carts, server price
-revalidation, inventory, shipping, taxes, payment and order creation remain
-future backend work.
+Checkout validates customer details on the server, creates an order with copied
+prices and opens Razorpay. The confirmation page reads the stored order. Taxes
+are assumed to be included in catalog prices; delivery is free until a charge is
+set in `SHIPPING_FLAT_MINOR`.
