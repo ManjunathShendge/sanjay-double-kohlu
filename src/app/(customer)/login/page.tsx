@@ -22,14 +22,16 @@ export default async function LoginPage(props: Props) {
   const products = newest.map((product) => ({ slug: product.slug, name: product.name, image: product.image, price: startingPrice(product) }))
 
   return (
-    <div className="relative isolate overflow-hidden">
+    // Clip, not hidden: overflow-hidden would stop the sign-in card from sticking.
+    <div className="relative isolate overflow-clip">
       <div aria-hidden className="pointer-events-none absolute -right-40 -top-40 -z-10 size-[36rem] rounded-full bg-gold/10 blur-3xl" />
       <div aria-hidden className="pointer-events-none absolute -bottom-48 -left-40 -z-10 size-[30rem] rounded-full bg-navy/5 blur-3xl" />
       <Container className="grid gap-8 py-10 sm:py-14 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)] lg:gap-12 lg:py-16 xl:gap-16">
         <div className="order-2 lg:order-1">
           <LoginShowcase products={products} backdrop={photos.press} />
         </div>
-        <div className="order-1 lg:order-2 lg:self-center">
+        {/* The sign-in card stays in view while the brand panel scrolls past. */}
+        <div className="order-1 lg:sticky lg:top-8 lg:order-2 lg:self-start">
           <Suspense fallback={<PanelSkeleton />}>
             <LoginContent {...props} />
           </Suspense>
