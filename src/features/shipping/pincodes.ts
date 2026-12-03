@@ -1,0 +1,79 @@
+// Pincode delivery rules, shared by the Studio validation, the product page check and checkout.
+
+/** An inclusive pincode range. A single pincode is a range of one. */
+export type PincodeRange = readonly [start: number, end: number]
+
+export interface DeliveryZone {
+  name: string
+  ranges: PincodeRange[]
+  /** Shown to the customer, for example "2–4 days". */
+  estimate: string | null
+}
+
+export interface DeliveryRules {
+  /** "everywhere": all of India except blocked pincodes. "listed": only pincodes in a zone. */
+  coverage: 'everywhere' | 'listed'
+  zones: DeliveryZone[]
+  blocked: PincodeRange[]
+  /** Estimate used when delivering everywhere and the pincode is in no zone. */
+  defaultEstimate: string | null
+  unavailableMessage: string | null
+}
+
+export type PincodeCheck =
+  | { status: 'invalid'; message: string }
+  | { status: 'unavailable'; pincode: string; message: string }
+  | { status: 'available'; pincode: string; zone: string | null; estimate: string | null }
+
+/** Used when no delivery areas are set up yet, so the store keeps selling everywhere. */
+export const DELIVER_EVERYWHERE: DeliveryRules = {
+  coverage: 'everywhere',
+  zones: [],
+  blocked: [],
+  defaultEstimate: null,
+  unavailableMessage: null,
+}
+
+export const DEFAULT_UNAVAILABLE_MESSAGE = 'Sorry, we do not deliver to this pincode yet.'
+
+const PINCODE = /^[1-9]\d{5}$/
+
+/** Strips spaces so "411 001" is accepted. Returns null unless it is a valid Indian pincode. */
+export function normalizePincode(input: string): string | null {
+  const compact = input.replace(/\s/g, '')
+  return PINCODE.test(compact) ? compact : null
+}
+
+/**
+ * Reads a list pasted by an admin: pincodes or ranges ("411001-411062") separated
+ * by commas, spaces or new lines. Unreadable entries are returned so they can be flagged.
+ */
+export function parsePincodeList(text: string | null | undefined): { ranges: PincodeRange[]; invalid: string[] } {
+  const ranges: PincodeRange[] = []
+  const invalid: string[] = []
+  // Allow spaces around the range dash, then split on any separator.
+  const tokens = (text ?? '').replace(/\s*[-–]\s*/g, '-').split(/[\s,;]+/).filter(Boolean)
+  for (const token of tokens) {
+    const [from, to = from, extra] = token.split('-')
+    const start = normalizePincode(from)
+    const end = normalizePincode(to)
+    if (extra !== undefined || !start || !end || Number(start) > Number(end)) invalid.push(token)
+    else ranges.push([Number(start), Number(end)])
+  }
+  return { ranges, invalid }
+}
+
+const inRanges = (value: number, ranges: readonly PincodeRange[]) => ranges.some(([start, end]) => value >= start && value <= end)
+
+export function checkPincode(rules: DeliveryRules, input: string): PincodeCheck {
+  const pincode = normalizePincode(input)
+  if (!pincode) return { status: 'invalid', message: 'Enter a valid 6-digit pincode.' }
+  const value = Number(pincode)
+  const unavailable = { status: 'unavailable', pincode, message: rules.unavailableMessage || DEFAULT_UNAVAILABLE_MESSAGE } as const
+  // Blocked pincodes win over every zone.
+  if (inRanges(value, rules.blocked)) return unavailable
+  const zone = rules.zones.find((candidate) => inRanges(value, candidate.ranges))
+  if (zone) return { status: 'available', pincode, zone: zone.name, estimate: zone.estimate ?? rules.defaultEstimate }
+  if (rules.coverage === 'everywhere') return { status: 'available', pincode, zone: null, estimate: rules.defaultEstimate }
+  return unavailable
+}

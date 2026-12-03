@@ -6,6 +6,7 @@ import { ArrowUpRight, Check, Minus, Plus } from 'lucide-react'
 import { activeVariants, type CatalogProduct, type CatalogCollection } from '../model'
 import { ProductVisual } from './product-visual'
 import { AddToCartButton } from './add-to-cart-button'
+import { PincodeChecker } from '@/features/shipping/components/pincode-checker'
 import { cn, formatINR } from '@/lib/utils/format'
 
 export function ProductDetails({ product, collections }: { product: CatalogProduct; collections: CatalogCollection[] }) {
@@ -45,6 +46,7 @@ export function ProductDetails({ product, collections }: { product: CatalogProdu
         </div>
         <AddToCartButton key={`${chosen.sku}-${quantity}`} sku={chosen.sku} quantity={quantity} productName={`${product.name}, ${chosen.label}`} className="mt-5 h-13 cursor-pointer" />
         <p className="mt-3 text-xs leading-relaxed text-muted">Secure payment with UPI, cards, net banking or wallets via Razorpay.</p>
+        <PincodeChecker className="mt-6" />
       </div>}
       <div className="mt-9 border-t border-line">
         <details open className="border-b border-line py-4"><summary className="min-h-11 cursor-pointer content-center text-sm font-medium text-navy">Product details</summary><dl className="space-y-3 pb-3 pt-2 text-sm"><div className="flex justify-between gap-5"><dt className="text-muted">Product</dt><dd className="text-right text-navy">{product.name}</dd></div>{chosen && <><div className="flex justify-between gap-5"><dt className="text-muted">Selected pack</dt><dd className="text-navy">{chosen.label}</dd></div><div className="flex justify-between gap-5"><dt className="text-muted">SKU</dt><dd className="break-all text-right text-navy">{chosen.sku}</dd></div></>}</dl></details>

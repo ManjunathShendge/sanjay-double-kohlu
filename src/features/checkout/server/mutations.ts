@@ -23,6 +23,7 @@ import {
   rememberOrder,
 } from '@/features/orders/server/orders'
 import { verifyCheckoutSignature } from '@/features/payments/signature'
+import { checkDelivery } from '@/features/shipping/server/delivery'
 import {
   captureRazorpayPayment,
   createRazorpayOrder,
@@ -80,6 +81,13 @@ export async function startCheckout(rawCustomer: unknown, rawLines: unknown): Pr
   const customer = normalizeCustomer(rawCustomer)
   const errors = validateCustomer(customer)
   if (Object.keys(errors).length) return { ok: false, message: 'Please review the highlighted fields.', errors }
+
+  // Only addresses inside the delivery areas set in the Studio can be paid for.
+  const delivery = await checkDelivery(customer.postalCode)
+  if (delivery.status !== 'available') {
+    const message = customer.country.toLowerCase() === 'india' ? delivery.message : 'We currently deliver within India only.'
+    return { ok: false, message, errors: { postalCode: message } }
+  }
 
   const lines = parseLines(rawLines)
   if (!lines) return { ok: false, message: 'The cart is empty or invalid. Review it and try again.' }

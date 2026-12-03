@@ -1,6 +1,6 @@
 'use client'
 
-import { ArrowLeft, ShieldCheck } from 'lucide-react'
+import { ArrowLeft, ShieldCheck, Truck } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useRef, useState, type FormEvent } from 'react'
@@ -17,6 +17,9 @@ import {
 } from '@/features/checkout/model'
 import { SHIPPING_FLAT_MINOR } from '@/features/orders/model'
 import { openRazorpayCheckout } from '@/features/payments/components/razorpay-checkout'
+import { checkPincodeAction } from '@/features/shipping/actions'
+import { normalizePincode, type PincodeCheck } from '@/features/shipping/pincodes'
+import { readSavedPincode, savePincode } from '@/features/shipping/saved-pincode'
 import { formatINRMinor } from '@/lib/utils/format'
 
 type Customer = CheckoutCustomer
@@ -25,17 +28,34 @@ type Errors = CheckoutErrors
 export function CheckoutPage() {
   const router = useRouter()
   const { lines, subtotalMinor, isHydrated, clear } = useCart()
-  const [values, setValues] = useState<Customer>(EMPTY_CUSTOMER)
+  // The pincode checked on a product page carries over. The form only renders after the cart hydrates.
+  const [values, setValues] = useState<Customer>(() => ({ ...EMPTY_CUSTOMER, postalCode: readSavedPincode() }))
+  const [delivery, setDelivery] = useState<PincodeCheck | null>(null)
   const [errors, setErrors] = useState<Errors>({})
   const [submitting, setSubmitting] = useState(false)
   const [submissionError, setSubmissionError] = useState('')
   const errorSummaryRef = useRef<HTMLDivElement>(null)
   const hasUnavailable = lines.some((line) => !line.available)
+  // A check result only counts while it matches the pincode currently in the field.
+  const deliveryHere = delivery && delivery.status !== 'invalid' && delivery.pincode === normalizePincode(values.postalCode) ? delivery : null
   const totalMinor = subtotalMinor + SHIPPING_FLAT_MINOR
 
   function update(name: keyof Customer, value: string) {
     setValues((current) => ({ ...current, [name]: value }))
     if (errors[name]) setErrors((current) => ({ ...current, [name]: undefined }))
+  }
+
+  /** Tells the shopper straight away whether we deliver to the pincode they typed. */
+  async function checkPostalCode() {
+    const pincode = normalizePincode(values.postalCode)
+    if (!pincode || values.country.trim().toLowerCase() !== 'india') return
+    try {
+      const result = await checkPincodeAction(pincode)
+      setDelivery(result)
+      if (result.status === 'available') savePincode(pincode)
+    } catch {
+      // The server checks again when paying, so a failed preview is not fatal.
+    }
   }
 
   function showErrors(next: Errors) {
@@ -49,6 +69,7 @@ export function CheckoutPage() {
     if (!lines.length || hasUnavailable) return
     const customer = normalizeCustomer(values)
     const nextErrors = validateCustomer(customer)
+    if (!nextErrors.postalCode && deliveryHere?.status === 'unavailable') nextErrors.postalCode = deliveryHere.message
     setErrors(nextErrors)
     if (Object.keys(nextErrors).length) {
       showErrors(nextErrors)
@@ -119,6 +140,8 @@ export function CheckoutPage() {
   }
 
   const errorEntries = Object.entries(errors).filter(([, message]) => !!message)
+  const fieldError = (name: keyof Customer) =>
+    errors[name] ?? (name === 'postalCode' && deliveryHere?.status === 'unavailable' ? deliveryHere.message : undefined)
   const field = (name: keyof Customer, label: string, options: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
     <div>
       <label htmlFor={name} className="mb-2 block text-xs font-medium text-navy">{label} <span aria-hidden>*</span></label>
@@ -127,12 +150,18 @@ export function CheckoutPage() {
         name={name}
         value={values[name]}
         onChange={(event) => update(name, event.target.value)}
-        aria-invalid={!!errors[name]}
-        aria-describedby={errors[name] ? `${name}-error` : undefined}
+        aria-invalid={!!fieldError(name)}
+        aria-describedby={fieldError(name) ? `${name}-error` : undefined}
         className="h-12 w-full rounded-btn border border-line bg-surface px-4 text-sm text-navy outline-none focus:border-gold"
         {...options}
       />
-      {errors[name] && <p id={`${name}-error`} className="mt-2 text-xs text-crimson">{errors[name]}</p>}
+      {fieldError(name) && <p id={`${name}-error`} className="mt-2 text-xs text-crimson">{fieldError(name)}</p>}
+      {name === 'postalCode' && !fieldError(name) && deliveryHere?.status === 'available' && (
+        <p role="status" className="mt-2 flex items-center gap-1.5 text-xs text-navy">
+          <Truck aria-hidden className="size-3.5 text-gold-ink" />
+          We deliver to {deliveryHere.pincode}{deliveryHere.estimate ? ` in ${deliveryHere.estimate}` : ''}.
+        </p>
+      )}
     </div>
   )
 
@@ -188,7 +217,7 @@ export function CheckoutPage() {
               </div>
               {field('city', 'City', { required: true, autoComplete: 'address-level2' })}
               {field('state', 'State / region', { required: true, autoComplete: 'address-level1' })}
-              {field('postalCode', 'Postal code', { required: true, inputMode: 'numeric', autoComplete: 'postal-code' })}
+              {field('postalCode', 'Pincode', { required: true, inputMode: 'numeric', autoComplete: 'postal-code', maxLength: 7, onBlur: checkPostalCode })}
               {field('country', 'Country', { required: true, autoComplete: 'country-name' })}
               <div className="sm:col-span-2">
                 <label htmlFor="deliveryNote" className="mb-2 block text-xs font-medium text-navy">Delivery note <span className="font-normal text-muted">(optional)</span></label>

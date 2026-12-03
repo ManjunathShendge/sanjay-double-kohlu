@@ -113,6 +113,25 @@ export type ProductVariant = {
   isActive?: boolean;
 };
 
+export type DeliverySettings = {
+  _id: string;
+  _type: "deliverySettings";
+  _createdAt: string;
+  _updatedAt: string;
+  _rev: string;
+  coverage: "listed" | "everywhere";
+  zones?: Array<{
+    name: string;
+    pincodes: string;
+    estimate?: string;
+    _type: "deliveryZone";
+    _key: string;
+  }>;
+  blockedPincodes?: string;
+  defaultEstimate?: string;
+  unavailableMessage?: string;
+};
+
 export type SiteSettings = {
   _id: string;
   _type: "siteSettings";
@@ -436,6 +455,7 @@ export type AllSanitySchemaTypes =
   | ProductReference
   | BundleItem
   | ProductVariant
+  | DeliverySettings
   | SiteSettings
   | Faq
   | Page
@@ -845,6 +865,21 @@ export type FAQS_QUERY_RESULT = Array<{
   topic: "orders" | "payments" | "products" | "returns-refunds" | "shipping";
 }>;
 
+// Source: src/features/shipping/server/delivery.ts
+// Variable: DELIVERY_SETTINGS_QUERY
+// Query: *[_type == "deliverySettings" && _id == "deliverySettings"][0] {    coverage, blockedPincodes, defaultEstimate, unavailableMessage,    "zones": zones[] { name, pincodes, estimate }  }
+export type DELIVERY_SETTINGS_QUERY_RESULT = {
+  coverage: "everywhere" | "listed";
+  blockedPincodes: string | null;
+  defaultEstimate: string | null;
+  unavailableMessage: string | null;
+  zones: Array<{
+    name: string;
+    pincodes: string;
+    estimate: string | null;
+  }> | null;
+} | null;
+
 // Query TypeMap
 declare global {
   interface SanityQueries {
@@ -864,6 +899,7 @@ declare global {
     '\n  *[_type == "post" && slug.current == $slug][0] {\n    _id, title, "slug": slug.current, publishedAt, excerpt, coverImage, body, seo,\n    "relatedProducts": relatedProducts[]->{ _id, title, "slug": slug.current, "image": images[0] }\n  }\n': POST_QUERY_RESULT;
     '\n  *[_type == "post" && defined(slug.current)]{ "slug": slug.current }\n': POST_SLUGS_QUERY_RESULT;
     '\n  *[_type == "faq"] | order(topic asc, sortOrder asc) { _id, question, answer, topic }\n': FAQS_QUERY_RESULT;
+    '\n  *[_type == "deliverySettings" && _id == "deliverySettings"][0] {\n    coverage, blockedPincodes, defaultEstimate, unavailableMessage,\n    "zones": zones[] { name, pincodes, estimate }\n  }\n': DELIVERY_SETTINGS_QUERY_RESULT;
   }
 }
 // Lets @sanity/client releases that predate the global registry read it too

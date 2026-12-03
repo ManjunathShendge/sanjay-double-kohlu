@@ -64,8 +64,8 @@ export function validateCustomer(values: CheckoutCustomer): CheckoutErrors {
   if (!values.addressLine1) next.addressLine1 = 'Enter your address.'
   if (!values.city) next.city = 'Enter your city.'
   if (!values.state) next.state = 'Enter your state or region.'
-  if (!values.postalCode) next.postalCode = 'Enter your postal code.'
-  else if (values.country.toLowerCase() === 'india' && !/^\d{6}$/.test(values.postalCode)) next.postalCode = 'India postal codes must contain 6 digits.'
+  if (!values.postalCode) next.postalCode = 'Enter your pincode.'
+  else if (values.country.toLowerCase() === 'india' && !/^\d{6}$/.test(values.postalCode)) next.postalCode = 'Enter a valid 6-digit pincode.'
   if (!values.country) next.country = 'Enter your country.'
   for (const key of Object.keys(MAX_LENGTH) as Array<keyof CheckoutCustomer>) {
     if (!next[key] && values[key].length > MAX_LENGTH[key]) next[key] = `Keep this under ${MAX_LENGTH[key]} characters.`

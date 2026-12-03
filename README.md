@@ -233,6 +233,16 @@ Without `--apply` both commands only report what they would do.
   client review all policy wording.**
 Sanity continues to manage public catalog content.
 
+## Delivery areas (serviceable pincodes)
+
+Open **Studio → Delivery areas** to decide where orders can be delivered:
+
+- **Where do you deliver?** Either only to the pincodes listed in delivery zones, or everywhere in India except blocked pincodes.
+- **Delivery zones:** paste pincodes separated by commas, spaces or new lines. Use a dash for a range, such as `411001-411062`. Each zone can show its own delivery time, such as "1–2 days".
+- **Blocked pincodes:** these are never delivered to, even if they fall inside a zone.
+
+Shoppers can check their pincode on every product page. Checkout checks it again on the server and refuses payment for pincodes outside your delivery areas. Until this document is published, every valid Indian pincode is accepted. Run `npm run shipping:test` to check the rules.
+
 ## Getting Started
 
 First, run the development server:

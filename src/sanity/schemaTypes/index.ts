@@ -1,6 +1,7 @@
 import type { SchemaTypeDefinition } from 'sanity'
 
 import { collection } from './documents/collection'
+import { deliverySettings } from './documents/deliverySettings'
 import { faq } from './documents/faq'
 import { page } from './documents/page'
 import { post } from './documents/post'
@@ -20,6 +21,7 @@ export const schemaTypes: SchemaTypeDefinition[] = [
   page,
   faq,
   siteSettings,
+  deliverySettings,
   // Objects
   productVariant,
   bundleItem,
@@ -29,4 +31,4 @@ export const schemaTypes: SchemaTypeDefinition[] = [
 ]
 
 /** Document types that exist only once and cannot be created or deleted. */
-export const singletonTypes = new Set(['siteSettings'])
+export const singletonTypes = new Set(['siteSettings', 'deliverySettings'])
