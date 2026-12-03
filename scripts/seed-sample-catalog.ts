@@ -47,7 +47,7 @@ async function main() {
       kind: collection.kind,
       description: collection.description,
       image: { ...imageRef(collection.image, collection.title), _key: undefined },
-      showInNavigation: true,
+      showInNavigation: collection.showInNavigation ?? true,
       sortOrder: collection.sortOrder,
     })
   }

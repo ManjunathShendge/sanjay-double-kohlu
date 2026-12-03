@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { getStorefrontCatalog } from '@/features/catalog/server/storefront'
-import { activeVariants, productsInCollection } from '@/features/catalog/model'
+import { activeVariants, productsInCollection, startingPrice } from '@/features/catalog/model'
 import type { ProductSummary } from '@/features/catalog/types'
 import { Bestsellers } from './_components/bestsellers'
 import { CategoryRow } from './_components/category-row'
@@ -8,7 +8,7 @@ import { Hero } from './_components/hero'
 import { OurStory } from './_components/our-story'
 import { PromiseBand } from './_components/promise-band'
 import { PromoBento } from './_components/promo-bento'
-import { ShopByUse } from './_components/shop-by-use'
+import { ShopByUse, type UseCard } from './_components/shop-by-use'
 import { WhyUs } from './_components/why-us'
 import { uses } from './_data/home'
 
@@ -33,7 +33,20 @@ export default async function HomePage() {
   const tabs = [{ label: 'All products', value: 'all' }, ...collections
     .filter(c => summaries.some(p => p.category === c.id)).slice(0, 5)
     .map(c => ({ label: c.title, value: c.id }))]
-  const publishedUses = uses.filter(use => collections.some(c => use.href === `/collections/${c.slug}`))
+  // Each "Shop by Use" panel appears once its collection is published and has products to buy.
+  const publishedUses: UseCard[] = uses.flatMap(use => {
+    const collection = collections.find(c => use.href === `/collections/${c.slug}`)
+    if (!collection) return []
+    const inUse = productsInCollection(products, collection.id).filter(p => startingPrice(p) !== null)
+    if (!inUse.length) return []
+    const prices = inUse.map(p => startingPrice(p)!)
+    return [{
+      ...use,
+      count: inUse.length,
+      fromPrice: Math.min(...prices),
+      picks: inUse.slice(0, 3).map(p => ({ name: p.name, slug: p.slug, image: p.image, price: startingPrice(p)! })),
+    }]
+  })
   return <>
     <Hero productSlugs={products.map(p => p.slug)} />
     <PromiseBand />

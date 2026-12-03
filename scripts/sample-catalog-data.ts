@@ -10,7 +10,7 @@ type Use = 'food' | 'external' | 'other'
 type Method = 'cold-pressed' | 'wood-pressed' | 'expeller-pressed'
 
 export interface SampleVariant { sku: string; value: number; unit: Unit | 'pieces'; pack: Pack; price: number; mrp: number; weight: number; label?: string }
-export interface SampleCollection { key: string; title: string; kind: 'category' | 'need' | 'campaign'; description: string; image: string; sortOrder: number }
+export interface SampleCollection { key: string; title: string; kind: 'category' | 'need' | 'campaign'; description: string; image: string; sortOrder: number; showInNavigation?: boolean }
 export interface SampleProduct {
   key: string
   title: string
@@ -46,6 +46,11 @@ export const sampleCollections: SampleCollection[] = [
   { key: 'hair-body-care', title: 'Hair & Body Care', kind: 'need', description: 'Oils for massage, hair care and pooja. For external use as labelled.', image: 'hair-oil', sortOrder: 5 },
   { key: 'bulk-tins', title: 'Bulk & Tins', kind: 'category', description: 'Larger tins for big kitchens, families and festive cooking.', image: 'oil-mill', sortOrder: 6 },
   { key: 'gift-packs', title: 'Gift Packs', kind: 'campaign', description: 'Ready-to-gift boxes of our kitchen favourites.', image: 'gift-hamper', sortOrder: 7 },
+  // "Shop by Use" groups: shown on the homepage, kept out of the main menu.
+  { key: 'everyday-cooking', title: 'Everyday Cooking', kind: 'need', description: 'Oils and ghee for daily tadka, sabzi and roti.', image: 'tadka-cooking', sortOrder: 20, showInNavigation: false },
+  { key: 'deep-frying', title: 'Deep Frying', kind: 'need', description: 'Oils that hold up to high heat for pakoras, puris and sweets.', image: 'deep-frying', sortOrder: 21, showInNavigation: false },
+  { key: 'pickles-achaar', title: 'Pickles & Achaar', kind: 'need', description: 'Pungent oils and spices for homemade achaar.', image: 'pickles', sortOrder: 22, showInNavigation: false },
+  { key: 'puja-diya', title: 'Puja & Diya', kind: 'need', description: 'Ghee and oils for diyas and daily prayer.', image: 'diya', sortOrder: 23, showInNavigation: false },
 ]
 
 const oilUsage = 'Use for everyday cooking, tadka and frying. Shake gently before use.'
@@ -53,7 +58,7 @@ const oilUsage = 'Use for everyday cooking, tadka and frying. Shake gently befor
 export const sampleProducts: SampleProduct[] = [
   {
     key: 'kachi-ghani-mustard-oil', title: 'Kachi Ghani Mustard Oil', titleHindi: 'कच्ची घानी सरसों तेल', image: 'hero-oil-jar', alt: 'Glass jar of golden mustard oil',
-    use: 'food', method: 'wood-pressed', collections: ['mustard-oil'],
+    use: 'food', method: 'wood-pressed', collections: ['mustard-oil', 'everyday-cooking', 'deep-frying', 'pickles-achaar'],
     short: 'Our signature mustard oil, slow-pressed in a wooden kohlu for a sharp aroma and deep golden colour.',
     description: 'Pressed from selected black and yellow mustard seeds at low speed, so the oil keeps its natural pungency. Ideal for North Indian curries, pickles and deep frying.',
     highlights: ['Wood pressed', 'Strong natural pungency', 'No added colour'], ingredients: 'Mustard seed oil.', usage: oilUsage, hsn: '1514', gst: 5,
@@ -64,7 +69,7 @@ export const sampleProducts: SampleProduct[] = [
   },
   {
     key: 'yellow-mustard-oil', title: 'Yellow Mustard Oil', titleHindi: 'पीली सरसों का तेल', image: 'mustard-field', alt: 'Field of flowering yellow mustard',
-    use: 'food', method: 'wood-pressed', collections: ['mustard-oil'],
+    use: 'food', method: 'wood-pressed', collections: ['mustard-oil', 'everyday-cooking'],
     short: 'A milder mustard oil from yellow mustard seed, for families who prefer a gentler taste.',
     description: 'Yellow mustard gives a lighter colour and softer pungency than black mustard. A versatile oil for sabzis, parathas and shallow frying.',
     highlights: ['Mild pungency', 'Wood pressed', 'Everyday cooking'], ingredients: 'Yellow mustard seed oil.', usage: oilUsage, hsn: '1514', gst: 5,
@@ -75,7 +80,7 @@ export const sampleProducts: SampleProduct[] = [
   },
   {
     key: 'pickle-mustard-oil', title: 'Achaar Special Mustard Oil', titleHindi: 'अचार स्पेशल सरसों तेल', image: 'pickles', alt: 'Jars of Indian pickles',
-    use: 'food', method: 'wood-pressed', collections: ['mustard-oil'],
+    use: 'food', method: 'wood-pressed', collections: ['mustard-oil', 'pickles-achaar'],
     short: 'A bold, extra-pungent mustard oil selected for homemade achaar.',
     description: 'Pressed from small, sharp mustard seed for the punch traditional pickles need. Pour generously over mango, lemon or chilli achaar.',
     highlights: ['Extra pungent', 'For pickling', 'Wood pressed'], ingredients: 'Mustard seed oil.', usage: 'Heat until it smokes lightly, cool, then pour over pickle ingredients.', hsn: '1514', gst: 5,
@@ -83,7 +88,7 @@ export const sampleProducts: SampleProduct[] = [
   },
   {
     key: 'mustard-oil-15l-tin', title: 'Mustard Oil 15 L Tin', titleHindi: 'सरसों तेल 15 लीटर टिन', image: 'oil-mill', alt: 'Traditional oil mill pressing seeds',
-    use: 'food', method: 'wood-pressed', collections: ['mustard-oil', 'bulk-tins'],
+    use: 'food', method: 'wood-pressed', collections: ['mustard-oil', 'bulk-tins', 'deep-frying'],
     short: 'Our kachi ghani mustard oil in a sealed 15 litre tin for large kitchens and festive cooking.',
     description: 'The same wood-pressed mustard oil in a food-grade tin. Suited to restaurants, caterers and joint families.',
     highlights: ['15 L tin', 'Wood pressed', 'Bulk value'], ingredients: 'Mustard seed oil.', usage: oilUsage, hsn: '1514', gst: 5,
@@ -91,7 +96,7 @@ export const sampleProducts: SampleProduct[] = [
   },
   {
     key: 'cold-pressed-groundnut-oil', title: 'Cold-Pressed Groundnut Oil', titleHindi: 'मूंगफली का तेल', image: 'hero-groundnut', alt: 'Groundnuts beside a bottle of oil',
-    use: 'food', method: 'cold-pressed', collections: ['cold-pressed-oils'],
+    use: 'food', method: 'cold-pressed', collections: ['cold-pressed-oils', 'everyday-cooking', 'deep-frying'],
     short: 'Nutty, golden groundnut oil pressed from bold peanuts without added heat.',
     description: 'A favourite across Gujarat and South India for its rich, nutty taste. Holds up well to deep frying and gives snacks a crisp finish.',
     highlights: ['Cold pressed', 'Nutty aroma', 'Good for frying'], ingredients: 'Groundnut oil.', usage: oilUsage, hsn: '1508', gst: 5,
@@ -102,7 +107,7 @@ export const sampleProducts: SampleProduct[] = [
   },
   {
     key: 'groundnut-oil-15l-tin', title: 'Groundnut Oil 15 L Tin', titleHindi: 'मूंगफली तेल 15 लीटर टिन', image: 'deep-frying', alt: 'Snacks deep frying in a kadhai',
-    use: 'food', method: 'cold-pressed', collections: ['cold-pressed-oils', 'bulk-tins'],
+    use: 'food', method: 'cold-pressed', collections: ['cold-pressed-oils', 'bulk-tins', 'deep-frying'],
     short: 'Cold-pressed groundnut oil in a 15 litre tin, made for frying in bulk.',
     description: 'For sweet shops, namkeen makers and festive frying. The same cold-pressed groundnut oil in a sealed, food-grade tin.',
     highlights: ['15 L tin', 'Cold pressed', 'High-heat frying'], ingredients: 'Groundnut oil.', usage: oilUsage, hsn: '1508', gst: 5,
@@ -110,7 +115,7 @@ export const sampleProducts: SampleProduct[] = [
   },
   {
     key: 'cold-pressed-sesame-oil', title: 'Cold-Pressed Sesame Oil', titleHindi: 'तिल का तेल', image: 'hero-sesame', alt: 'White sesame seeds and til oil',
-    use: 'food', method: 'cold-pressed', collections: ['cold-pressed-oils', 'nut-seed-oils'],
+    use: 'food', method: 'cold-pressed', collections: ['cold-pressed-oils', 'nut-seed-oils', 'everyday-cooking', 'puja-diya'],
     short: 'Light, aromatic til oil pressed from white sesame seeds.',
     description: 'A staple of South Indian cooking, from podi rice to tempering. Its gentle aroma also suits salad dressings.',
     highlights: ['Cold pressed', 'White sesame', 'Light aroma'], ingredients: 'Sesame seed oil.', usage: oilUsage, hsn: '1515', gst: 5,
@@ -129,7 +134,7 @@ export const sampleProducts: SampleProduct[] = [
   },
   {
     key: 'virgin-coconut-oil', title: 'Virgin Coconut Oil', titleHindi: 'नारियल तेल', image: 'hero-coconut', alt: 'Fresh coconut halves and coconut oil',
-    use: 'food', method: 'cold-pressed', collections: ['cold-pressed-oils'],
+    use: 'food', method: 'cold-pressed', collections: ['cold-pressed-oils', 'hair-body-care'],
     short: 'Cold-pressed from fresh coconut milk for a clean, sweet coconut aroma.',
     description: 'Solidifies below about 24°C, which is natural. Use for Kerala-style curries, baking and stir-fries.',
     highlights: ['Cold pressed', 'From fresh coconut', 'Naturally solidifies'], ingredients: 'Coconut oil.', usage: 'Warm the bottle in water if solid. Use for cooking and baking.', hsn: '1513', gst: 5,
@@ -140,7 +145,7 @@ export const sampleProducts: SampleProduct[] = [
   },
   {
     key: 'cold-pressed-sunflower-oil', title: 'Cold-Pressed Sunflower Oil', titleHindi: 'सूरजमुखी तेल', image: 'oil-bottles', alt: 'Bottles of golden cooking oil',
-    use: 'food', method: 'cold-pressed', collections: ['cold-pressed-oils'],
+    use: 'food', method: 'cold-pressed', collections: ['cold-pressed-oils', 'everyday-cooking'],
     short: 'A light, neutral-tasting oil for everyday cooking and baking.',
     description: 'Pressed from sunflower seeds without added heat. Its mild flavour lets spices lead.',
     highlights: ['Cold pressed', 'Neutral taste', 'Everyday oil'], ingredients: 'Sunflower seed oil.', usage: oilUsage, hsn: '1512', gst: 5,
@@ -148,7 +153,7 @@ export const sampleProducts: SampleProduct[] = [
   },
   {
     key: 'cold-pressed-almond-oil', title: 'Cold-Pressed Almond Oil', titleHindi: 'बादाम का तेल', image: 'almonds', alt: 'A pile of whole almonds',
-    use: 'food', method: 'cold-pressed', collections: ['nut-seed-oils'],
+    use: 'food', method: 'cold-pressed', collections: ['nut-seed-oils', 'hair-body-care'],
     short: 'Delicate oil pressed from sweet almonds, in small bottles to keep it fresh.',
     description: 'A traditional addition to warm milk and halwa. Store away from light and use within a few months of opening.',
     highlights: ['Sweet almonds', 'Small batch', 'Cold pressed'], ingredients: 'Sweet almond oil.', usage: 'Add a few drops to milk, halwa or salads.', hsn: '1515', gst: 5,
@@ -167,7 +172,7 @@ export const sampleProducts: SampleProduct[] = [
   },
   {
     key: 'kalonji-oil', title: 'Kalonji (Nigella) Oil', titleHindi: 'कलौंजी का तेल', image: 'spices-kitchen', alt: 'Whole spices in a kitchen',
-    use: 'food', method: 'cold-pressed', collections: ['nut-seed-oils'],
+    use: 'food', method: 'cold-pressed', collections: ['nut-seed-oils', 'pickles-achaar'],
     short: 'Peppery, aromatic oil pressed from nigella seeds.',
     description: 'A strong, slightly bitter oil used by the teaspoon. Stir into pickles or drizzle over flatbreads.',
     highlights: ['Nigella seed', 'Small bottle', 'Cold pressed'], ingredients: 'Nigella seed oil.', usage: 'Use in small amounts as a flavouring.', hsn: '1515', gst: 5,
@@ -175,7 +180,7 @@ export const sampleProducts: SampleProduct[] = [
   },
   {
     key: 'a2-cow-ghee', title: 'A2 Desi Cow Ghee', titleHindi: 'देसी गाय का घी', image: 'ghee-jar', alt: 'Jar of grainy golden ghee',
-    use: 'food', collections: ['desi-ghee'],
+    use: 'food', collections: ['desi-ghee', 'everyday-cooking', 'puja-diya'],
     short: 'Grainy, aromatic ghee made from the milk of desi cows.',
     description: 'Slow-cooked until golden for a nutty aroma and a soft, grainy texture. Spoon over rotis, dal and khichdi.',
     highlights: ['Desi cow milk', 'Grainy texture', 'Slow cooked'], ingredients: 'Ghee (from cow milk).', usage: 'Use for cooking, tempering and sweets.', hsn: '0405', gst: 12,
@@ -186,7 +191,7 @@ export const sampleProducts: SampleProduct[] = [
   },
   {
     key: 'buffalo-ghee', title: 'Buffalo Ghee', titleHindi: 'भैंस का घी', image: 'tadka-cooking', alt: 'Tadka sizzling in a pan',
-    use: 'food', collections: ['desi-ghee'],
+    use: 'food', collections: ['desi-ghee', 'deep-frying'],
     short: 'Rich, white buffalo ghee for sweets and festive cooking.',
     description: 'Buffalo milk gives a whiter, richer ghee. A favourite for halwa, laddoos and deep-fried sweets.',
     highlights: ['Buffalo milk', 'Rich taste', 'For sweets'], ingredients: 'Ghee (from buffalo milk).', usage: 'Use for cooking and sweets.', hsn: '0405', gst: 12,
@@ -194,7 +199,7 @@ export const sampleProducts: SampleProduct[] = [
   },
   {
     key: 'deepam-lamp-oil', title: 'Deepam Lamp Oil', titleHindi: 'दीपम तेल', image: 'diya', alt: 'A lit clay diya',
-    use: 'other', collections: ['hair-body-care'],
+    use: 'other', collections: ['puja-diya'],
     short: 'A blended oil for lighting diyas and pooja lamps. Not for cooking.',
     description: 'Burns with a steady flame and little smoke. Made for daily pooja and festive lamps.',
     highlights: ['For diyas and lamps', 'Steady flame', 'Not for consumption'], ingredients: 'Blend of sesame and other vegetable oils.', usage: 'For lighting lamps only. Do not consume.', hsn: '1518', gst: 18,
