@@ -3,10 +3,12 @@
 import { useActionState } from 'react'
 
 import { buttonClasses } from '@/components/ui/button'
+import { Select } from '@/components/ui/select'
 import { submitEnquiryAction } from '../actions'
 import { ENQUIRY_TOPICS, type EnquiryInput, type EnquiryState } from '../enquiry-model'
 
 const field = 'mt-2 min-h-12 w-full border border-line bg-surface px-4 py-3 text-base text-navy'
+const TOPIC_OPTIONS = ENQUIRY_TOPICS.map((topic) => ({ value: topic, label: topic }))
 const initial: EnquiryState = { status: 'idle', message: '' }
 
 function FieldError({ name, state }: { name: keyof EnquiryInput; state: EnquiryState }) {
@@ -45,7 +47,7 @@ export function ContactForm() {
         <label className="text-sm text-navy">Your name <span className="text-muted">(required)</span><input name="name" required maxLength={100} autoComplete="name" className={field} {...invalid('name')} /><FieldError name="name" state={state} /></label>
         <label className="text-sm text-navy">Email <span className="text-muted">(required)</span><input name="email" type="email" required maxLength={254} autoComplete="email" className={field} {...invalid('email')} /><FieldError name="email" state={state} /></label>
         <label className="text-sm text-navy">Phone <span className="text-muted">(optional)</span><input name="phone" type="tel" maxLength={20} autoComplete="tel" className={field} {...invalid('phone')} /><FieldError name="phone" state={state} /></label>
-        <label className="text-sm text-navy">Enquiry type<select name="topic" className={field}>{ENQUIRY_TOPICS.map((topic) => <option key={topic}>{topic}</option>)}</select></label>
+        <Select name="topic" label="Enquiry type" options={TOPIC_OPTIONS} defaultValue={ENQUIRY_TOPICS[0]} size="lg" labelClassName="text-sm text-navy" />
       </div>
       <label className="mt-5 block text-sm text-navy">Your message <span className="text-muted">(required)</span><textarea name="message" required minLength={10} maxLength={3000} rows={5} className={`${field} resize-y`} placeholder="Tell us what you would like to know..." {...invalid('message')} /><FieldError name="message" state={state} /></label>
       <button type="submit" disabled={pending} className={buttonClasses('navy', 'lg', 'mt-6 w-full cursor-pointer disabled:opacity-60 sm:w-auto')}>{pending ? 'Sending…' : 'Send message'}</button>

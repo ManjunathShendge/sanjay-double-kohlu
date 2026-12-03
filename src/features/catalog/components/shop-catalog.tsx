@@ -5,6 +5,7 @@ import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
 
 import { buttonClasses } from '@/components/ui/button'
 import { Container } from '@/components/ui/container'
+import { Select } from '@/components/ui/select'
 import { cn, formatINR } from '@/lib/utils/format'
 
 import Link from 'next/link'
@@ -24,6 +25,13 @@ function subscribeQuery(callback: () => void) {
   window.addEventListener('catalog-query-change', callback)
   return () => { window.removeEventListener('popstate', callback); window.removeEventListener('catalog-query-change', callback) }
 }
+const SORT_OPTIONS = [
+  { value: 'featured', label: 'Collection order' },
+  { value: 'price-asc', label: 'Price: low to high' },
+  { value: 'price-desc', label: 'Price: high to low' },
+  { value: 'name', label: 'Name: A–Z' },
+] as const
+
 const getQuery = () => window.location.search
 const serverQuery = () => ''
 
@@ -125,15 +133,7 @@ export function ShopCatalog({ products, collections }: { products: CatalogProduc
               </div>
               <div className="flex items-center justify-between gap-4 sm:justify-end">
                 <p role="status" aria-live="polite" aria-atomic="true" className="text-xs text-muted">{result.total} of {products.length} products</p>
-                <div>
-                  <label htmlFor={`${id}-sort`} className="mb-2 block text-xs text-muted">Sort by</label>
-                  <select id={`${id}-sort`} value={sort} onChange={(event) => setSort(event.target.value)} className="h-11 max-w-full cursor-pointer scroll-mt-48 border border-line bg-surface px-3 text-base text-navy sm:text-sm">
-                    <option value="featured">Collection order</option>
-                    <option value="price-asc">Price: low to high</option>
-                    <option value="price-desc">Price: high to low</option>
-                    <option value="name">Name: A–Z</option>
-                  </select>
-                </div>
+                <Select label="Sort by" options={SORT_OPTIONS} value={sort} onChange={setSort} align="end" className="w-52 max-w-full" />
               </div>
             </div>
 
