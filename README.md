@@ -200,6 +200,17 @@ charge is set in `SHIPPING_FLAT_MINOR` (`src/features/orders/model.ts`).
 
 Run `npm run orders:test` for signature, validation and order-number checks.
 
+## Sample catalog (remove before launch)
+
+`npm run catalog:seed-samples -- --apply` publishes 20 invented demo products
+and 7 collections to the configured dataset, with images from `public/images`
+(licensed, see `CREDITS.md`). They use `sample-` document IDs and `DEMO-` SKUs,
+and their legal fields say "SAMPLE DATA". Re-running updates them in place.
+
+**Before launch, run `npm run catalog:remove-samples -- --apply`.** It deletes
+every sample product and collection, published or draft, and their unused images.
+Without `--apply` both commands only report what they would do.
+
 ## Store details, policies and contact messages
 
 - **Site settings** in Studio hold the support email, phone numbers, WhatsApp,

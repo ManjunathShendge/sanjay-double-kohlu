@@ -21,7 +21,9 @@
     "auth:test": "sanity exec scripts/auth-model.test.ts",
     "auth:session-test": "node --test scripts/auth-session.test.mjs",
     "orders:test": "sanity exec scripts/orders-model.test.ts",
-    "content:test": "sanity exec scripts/enquiry-model.test.ts"
+    "content:test": "sanity exec scripts/enquiry-model.test.ts",
+    "catalog:seed-samples": "sanity exec scripts/seed-sample-catalog.ts --with-user-token --",
+    "catalog:remove-samples": "sanity exec scripts/remove-sample-catalog.ts --with-user-token --"
   },
   "dependencies": {
     "@sanity/client": "^8.17.0",
