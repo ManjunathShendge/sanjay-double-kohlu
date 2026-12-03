@@ -2,27 +2,59 @@
 
 import { useState } from 'react'
 import { Loader2 } from 'lucide-react'
+import { useRouter } from 'next/navigation'
 import { getBrowserAuth } from '@/lib/auth/client'
+import { hasFirebaseConfig, signInWithGooglePopup } from '@/lib/auth/firebase'
+import { signInWithGoogleTokenAction } from '../actions'
 import { safeReturnTo } from '../model'
 
+/**
+ * Google sign-in. With Firebase configured, Google's account chooser opens in a popup
+ * and its token signs the customer into Supabase. Otherwise Supabase's own Google
+ * redirect is used.
+ */
 export function GoogleSignIn({ enabled, returnTo }: { enabled: boolean; returnTo: string }) {
+  const router = useRouter()
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
+
+  async function signInWithFirebase() {
+    const popup = await signInWithGooglePopup()
+    if (!popup.ok) {
+      setPending(false)
+      if (popup.reason === 'blocked') setError('Your browser blocked the Google window. Allow pop-ups for this site and try again.')
+      else if (popup.reason === 'failed') setError('Google sign-in was not completed. Please try again.')
+      return
+    }
+    const result = await signInWithGoogleTokenAction({ idToken: popup.idToken, accessToken: popup.accessToken, returnTo })
+    if (!result.ok) {
+      setError(result.message)
+      setPending(false)
+      return
+    }
+    router.replace(result.redirectTo ?? safeReturnTo(returnTo))
+    router.refresh()
+  }
+
+  async function signInWithRedirect() {
+    const callback = new URL('/auth/callback', window.location.origin)
+    callback.searchParams.set('returnTo', safeReturnTo(returnTo))
+    const result = await getBrowserAuth().auth.signInWithOAuth({
+      provider: 'google', options: { redirectTo: callback.toString(), queryParams: { prompt: 'select_account' } },
+    })
+    if (result.error) {
+      setError('Sign-in is unavailable right now. Please try again shortly.')
+      setPending(false)
+    }
+  }
 
   async function signIn() {
     if (!enabled || pending) return
     setPending(true)
     setError('')
     try {
-      const callback = new URL('/auth/callback', window.location.origin)
-      callback.searchParams.set('returnTo', safeReturnTo(returnTo))
-      const result = await getBrowserAuth().auth.signInWithOAuth({
-        provider: 'google', options: { redirectTo: callback.toString(), queryParams: { prompt: 'select_account' } },
-      })
-      if (result.error) {
-        setError('Sign-in is unavailable right now. Please try again shortly.')
-        setPending(false)
-      }
+      if (hasFirebaseConfig()) await signInWithFirebase()
+      else await signInWithRedirect()
     } catch {
       setError('Could not connect. Please check your connection and try again.')
       setPending(false)

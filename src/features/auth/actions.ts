@@ -107,3 +107,19 @@ export async function updatePasswordAction(input: { password: unknown; confirmPa
   if (error) return { ok: false, message: friendly(error) }
   return { ok: true, redirectTo: '/account' }
 }
+
+/**
+ * Finishes Google sign-in from the Firebase popup: Supabase checks the Google ID token
+ * (signature, audience, expiry) and signs the customer in, creating the account the
+ * first time. Google must be switched on in Supabase with the Firebase web client ID.
+ */
+export async function signInWithGoogleTokenAction(input: { idToken: unknown; accessToken: unknown; returnTo: unknown }): Promise<AuthResult> {
+  if (!isCustomerAuthConfigured()) return UNAVAILABLE
+  if (typeof input.idToken !== 'string' || !input.idToken || input.idToken.length > 8192) {
+    return { ok: false, message: 'Google sign-in was not completed. Please try again.' }
+  }
+  const accessToken = typeof input.accessToken === 'string' && input.accessToken.length <= 8192 ? input.accessToken : undefined
+  const { error } = await (await getServerAuth()).auth.signInWithIdToken({ provider: 'google', token: input.idToken, access_token: accessToken })
+  if (error) return { ok: false, message: error.status === 429 ? friendly(error) : 'Google sign-in could not be completed. Please try again or use email.' }
+  return { ok: true, redirectTo: safeReturnTo(input.returnTo) }
+}

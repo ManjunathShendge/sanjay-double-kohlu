@@ -154,7 +154,25 @@ Setup:
 
 Run `npm run auth:test` to check the password rules and sign-up validation.
 
-## Customer Google sign-in (Supabase)
+## Google sign-in (Firebase window, Supabase account)
+
+Firebase shows Google's sign-in window. The Google ID token it returns is checked by Supabase, which creates or signs in the same customer account used for email sign-in, so orders stay linked to it.
+
+1. **Firebase:**
+   - Create a project.
+   - Under Authentication → Sign-in method, enable **Google**.
+   - Under Authentication → Settings → Authorized domains, add the store's domain. `localhost` is already listed.
+2. **Firebase web app:** add one under Project settings → Your apps. Copy its `apiKey`, `authDomain`, `projectId` and `appId` into `NEXT_PUBLIC_FIREBASE_API_KEY`, `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN`, `NEXT_PUBLIC_FIREBASE_PROJECT_ID` and `NEXT_PUBLIC_FIREBASE_APP_ID`.
+3. **Firebase's Google client ID:** in the Firebase Google provider settings, open "Web SDK configuration" and copy the **Web client ID**. It ends in `.apps.googleusercontent.com`.
+4. **Supabase:**
+   - In Authentication → Sign In / Providers → Google, turn Google **on**.
+   - Paste that Web client ID into **Client IDs**.
+   - Turn on **Skip nonce checks**. Firebase's window does not use a nonce.
+5. Reload /login. The "Continue with Google" button appears as soon as Google is on in Supabase (within the hour, because the check is cached).
+
+If the Firebase settings are empty, the button falls back to Supabase's own Google redirect. That redirect needs a Google client secret in Supabase.
+
+## Customer Google sign-in (Supabase redirect, fallback)
 
 Customer authentication now uses Supabase Auth with cookie-based SSR, PKCE,
 and Proxy token refresh. The server verifies the user before rendering the
