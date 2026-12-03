@@ -98,7 +98,7 @@ export function CartProvider({ children, products: shopProducts }: { children: R
     }
     if (serverResult.message === 'Database cart is not configured.') {
       setStoredLines((current) => mergeCartLine(current, sku, quantity))
-      return { ok: true, message: `${match.product.name}, ${match.variant.label} added to the frontend preview cart.` }
+      return { ok: true, message: `${match.product.name}, ${match.variant.label} added to cart.` }
     }
     return serverResult
   }, [shopProducts])

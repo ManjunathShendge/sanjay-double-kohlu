@@ -10,6 +10,23 @@ export const SITE_SETTINGS_QUERY = defineQuery(`
   *[_type == "siteSettings" && _id == "siteSettings"][0]
 `)
 
+// Contact details, social links and published policy pages shown in the storefront chrome.
+export const STOREFRONT_SETTINGS_QUERY = defineQuery(`{
+  "settings": *[_type == "siteSettings" && _id == "siteSettings"][0] {
+    announcement, supportEmail, salesEmail, phoneNumbers, whatsappNumber, address,
+    "socialLinks": socialLinks[defined(url)] { platform, url }
+  },
+  "policies": *[_type == "page" && kind == "policy" && defined(slug.current)] | order(title asc) {
+    title, "slug": slug.current
+  }
+}`)
+
+export const POLICY_PAGE_QUERY = defineQuery(`
+  *[_type == "page" && kind == "policy" && slug.current == $slug][0] {
+    _id, title, "slug": slug.current, body, seo, _updatedAt
+  }
+`)
+
 export const PAGE_QUERY = defineQuery(`
   *[_type == "page" && slug.current == $slug][0] {
     _id, title, "slug": slug.current, kind, body, seo
@@ -43,6 +60,39 @@ export const FAQS_QUERY = defineQuery(`
 
 export async function getSiteSettings(options: DynamicFetchOptions) {
   const { data } = await cachedSanity({ query: SITE_SETTINGS_QUERY, ...options })
+  return data
+}
+
+export interface StorefrontSettings {
+  announcement: string | null
+  supportEmail: string | null
+  salesEmail: string | null
+  phoneNumbers: string[]
+  whatsappNumber: string | null
+  address: string | null
+  socialLinks: Array<{ platform: string; url: string }>
+  policies: Array<{ title: string; slug: string }>
+}
+
+/** Published store details. Empty fields stay empty; the UI hides them instead of showing placeholders. */
+export async function getStorefrontSettings(): Promise<StorefrontSettings> {
+  const { data } = await cachedSanity({ query: STOREFRONT_SETTINGS_QUERY, ...publishedFetchOptions })
+  const settings = data?.settings
+  return {
+    announcement: settings?.announcement?.trim() || null,
+    supportEmail: settings?.supportEmail || null,
+    salesEmail: settings?.salesEmail || null,
+    phoneNumbers: (settings?.phoneNumbers ?? []).filter((phone): phone is string => Boolean(phone?.trim())),
+    whatsappNumber: settings?.whatsappNumber || null,
+    address: settings?.address?.trim() || null,
+    socialLinks: (settings?.socialLinks ?? []).flatMap((link) => link.platform && link.url ? [{ platform: link.platform, url: link.url }] : []),
+    policies: (data?.policies ?? []).filter((page): page is { title: string; slug: string } =>
+      Boolean(page.title && page.slug)),
+  }
+}
+
+export async function getPolicyPage(slug: string) {
+  const { data } = await cachedSanity({ query: POLICY_PAGE_QUERY, params: { slug }, ...publishedFetchOptions })
   return data
 }
 

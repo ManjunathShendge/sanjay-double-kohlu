@@ -6,42 +6,29 @@ import { brand } from '@/lib/config/brand'
 
 import { Logo } from './logo'
 import type { CatalogCollection } from '@/features/catalog/model'
+import type { StorefrontSettings } from '@/features/content/server/queries'
 
-const columns = [
-  {
-    title: 'Shop',
-    links: [
-      { label: 'Kachi Ghani Mustard Oil', href: '/collections/mustard-oil' },
-      { label: 'Desi Ghee', href: '/collections/desi-ghee' },
-      { label: 'Cold-Pressed Oils', href: '/collections/cold-pressed-oils' },
-      { label: 'Bulk & Tins', href: '/collections/bulk' },
-      { label: 'Gift Packs', href: '/collections/gifting' },
-    ],
-  },
-  {
-    title: 'Help',
-    links: [
-      { label: 'Shipping', href: '/policies/shipping-policy' },
-      { label: 'Returns', href: '/policies/refund-policy' },
-      { label: 'Track Order', href: '/account/orders' },
-      { label: 'FAQ', href: '/pages/faqs' },
-    ],
-  },
-  {
-    title: 'Company',
-    links: [
-      { label: 'About', href: '/pages/our-story' },
-      { label: 'Contact', href: '/pages/contact' },
-      { label: 'Wholesale & B2B', href: '/pages/wholesale' },
-      { label: 'Blog', href: '/blog' },
-    ],
-  },
+const helpLinks = [
+  { label: 'FAQ', href: '/pages/faqs' },
+  { label: 'Contact', href: '/pages/contact' },
+  { label: 'My orders', href: '/account' },
+]
+
+const companyLinks = [
+  { label: 'Our Story', href: '/pages/our-story' },
+  { label: 'Wholesale enquiries', href: '/pages/contact' },
 ]
 
 const payments = ['UPI', 'Visa', 'Mastercard', 'Razorpay']
 
-export function SiteFooter({ collections }: { collections: CatalogCollection[] }) {
-  const displayedColumns = columns.map(column => column.title === 'Shop' ? { ...column, links: [{ label: 'Shop All', href: '/collections/all' }, ...collections.filter(c => c.showInNavigation).slice(0, 5).map(c => ({ label: c.title, href: `/collections/${c.slug}` }))] } : column)
+export function SiteFooter({ collections, settings }: { collections: CatalogCollection[]; settings: StorefrontSettings }) {
+  const displayedColumns = [
+    { title: 'Shop', links: [{ label: 'Shop All', href: '/collections/all' }, ...collections.filter(c => c.showInNavigation).slice(0, 5).map(c => ({ label: c.title, href: `/collections/${c.slug}` }))] },
+    // Policy links appear as soon as each policy page is published in Sanity.
+    { title: 'Help', links: [...helpLinks, ...settings.policies.map((page) => ({ label: page.title, href: `/policies/${page.slug}` }))] },
+    { title: 'Company', links: companyLinks },
+  ]
+  const phone = settings.phoneNumbers[0]
   return (
     <footer className="relative overflow-hidden bg-navy-ink text-white/70">
       {/* Gold hairline along the top edge. */}
@@ -76,32 +63,40 @@ export function SiteFooter({ collections }: { collections: CatalogCollection[] }
           ))}
 
           <div className="col-span-2 md:col-span-3 lg:col-span-1">
-            <h2 className="mb-5 text-[0.65rem] font-medium uppercase tracking-[0.3em] text-gold-light">Contact &amp; Social</h2>
+            <h2 className="mb-5 text-[0.65rem] font-medium uppercase tracking-[0.3em] text-gold-light">Contact</h2>
             <ul className="space-y-3 text-sm font-light">
-              <li className="flex items-start gap-2.5">
-                <Mail aria-hidden strokeWidth={1.5} className="mt-0.5 size-4 shrink-0 text-gold" />
-                {/* Placeholder until the client confirms contact details. */}
-                <span>{brand.supportEmail}</span>
-              </li>
-              <li className="flex items-start gap-2.5">
-                <Phone aria-hidden strokeWidth={1.5} className="mt-0.5 size-4 shrink-0 text-gold" />
-                <span>{brand.supportPhone}</span>
-              </li>
-            </ul>
-            <ul className="mt-6 flex flex-wrap gap-2">
-              {brand.socials.map((s) => (
-                <li key={s.label}>
-                  <a
-                    href={s.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-block rounded-full border border-white/20 px-4 py-1.5 text-[0.62rem] font-medium uppercase tracking-[0.2em] transition-colors duration-300 hover:border-gold hover:text-gold-light"
-                  >
-                    {s.label}
-                  </a>
+              {settings.supportEmail && (
+                <li className="flex items-start gap-2.5">
+                  <Mail aria-hidden strokeWidth={1.5} className="mt-0.5 size-4 shrink-0 text-gold" />
+                  <a href={`mailto:${settings.supportEmail}`} className="break-all hover:text-gold-light">{settings.supportEmail}</a>
                 </li>
-              ))}
+              )}
+              {phone && (
+                <li className="flex items-start gap-2.5">
+                  <Phone aria-hidden strokeWidth={1.5} className="mt-0.5 size-4 shrink-0 text-gold" />
+                  <a href={`tel:${phone.replace(/[^\d+]/g, '')}`} className="hover:text-gold-light">{phone}</a>
+                </li>
+              )}
+              {!settings.supportEmail && !phone && (
+                <li><Link href="/pages/contact" className="hover:text-gold-light">Send us a message</Link></li>
+              )}
             </ul>
+            {settings.socialLinks.length > 0 && (
+              <ul className="mt-6 flex flex-wrap gap-2">
+                {settings.socialLinks.map((s) => (
+                  <li key={s.url}>
+                    <a
+                      href={s.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-block rounded-full border border-white/20 px-4 py-1.5 text-[0.62rem] font-medium uppercase tracking-[0.2em] transition-colors duration-300 hover:border-gold hover:text-gold-light"
+                    >
+                      {s.platform}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         </div>
 

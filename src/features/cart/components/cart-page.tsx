@@ -57,7 +57,7 @@ export function CartPage() {
             <ShoppingBag aria-hidden className="size-8" />
           </div>
           <h2 id="empty-cart-title" className="mt-7 font-display text-4xl text-navy">Your cart is empty</h2>
-          <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-muted">Explore the collection and add a pack to begin a checkout preview.</p>
+          <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-muted">Explore the collection and add a pack to get started.</p>
           <ButtonLink href="/collections/all" variant="navy" size="lg" className="mt-7">Shop All</ButtonLink>
         </section>
       ) : (

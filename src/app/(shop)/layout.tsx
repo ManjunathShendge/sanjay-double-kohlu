@@ -10,11 +10,15 @@ import { SanityLive } from '@/sanity/lib/live'
 
 import { getStorefrontCatalog } from '@/features/catalog/server/storefront'
 import { productsInCollection } from '@/features/catalog/model'
+import { getStorefrontSettings } from '@/features/content/server/queries'
 
 // Storefront layout. Sanity Live lives here, not in the root layout, because the
 // embedded Studio must not render it. It must appear only once in the tree.
 export default async function ShopLayout({ children }: { children: React.ReactNode }) {
-  const { products: shopProducts, collections: catalogCollections } = await getStorefrontCatalog()
+  const [{ products: shopProducts, collections: catalogCollections }, settings] = await Promise.all([
+    getStorefrontCatalog(),
+    getStorefrontSettings(),
+  ])
   const navLinks = [{ label: 'Shop All', href: '/collections/all' }, ...catalogCollections.filter(c => c.showInNavigation).map(c => ({ label: c.title, href: `/collections/${c.slug}` })), { label: 'Our Story', href: '/pages/our-story' }]
   return (
     <CartProvider products={shopProducts}>
@@ -24,7 +28,7 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
       >
         Skip to content
       </a>
-      <AnnouncementBar />
+      <AnnouncementBar announcement={settings.announcement} />
       <SiteHeader
         navLinks={navLinks}
         categories={catalogCollections.filter((c) => c.showInNavigation).map((c) => ({ name: c.title, href: `/collections/${c.slug}`, count: productsInCollection(shopProducts, c.id).length }))}
@@ -32,7 +36,7 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
       <main id="main" className="flex-1">
         {children}
       </main>
-      <SiteFooter collections={catalogCollections} />
+      <SiteFooter collections={catalogCollections} settings={settings} />
       {isSanityConfigured && (
         <Suspense fallback={null}>
           <LiveContent />

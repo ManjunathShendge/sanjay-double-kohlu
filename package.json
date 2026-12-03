@@ -20,7 +20,8 @@
     "catalog:verify-publishing": "sanity exec scripts/verify-sanity-publishing.ts --with-user-token",
     "auth:test": "sanity exec scripts/auth-model.test.ts",
     "auth:session-test": "node --test scripts/auth-session.test.mjs",
-    "orders:test": "sanity exec scripts/orders-model.test.ts"
+    "orders:test": "sanity exec scripts/orders-model.test.ts",
+    "content:test": "sanity exec scripts/enquiry-model.test.ts"
   },
   "dependencies": {
     "@sanity/client": "^8.17.0",

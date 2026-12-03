@@ -4,7 +4,7 @@ import { CartPage } from '@/features/cart/components/cart-page'
 
 export const metadata: Metadata = {
   title: 'Cart',
-  description: 'Review the current frontend cart preview.',
+  description: 'Review the items in your cart.',
   robots: { index: false, follow: false },
 }
 

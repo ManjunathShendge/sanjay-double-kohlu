@@ -1,12 +1,7 @@
-import { brand } from '@/lib/config/brand'
-
-const items = [
-  `Complimentary delivery on orders over ₹${brand.freeShippingThreshold}`,
-  'Kachi ghani, kohlu-pressed',
-  'Delivering across India',
-]
-
-export function AnnouncementBar() {
+// The first message is editable in Sanity (Site settings > Announcement bar).
+// The fallback makes no offer or delivery promise the store has not confirmed.
+export function AnnouncementBar({ announcement }: { announcement: string | null }) {
+  const items = [announcement ?? 'Kachi ghani, kohlu-pressed', 'Secure payments by Razorpay']
   return (
     <div className="bg-navy-ink text-white/85">
       <ul className="mx-auto flex h-9 max-w-340 items-center justify-center gap-8 px-6 text-[0.62rem] font-medium uppercase tracking-[0.28em]">

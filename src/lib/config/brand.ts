@@ -3,8 +3,8 @@
  *
  * Values in [square brackets] are PLACEHOLDERS. Replace each one with a
  * confirmed figure or detail before launch: publishing invented ratings,
- * review counts or endorsements misleads customers. These move to Sanity site
- * settings once the CMS is populated.
+ * review counts or endorsements misleads customers. Contact details, social
+ * links and the announcement bar are edited in Sanity > Site settings.
  */
 export const brand = {
   name: 'Sanjay Double Kohlu',
@@ -17,13 +17,4 @@ export const brand = {
   rating: '[4.8]',
   reviewCount: '[X,XXX]+',
   foundedYear: '[Year]',
-  supportEmail: '[support@yourdomain.com]',
-  supportPhone: '[+91 XXXXX XXXXX]',
-  freeShippingThreshold: 999,
-
-  socials: [
-    { label: 'Instagram', href: '#' },
-    { label: 'Facebook', href: '#' },
-    { label: 'YouTube', href: '#' },
-  ],
 } as const

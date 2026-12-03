@@ -1,7 +1,7 @@
 'use client'
 
 import { AnimatePresence, motion, useMotionValueEvent, useScroll } from 'framer-motion'
-import { ChevronDown, ChevronRight, Heart, LayoutGrid, Menu, Search, ShoppingBag, User, X } from 'lucide-react'
+import { ChevronDown, ChevronRight, LayoutGrid, Menu, Search, ShoppingBag, User, X } from 'lucide-react'
 import Link from 'next/link'
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
@@ -60,7 +60,6 @@ export function SiteHeader({ navLinks, categories }: { navLinks: NavLink[]; cate
 
         <nav aria-label="Account" className="-mr-2 flex items-center justify-self-end lg:mr-0 lg:shrink-0">
           <HeaderAction href="/account" label="Account" icon={<User aria-hidden className="size-5" />} className="hidden sm:flex" />
-          <HeaderAction href="/account/wishlist" label="Wishlist" icon={<Heart aria-hidden className="size-5" />} className="hidden sm:flex" />
           <CartAction />
         </nav>
       </div>
@@ -109,7 +108,7 @@ export function SiteHeader({ navLinks, categories }: { navLinks: NavLink[]; cate
 function SearchForm({ className, autoFocus }: { className?: string; autoFocus?: boolean }) {
   const id = useId()
   return (
-    <form role="search" action="/search" method="get" className={cn('relative', className)}>
+    <form role="search" action="/collections/all" method="get" className={cn('relative', className)}>
       <label htmlFor={id} className="sr-only">
         Search products
       </label>
@@ -118,7 +117,7 @@ function SearchForm({ className, autoFocus }: { className?: string; autoFocus?: 
         name="q"
         type="search"
         autoFocus={autoFocus}
-        placeholder="Search mustard oil, ghee, tins…"
+        placeholder="Search oils…"
         className="h-11 w-full min-w-0 rounded-full border border-line bg-surface/70 pl-5 pr-12 text-sm font-light text-ink placeholder:text-muted focus:border-gold focus:outline-none"
       />
       <button
@@ -400,20 +399,13 @@ function MobileMenu({
               </ul>
             </div>
 
-            <div className="grid shrink-0 grid-cols-2 gap-2 border-t border-line bg-surface px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+            <div className="grid shrink-0 grid-cols-1 gap-2 border-t border-line bg-surface px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
               <Link
                 href="/account"
                 onClick={onClose}
                 className="flex items-center justify-center gap-2 rounded-btn border border-navy py-3 text-[0.65rem] font-medium uppercase tracking-[0.2em] text-navy"
               >
                 <User aria-hidden className="size-4" /> Account
-              </Link>
-              <Link
-                href="/account/wishlist"
-                onClick={onClose}
-                className="flex items-center justify-center gap-2 rounded-btn bg-navy py-3 text-[0.65rem] font-medium uppercase tracking-[0.2em] text-white"
-              >
-                <Heart aria-hidden className="size-4" /> Wishlist
               </Link>
             </div>
           </motion.div>

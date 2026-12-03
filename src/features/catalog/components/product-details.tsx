@@ -44,7 +44,7 @@ export function ProductDetails({ product, collections }: { product: CatalogProdu
           <p className="text-sm text-muted">Subtotal <span className="ml-2 font-medium text-navy">{formatINR(chosen.price * quantity)}</span></p>
         </div>
         <AddToCartButton key={`${chosen.sku}-${quantity}`} sku={chosen.sku} quantity={quantity} productName={`${product.name}, ${chosen.label}`} className="mt-5 h-13 cursor-pointer" />
-        <p className="mt-3 text-xs leading-relaxed text-muted">Preview cart and checkout only. No order or payment is created.</p>
+        <p className="mt-3 text-xs leading-relaxed text-muted">Secure payment with UPI, cards, net banking or wallets via Razorpay.</p>
       </div>}
       <div className="mt-9 border-t border-line">
         <details open className="border-b border-line py-4"><summary className="min-h-11 cursor-pointer content-center text-sm font-medium text-navy">Product details</summary><dl className="space-y-3 pb-3 pt-2 text-sm"><div className="flex justify-between gap-5"><dt className="text-muted">Product</dt><dd className="text-right text-navy">{product.name}</dd></div>{chosen && <><div className="flex justify-between gap-5"><dt className="text-muted">Selected pack</dt><dd className="text-navy">{chosen.label}</dd></div><div className="flex justify-between gap-5"><dt className="text-muted">SKU</dt><dd className="break-all text-right text-navy">{chosen.sku}</dd></div></>}</dl></details>

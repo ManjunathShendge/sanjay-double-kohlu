@@ -720,6 +720,41 @@ export type SITE_SETTINGS_QUERY_RESULT = {
 } | null;
 
 // Source: src/features/content/server/queries.ts
+// Variable: STOREFRONT_SETTINGS_QUERY
+// Query: {  "settings": *[_type == "siteSettings" && _id == "siteSettings"][0] {    announcement, supportEmail, salesEmail, phoneNumbers, whatsappNumber, address,    "socialLinks": socialLinks[defined(url)] { platform, url }  },  "policies": *[_type == "page" && kind == "policy" && defined(slug.current)] | order(title asc) {    title, "slug": slug.current  }}
+export type STOREFRONT_SETTINGS_QUERY_RESULT = {
+  settings: {
+    announcement: string | null;
+    supportEmail: string | null;
+    salesEmail: string | null;
+    phoneNumbers: Array<string> | null;
+    whatsappNumber: string | null;
+    address: string | null;
+    socialLinks: Array<{
+      platform:
+        "Facebook" | "Instagram" | "LinkedIn" | "Pinterest" | "X" | "YouTube";
+      url: string;
+    }> | null;
+  } | null;
+  policies: Array<{
+    title: string;
+    slug: string;
+  }>;
+};
+
+// Source: src/features/content/server/queries.ts
+// Variable: POLICY_PAGE_QUERY
+// Query: *[_type == "page" && kind == "policy" && slug.current == $slug][0] {    _id, title, "slug": slug.current, body, seo, _updatedAt  }
+export type POLICY_PAGE_QUERY_RESULT = {
+  _id: string;
+  title: string;
+  slug: string;
+  body: BlockContent;
+  seo: Seo | null;
+  _updatedAt: string;
+} | null;
+
+// Source: src/features/content/server/queries.ts
 // Variable: PAGE_QUERY
 // Query: *[_type == "page" && slug.current == $slug][0] {    _id, title, "slug": slug.current, kind, body, seo  }
 export type PAGE_QUERY_RESULT = {
@@ -821,6 +856,8 @@ declare global {
     '{\n  "products": *[_type == "product" && defined(slug.current)] | order(title asc) [0...501] {\n  _id, title, titleHindi, "slug": slug.current, shortDescription, intendedUse,\n  "collectionIds": coalesce(collections[]._ref, []),\n  "image": images[0]{alt, "url": asset->url}, seo{metaTitle, metaDescription, noIndex},\n  variants[]{sku, label, netQuantity, price, mrp, isActive}\n},\n  "collections": *[_type == "collection" && defined(slug.current) && slug.current != "all"]\n    | order(sortOrder asc, title asc) [0...201] {\n      _id, title, "slug": slug.current, description, showInNavigation, "image": image{alt, "url": asset->url}\n    }\n}': STOREFRONT_CATALOG_QUERY_RESULT;
     '\n  *[_type == "product" && defined(slug.current) && count(variants[sku in $skus]) > 0] {\n  _id, title, titleHindi, "slug": slug.current, shortDescription, intendedUse,\n  "collectionIds": coalesce(collections[]._ref, []),\n  "image": images[0]{alt, "url": asset->url}, seo{metaTitle, metaDescription, noIndex},\n  variants[]{sku, label, netQuantity, price, mrp, isActive}\n}\n': CART_PRODUCTS_QUERY_RESULT;
     '\n  *[_type == "siteSettings" && _id == "siteSettings"][0]\n': SITE_SETTINGS_QUERY_RESULT;
+    '{\n  "settings": *[_type == "siteSettings" && _id == "siteSettings"][0] {\n    announcement, supportEmail, salesEmail, phoneNumbers, whatsappNumber, address,\n    "socialLinks": socialLinks[defined(url)] { platform, url }\n  },\n  "policies": *[_type == "page" && kind == "policy" && defined(slug.current)] | order(title asc) {\n    title, "slug": slug.current\n  }\n}': STOREFRONT_SETTINGS_QUERY_RESULT;
+    '\n  *[_type == "page" && kind == "policy" && slug.current == $slug][0] {\n    _id, title, "slug": slug.current, body, seo, _updatedAt\n  }\n': POLICY_PAGE_QUERY_RESULT;
     '\n  *[_type == "page" && slug.current == $slug][0] {\n    _id, title, "slug": slug.current, kind, body, seo\n  }\n': PAGE_QUERY_RESULT;
     '\n  *[_type == "page" && defined(slug.current)]{ "slug": slug.current, kind }\n': PAGE_SLUGS_QUERY_RESULT;
     '\n  *[_type == "post" && defined(slug.current)] | order(publishedAt desc) [$start...$end] {\n    _id, title, "slug": slug.current, publishedAt, excerpt, coverImage\n  }\n': POSTS_QUERY_RESULT;

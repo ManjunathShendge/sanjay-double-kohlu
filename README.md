@@ -199,6 +199,21 @@ Supabase table editor until an admin screen exists. Delivery is free until a
 charge is set in `SHIPPING_FLAT_MINOR` (`src/features/orders/model.ts`).
 
 Run `npm run orders:test` for signature, validation and order-number checks.
+
+## Store details, policies and contact messages
+
+- **Site settings** in Studio hold the support email, phone numbers, WhatsApp,
+  address, social links and the announcement bar. The footer and contact page
+  show each detail only once it is filled in and published; nothing is shown
+  as a placeholder.
+- **Policy pages** are Studio pages with *Page type: Policy* (for example
+  Shipping, Refund & Cancellation, Privacy, Terms). Each published policy is
+  served at `/policies/<slug>`, listed in the footer and added to the sitemap.
+  Razorpay requires these pages, plus Contact, before it activates live payments.
+- **Contact form** messages are saved to the `contact_enquiries` table in
+  Supabase (Table editor). Each sender is limited to 5 messages an hour.
+  Run `npm run content:test` for the form validation checks.
+- The homepage newsletter sign-up is hidden until an email provider is connected.
 Sanity continues to manage public catalog content.
 
 ## Getting Started

@@ -5,7 +5,6 @@ import type { ProductSummary } from '@/features/catalog/types'
 import { Bestsellers } from './_components/bestsellers'
 import { CategoryRow } from './_components/category-row'
 import { Hero } from './_components/hero'
-import { Newsletter } from './_components/newsletter'
 import { OurStory } from './_components/our-story'
 import { PromiseBand } from './_components/promise-band'
 import { PromoBento } from './_components/promo-bento'
@@ -44,6 +43,5 @@ export default async function HomePage() {
     {publishedUses.length > 0 && <ShopByUse uses={publishedUses} />}
     <WhyUs />
     <OurStory />
-    <Newsletter />
   </>
 }
