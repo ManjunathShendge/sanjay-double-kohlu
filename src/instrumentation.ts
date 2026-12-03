@@ -9,8 +9,8 @@ export async function register() {
   Sentry.init({
     dsn,
     environment: process.env.SENTRY_ENVIRONMENT ?? process.env.NODE_ENV,
-    // Errors only; no performance tracing or session replay to keep costs and data low.
-    tracesSampleRate: 0,
+    // Every request is traced locally; 10% in production keeps costs low.
+    tracesSampleRate: process.env.NODE_ENV === 'development' ? 1 : 0.1,
     // Keep customer data out of reports: no user info, cookies (session tokens), request
     // bodies (checkout forms) or query strings. Only the browser and referring page are kept.
     dataCollection: {

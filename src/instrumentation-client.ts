@@ -8,7 +8,8 @@ if (dsn) {
   Sentry.init({
     dsn,
     environment: process.env.NEXT_PUBLIC_SENTRY_ENVIRONMENT ?? process.env.NODE_ENV,
-    tracesSampleRate: 0,
+    // Every page load is traced locally; 10% in production keeps costs low.
+    tracesSampleRate: process.env.NODE_ENV === 'development' ? 1 : 0.1,
     // Keep customer data out of reports: no user info, cookies (session tokens), request
     // bodies (checkout forms) or query strings. Only the browser and referring page are kept.
     dataCollection: {
