@@ -38,6 +38,8 @@ export const metadata: Metadata = {
     description,
   },
   twitter: { card: 'summary_large_image', title, description },
+  // Until launch (NEXT_PUBLIC_SITE_LIVE=true), search engines are asked not to index anything.
+  ...(process.env.NEXT_PUBLIC_SITE_LIVE === 'true' ? {} : { robots: { index: false, follow: false } }),
 }
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {

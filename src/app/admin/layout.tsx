@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { ExternalLink } from 'lucide-react'
 import Link from 'next/link'
+import { Suspense } from 'react'
 
 import { Logo } from '@/components/layout/logo'
 import { AdminNav } from '@/features/admin/components/admin-nav'
@@ -20,7 +21,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             <Logo className="[&_img]:h-9! sm:[&_img]:h-10!" />
             <span className="hidden rounded-full border border-gold/40 bg-gold-soft px-3 py-1 text-micro font-medium uppercase tracking-[0.2em] text-gold-ink sm:inline">Admin</span>
           </div>
-          <AdminNav />
+          {/* The active tab depends on the URL, so it streams in after the static shell. */}
+          <Suspense fallback={<div className="order-last h-12 w-full rounded-full border border-line bg-ivory md:order-none md:w-56" />}>
+            <AdminNav />
+          </Suspense>
           <div className="flex items-center gap-5 text-sm">
             <Link href="/studio" className="inline-flex min-h-11 items-center gap-1.5 text-muted hover:text-navy">Products (Studio) <ExternalLink aria-hidden className="size-3.5" /></Link>
             <Link href="/" className="inline-flex min-h-11 items-center gap-1.5 text-muted hover:text-navy">View store <ExternalLink aria-hidden className="size-3.5" /></Link>
