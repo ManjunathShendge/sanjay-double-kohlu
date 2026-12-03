@@ -4,10 +4,11 @@ import { motion, useReducedMotion, useScroll, useSpring, useTransform, type Moti
 import { ArrowRight } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
-import { useRef, useSyncExternalStore } from 'react'
+import { useRef } from 'react'
 
 import { Container, Section } from '@/components/ui/container'
 import { SectionHeading } from '@/components/ui/section-heading'
+import { useIsDesktop } from '@/hooks/use-is-desktop'
 import { cn } from '@/lib/utils/format'
 
 import { photos } from '../_data/home'
@@ -80,18 +81,6 @@ const scatter = [
   { x: '34%', y: '30%', rotate: 10, scale: 0.78 },
 ]
 const mobileScatter = (i: number) => ({ x: i % 2 ? '14%' : '-14%', y: '18%', rotate: i % 2 ? 4 : -4, scale: 0.9 })
-
-function useIsDesktop() {
-  return useSyncExternalStore(
-    (notify) => {
-      const query = window.matchMedia('(min-width: 1024px)')
-      query.addEventListener('change', notify)
-      return () => query.removeEventListener('change', notify)
-    },
-    () => window.matchMedia('(min-width: 1024px)').matches,
-    () => true,
-  )
-}
 
 /**
  * Featured collections as a bento grid that assembles itself on scroll: tiles start

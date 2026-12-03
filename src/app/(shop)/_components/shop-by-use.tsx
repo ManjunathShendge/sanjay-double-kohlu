@@ -142,7 +142,7 @@ export function ShopByUse({ uses }: { uses: UseCard[] }) {
         </div>
 
         {/* Phones and tablets: swipeable cards */}
-        <RevealGroup as="ul" className="no-scrollbar -mx-5 flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-2 sm:-mx-8 sm:px-8 lg:hidden">
+        <RevealGroup as="ul" className="no-scrollbar -mx-5 flex snap-x snap-mandatory scroll-px-5 gap-4 overflow-x-auto px-5 pb-2 sm:-mx-8 sm:scroll-px-8 sm:px-8 lg:hidden">
           {uses.map((use, i) => (
             <RevealItem as="li" key={use.href} className="w-[78vw] max-w-84 shrink-0 snap-start">
               <Link href={use.href} className="group/card relative block aspect-3/4 overflow-hidden rounded-card">
