@@ -9,6 +9,11 @@ export function formatINR(amount: number) {
   return inr.format(amount)
 }
 
+/** Formats catalog money safely from integer paise. */
+export function formatINRMinor(amountMinor: number) {
+  return formatINR(amountMinor / 100)
+}
+
 /** Whole-number discount from MRP, e.g. (649, 749) → 13. */
 export function discountPercent(price: number, mrp: number) {
   if (mrp <= 0 || price >= mrp) return 0

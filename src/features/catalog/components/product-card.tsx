@@ -85,7 +85,7 @@ export function ProductCard({ product, className }: { product: ProductSummary; c
           </Link>
         </h3>
         <p className="mt-0.5 text-xs tracking-wide text-muted">{product.size}</p>
-        <StarRating rating={product.rating} count={product.reviewCount} className="mt-2.5" />
+        {product.rating !== undefined && product.reviewCount !== undefined && <StarRating rating={product.rating} count={product.reviewCount} className="mt-2.5" />}
         <p className="mt-2.5 flex items-baseline gap-2.5">
           <span className="text-base font-medium tracking-wide text-ink">{formatINR(product.price)}</span>
           {discount > 0 ? (

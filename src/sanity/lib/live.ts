@@ -1,6 +1,7 @@
 import 'server-only'
 
 import { cookies, draftMode } from 'next/headers'
+import { cacheLife } from 'next/cache'
 import {
   defineLive,
   resolvePerspectiveFromCookies,
@@ -36,6 +37,8 @@ export const SANITY_CONTENT_TAG = 'sanity-content'
  */
 export const cachedSanity: StrictDefinedFetchType = async (options) => {
   'use cache'
+  // Publish events refresh immediately; periodic revalidation covers missing webhooks or missed events.
+  cacheLife({ stale: 30, revalidate: 60, expire: 3600 })
   return sanityFetch({ ...options, tags: [SANITY_CONTENT_TAG, ...(options.tags ?? [])] })
 }
 

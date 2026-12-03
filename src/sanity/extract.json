@@ -5,6 +5,13 @@
     "value": {
       "type": "object",
       "attributes": {
+        "label": {
+          "type": "objectAttribute",
+          "value": {
+            "type": "string"
+          },
+          "optional": true
+        },
         "value": {
           "type": "objectAttribute",
           "value": {
@@ -32,6 +39,10 @@
               {
                 "type": "string",
                 "value": "kg"
+              },
+              {
+                "type": "string",
+                "value": "pieces"
               }
             ]
           },
@@ -558,6 +569,13 @@
             "value": "productVariant"
           }
         },
+        "label": {
+          "type": "objectAttribute",
+          "value": {
+            "type": "string"
+          },
+          "optional": true
+        },
         "sku": {
           "type": "objectAttribute",
           "value": {
@@ -572,6 +590,30 @@
             "name": "netQuantity"
           },
           "optional": false
+        },
+        "listedWeightGrams": {
+          "type": "objectAttribute",
+          "value": {
+            "type": "number"
+          },
+          "optional": true
+        },
+        "packingCharge": {
+          "type": "objectAttribute",
+          "value": {
+            "type": "union",
+            "of": [
+              {
+                "type": "string",
+                "value": "unconfirmed"
+              },
+              {
+                "type": "string",
+                "value": "included"
+              }
+            ]
+          },
+          "optional": true
         },
         "packType": {
           "type": "objectAttribute",
@@ -1389,6 +1431,13 @@
         },
         "optional": true
       },
+      "showInNavigation": {
+        "type": "objectAttribute",
+        "value": {
+          "type": "boolean"
+        },
+        "optional": true
+      },
       "sortOrder": {
         "type": "objectAttribute",
         "value": {
@@ -1492,6 +1541,45 @@
         "type": "objectAttribute",
         "value": {
           "type": "string"
+        },
+        "optional": false
+      },
+      "titleHindi": {
+        "type": "objectAttribute",
+        "value": {
+          "type": "string"
+        },
+        "optional": true
+      },
+      "variety": {
+        "type": "objectAttribute",
+        "value": {
+          "type": "string"
+        },
+        "optional": true
+      },
+      "intendedUse": {
+        "type": "objectAttribute",
+        "value": {
+          "type": "union",
+          "of": [
+            {
+              "type": "string",
+              "value": "unconfirmed"
+            },
+            {
+              "type": "string",
+              "value": "food"
+            },
+            {
+              "type": "string",
+              "value": "external"
+            },
+            {
+              "type": "string",
+              "value": "other"
+            }
+          ]
         },
         "optional": false
       },
@@ -1725,6 +1813,29 @@
           "name": "productCompliance"
         },
         "optional": false
+      },
+      "catalogSource": {
+        "type": "objectAttribute",
+        "value": {
+          "type": "object",
+          "attributes": {
+            "reference": {
+              "type": "objectAttribute",
+              "value": {
+                "type": "string"
+              },
+              "optional": true
+            },
+            "notes": {
+              "type": "objectAttribute",
+              "value": {
+                "type": "string"
+              },
+              "optional": true
+            }
+          }
+        },
+        "optional": true
       },
       "seo": {
         "type": "objectAttribute",

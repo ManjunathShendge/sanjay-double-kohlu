@@ -8,13 +8,16 @@ import { CartProvider } from '@/features/cart/components/cart-provider'
 import { isSanityConfigured } from '@/sanity/env'
 import { SanityLive } from '@/sanity/lib/live'
 
-import { categories, navLinks } from './_data/home'
+import { getStorefrontCatalog } from '@/features/catalog/server/storefront'
+import { productsInCollection } from '@/features/catalog/model'
 
 // Storefront layout. Sanity Live lives here, not in the root layout, because the
 // embedded Studio must not render it. It must appear only once in the tree.
-export default function ShopLayout({ children }: { children: React.ReactNode }) {
+export default async function ShopLayout({ children }: { children: React.ReactNode }) {
+  const { products: shopProducts, collections: catalogCollections } = await getStorefrontCatalog()
+  const navLinks = [{ label: 'Shop All', href: '/collections/all' }, ...catalogCollections.filter(c => c.showInNavigation).map(c => ({ label: c.title, href: `/collections/${c.slug}` })), { label: 'Our Story', href: '/pages/our-story' }]
   return (
-    <CartProvider>
+    <CartProvider products={shopProducts}>
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-60 focus:rounded-lg focus:bg-navy focus:px-4 focus:py-2 focus:text-white"
@@ -24,12 +27,12 @@ export default function ShopLayout({ children }: { children: React.ReactNode }) 
       <AnnouncementBar />
       <SiteHeader
         navLinks={navLinks}
-        categories={categories.map(({ name, href, count }) => ({ name, href, count }))}
+        categories={catalogCollections.filter((c) => c.showInNavigation).map((c) => ({ name: c.title, href: `/collections/${c.slug}`, count: productsInCollection(shopProducts, c.id).length }))}
       />
       <main id="main" className="flex-1">
         {children}
       </main>
-      <SiteFooter />
+      <SiteFooter collections={catalogCollections} />
       {isSanityConfigured && (
         <Suspense fallback={null}>
           <LiveContent />

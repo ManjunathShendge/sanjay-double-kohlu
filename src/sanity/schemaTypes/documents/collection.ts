@@ -18,7 +18,7 @@ export const collection = defineType({
       title: 'URL slug',
       type: 'slug',
       options: { source: 'title', maxLength: 96 },
-      validation: (rule) => rule.required(),
+      validation: (rule) => rule.required().custom((slug) => slug?.current === 'all' ? 'The slug all is reserved for Shop All.' : true),
     }),
     defineField({
       name: 'kind',
@@ -49,6 +49,7 @@ export const collection = defineType({
       options: { hotspot: true },
       fields: [defineField({ name: 'alt', title: 'Alternative text', type: 'string' })],
     }),
+    defineField({ name: 'showInNavigation', title: 'Show in navigation', type: 'boolean', initialValue: true }),
     defineField({
       name: 'sortOrder',
       title: 'Menu position',

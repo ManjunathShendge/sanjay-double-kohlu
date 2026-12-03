@@ -1,0 +1,14 @@
+{
+  "reference": "Customer-supplied Sanjay Kohlu Wale price-sheet screenshot, page 11 of 32",
+  "notes": "Screenshot viewer shows 26-11-26; price effective date is unconfirmed. Prices are transcribed as selling prices, not MRP. Confirm Hindi spellings, almond varieties, intended use, tax treatment, packaging, shipping weight, product photos and legal declarations before publishing. The sheet states no packing charges for oil or ghee bought by kilogram; litre packing terms and delivery conditions are unconfirmed. Suggested SKUs are internal codes, not supplied by the customer.",
+  "products": [
+    { "title": "White Sesame Oil", "titleHindi": "सफेद तिल का तेल", "slug": "white-sesame-oil", "skuPrefix": "OIL-WSES", "litrePrice": 485, "kilogramPrice": 530 },
+    { "title": "Neem Oil", "titleHindi": "नीम का तेल", "slug": "neem-oil", "skuPrefix": "OIL-NEEM", "litrePrice": 600, "kilogramPrice": 660 },
+    { "title": "Castor Oil", "titleHindi": "अरंडी का तेल", "slug": "castor-oil", "skuPrefix": "OIL-CAST", "litrePrice": 600, "kilogramPrice": 660 },
+    { "title": "Flaxseed Oil", "titleHindi": "अलसी का तेल", "slug": "flaxseed-oil", "skuPrefix": "OIL-FLAX", "litrePrice": 600, "kilogramPrice": 660 },
+    { "title": "Gurbandi Almond Oil", "titleHindi": "गुरबंदी बादाम का तेल", "variety": "Gurbandi", "slug": "gurbandi-almond-oil", "skuPrefix": "OIL-ALM-GUR", "litrePrice": 2250, "kilogramPrice": 2500 },
+    { "title": "Mamra Almond Oil", "titleHindi": "मामरा बादाम का तेल", "variety": "Mamra", "slug": "mamra-almond-oil", "skuPrefix": "OIL-ALM-MAM", "litrePrice": 4050, "kilogramPrice": 4500 },
+    { "title": "Nigella Oil", "titleHindi": "कलौंजी का तेल", "slug": "nigella-oil", "skuPrefix": "OIL-NIG", "litrePrice": 2250, "kilogramPrice": 2500 },
+    { "title": "Walnut Oil", "titleHindi": "अखरोट का तेल", "slug": "walnut-oil", "skuPrefix": "OIL-WAL", "litrePrice": 2700, "kilogramPrice": 3000 }
+  ]
+}

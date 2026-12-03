@@ -5,6 +5,7 @@ import { Ornament } from '@/components/ui/ornament'
 import { brand } from '@/lib/config/brand'
 
 import { Logo } from './logo'
+import type { CatalogCollection } from '@/features/catalog/model'
 
 const columns = [
   {
@@ -39,7 +40,8 @@ const columns = [
 
 const payments = ['UPI', 'Visa', 'Mastercard', 'Razorpay']
 
-export function SiteFooter() {
+export function SiteFooter({ collections }: { collections: CatalogCollection[] }) {
+  const displayedColumns = columns.map(column => column.title === 'Shop' ? { ...column, links: [{ label: 'Shop All', href: '/collections/all' }, ...collections.filter(c => c.showInNavigation).slice(0, 5).map(c => ({ label: c.title, href: `/collections/${c.slug}` }))] } : column)
   return (
     <footer className="relative overflow-hidden bg-navy-ink text-white/70">
       {/* Gold hairline along the top edge. */}
@@ -58,7 +60,7 @@ export function SiteFooter() {
             <p className="mt-6 text-sm font-light leading-relaxed">{brand.description}</p>
           </div>
 
-          {columns.map((col) => (
+          {displayedColumns.map((col) => (
             <nav key={col.title} aria-label={col.title}>
               <h2 className="mb-5 text-[0.65rem] font-medium uppercase tracking-[0.3em] text-gold-light">{col.title}</h2>
               <ul className="space-y-3 text-sm font-light">

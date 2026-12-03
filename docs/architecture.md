@@ -23,18 +23,21 @@ Create these files inside a feature as it needs them:
 
 ```text
 features/<name>/
-├── server/
-│   ├── queries.ts     # reads; starts with import 'server-only'; returns safe DTOs
-│   └── mutations.ts   # writes; checks auth and ownership; runs transactions
-├── actions.ts         # thin 'use server' wrappers that validate input and call mutations
-├── schemas.ts         # Zod input schemas
-├── components/        # UI owned by this feature
-└── types.ts
+â”œâ”€â”€ server/
+â”‚   â”œâ”€â”€ queries.ts     # reads; starts with import 'server-only'; returns safe DTOs
+â”‚   â””â”€â”€ mutations.ts   # writes; checks auth and ownership; runs transactions
+â”œâ”€â”€ actions.ts         # thin 'use server' wrappers that validate input and call mutations
+â”œâ”€â”€ schemas.ts         # Zod input schemas
+â”œâ”€â”€ components/        # UI owned by this feature
+â””â”€â”€ types.ts
 ```
 
 `server/` is the Data Access Layer. Only this code imports the database client or reads secrets from `process.env`.
 
 ## Content management
+
+See [Extensible catalog architecture](catalog-architecture.md) for the target
+product/variant/collection model and the remaining work to generalize the static storefront.
 
 Sanity holds product content and prices, collections, blog posts, pages, FAQs and site settings. The app database holds stock, carts, orders and payments. The two are joined by variant SKU, which must never change once a variant has been sold.
 
@@ -42,6 +45,32 @@ Sanity holds product content and prices, collections, blog posts, pages, FAQs an
 - Sanity Live refreshes cached pages for visitors who are online. The publish webhook clears all cached Sanity content, so updates also apply when nobody is online.
 - Checkout reads prices with `getVariantsForCheckout`, which bypasses every cache. Never price an order from cached or client-sent data.
 - Draft preview and visual editing are not enabled yet. `getDynamicFetchOptions` already supports them.
+
+## Product sheet catalog
+
+The supplied Sanjay Kohlu Wale sheet (page 11 of 32) is transcribed in
+`src/sanity/data/product-sheet.json`. It contains eight oils, including separate
+Gurbandi and Mamra almond oils. Each product has two variants: 1 L and 1 kg, with
+the sheet's respective selling prices. `listedWeightGrams` preserves the sheet's
+900 g / 1000 g captions; it is not a density conversion or shipping weight.
+
+Run `npm run catalog:preview` to check the proposed import, then
+`npm run catalog:import` to create drafts using the configured Sanity CLI login.
+Both commands require a login (`npm exec -- sanity login`) so existing drafts
+can be checked. Imports skip matching slugs, reject conflicting SKUs, and never
+replace or publish content. Run one importer at a time. Sanity generates random
+draft IDs, and all new documents are created in one transaction.
+
+In Studio, fill in photos, descriptions, intended use, MRP, packaging, packed
+shipping weight and legal declarations before publishing. Imported variants
+are inactive until reviewed. The 1 kg variants record the sheet's included
+packing charge; litre packing terms remain unconfirmed. Food suitability is
+not inferred from the oil name. Hindi spellings, almond variety labels and
+current prices should be checked against the original catalog before launch.
+
+The storefront now reads published Sanity catalog content. Imports remain
+inactive drafts until reviewed; drafts never appear in the public store. Additional catalog sheets can extend this list without
+deleting existing products or assuming this screenshot is the full range.
 
 ## Where merged concerns live
 
@@ -61,6 +90,18 @@ Form or Client Component -> feature `actions.ts` -> feature `server/mutations.ts
 External provider -> `src/app/api/webhooks` -> feature `server/mutations.ts` -> database
 
 A feature may call another feature's server functions. For example, checkout calls cart, inventory, promotions, and payments. A feature never queries another feature's tables directly.
+
+## MySQL commerce foundation
+
+Set `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_USER`, `MYSQL_PASSWORD`, and
+`MYSQL_DATABASE` in the server environment. Run `npm run db:migrate` to create
+the cart, cart-item, inventory and checkout-draft tables.
+
+When MySQL is unconfigured, the storefront intentionally falls back to the
+existing browser preview cart and checkout snapshot. Personal checkout details
+are not stored in MySQL. Server cart operations derive prices from fresh published Sanity
+catalog reads and MySQL stores only variant SKU, quantity and server-derived unit
+prices. No payment or real order is created by this foundation.
 
 ## Rules
 

@@ -6,69 +6,69 @@ The project uses a feature-oriented Next.js App Router structure. Routes live in
 
 ```text
 src/
-├── app/
-│   ├── (shop)/              # storefront: home, catalog, product, cart, checkout
-│   ├── (auth)/              # login, register, password reset
-│   ├── (account)/           # orders, addresses, profile, wishlist
-│   ├── admin/               # admin dashboard
-│   ├── studio/              # embedded Sanity Studio (CMS editor)
-│   ├── api/
-│   │   ├── webhooks/        # payment, shipping and Sanity publish callbacks
-│   │   ├── health/          # liveness check
-│   │   └── cron/            # scheduled job triggers
-│   ├── error.tsx
-│   ├── global-error.tsx
-│   ├── not-found.tsx
-│   ├── sitemap.ts
-│   ├── robots.ts
-│   └── layout.tsx
-├── features/
-│   ├── auth/
-│   ├── users/               # profile, addresses, wishlist
-│   ├── catalog/             # products, variants, collections, search (content from Sanity)
-│   ├── content/             # blog, pages, FAQs, site settings (from Sanity)
-│   ├── reviews/
-│   ├── inventory/
-│   ├── cart/
-│   ├── checkout/
-│   ├── orders/              # order lifecycle, returns, refunds, support requests
-│   ├── payments/
-│   ├── promotions/
-│   ├── shipping/
-│   ├── notifications/
-│   └── reporting/           # analytics and reports
-├── components/
-│   ├── ui/
-│   ├── layout/
-│   ├── commerce/
-│   └── feedback/
-├── lib/
-│   ├── api/
-│   ├── auth/
-│   ├── config/
-│   ├── database/
-│   ├── errors/
-│   └── utils/
-├── hooks/
-├── providers/
-├── store/
-├── types/
-├── sanity/                  # CMS: env, client, live updates, schema, generated types
-├── instrumentation.ts       # server startup and error reporting
-└── test/
-    ├── unit/
-    ├── integration/
-    ├── fixtures/
-    └── mocks/
+â”œâ”€â”€ app/
+â”‚   â”œâ”€â”€ (shop)/              # storefront: home, catalog, product, cart, checkout
+â”‚   â”œâ”€â”€ (auth)/              # login, register, password reset
+â”‚   â”œâ”€â”€ (account)/           # orders, addresses, profile, wishlist
+â”‚   â”œâ”€â”€ admin/               # admin dashboard
+â”‚   â”œâ”€â”€ studio/              # embedded Sanity Studio (CMS editor)
+â”‚   â”œâ”€â”€ api/
+â”‚   â”‚   â”œâ”€â”€ webhooks/        # payment, shipping and Sanity publish callbacks
+â”‚   â”‚   â”œâ”€â”€ health/          # liveness check
+â”‚   â”‚   â””â”€â”€ cron/            # scheduled job triggers
+â”‚   â”œâ”€â”€ error.tsx
+â”‚   â”œâ”€â”€ global-error.tsx
+â”‚   â”œâ”€â”€ not-found.tsx
+â”‚   â”œâ”€â”€ sitemap.ts
+â”‚   â”œâ”€â”€ robots.ts
+â”‚   â””â”€â”€ layout.tsx
+â”œâ”€â”€ features/
+â”‚   â”œâ”€â”€ auth/
+â”‚   â”œâ”€â”€ users/               # profile, addresses, wishlist
+â”‚   â”œâ”€â”€ catalog/             # products, variants, collections, search (content from Sanity)
+â”‚   â”œâ”€â”€ content/             # blog, pages, FAQs, site settings (from Sanity)
+â”‚   â”œâ”€â”€ reviews/
+â”‚   â”œâ”€â”€ inventory/
+â”‚   â”œâ”€â”€ cart/
+â”‚   â”œâ”€â”€ checkout/
+â”‚   â”œâ”€â”€ orders/              # order lifecycle, returns, refunds, support requests
+â”‚   â”œâ”€â”€ payments/
+â”‚   â”œâ”€â”€ promotions/
+â”‚   â”œâ”€â”€ shipping/
+â”‚   â”œâ”€â”€ notifications/
+â”‚   â””â”€â”€ reporting/           # analytics and reports
+â”œâ”€â”€ components/
+â”‚   â”œâ”€â”€ ui/
+â”‚   â”œâ”€â”€ layout/
+â”‚   â”œâ”€â”€ commerce/
+â”‚   â””â”€â”€ feedback/
+â”œâ”€â”€ lib/
+â”‚   â”œâ”€â”€ api/
+â”‚   â”œâ”€â”€ auth/
+â”‚   â”œâ”€â”€ config/
+â”‚   â”œâ”€â”€ database/
+â”‚   â”œâ”€â”€ errors/
+â”‚   â””â”€â”€ utils/
+â”œâ”€â”€ hooks/
+â”œâ”€â”€ providers/
+â”œâ”€â”€ store/
+â”œâ”€â”€ types/
+â”œâ”€â”€ sanity/                  # CMS: env, client, live updates, schema, generated types
+â”œâ”€â”€ instrumentation.ts       # server startup and error reporting
+â””â”€â”€ test/
+    â”œâ”€â”€ unit/
+    â”œâ”€â”€ integration/
+    â”œâ”€â”€ fixtures/
+    â””â”€â”€ mocks/
 
 db/
-└── migrations/              # database migrations
+â””â”€â”€ migrations/              # database migrations
 e2e/
 docs/
 public/
-└── assets/
-    ├── images/
-    └── icons/
+â””â”€â”€ assets/
+    â”œâ”€â”€ images/
+    â””â”€â”€ icons/
 ```
 
 Pages read data through feature queries, and forms call feature Server Actions. Route Handlers in `src/app/api` exist only for callers outside the app, such as payment webhooks. Business rules and database access live inside each feature, never in `src/lib`.
@@ -77,6 +77,64 @@ Pages read data through feature queries, and forms call feature Server Actions. 
 
 Products, collections, blog posts, pages, FAQs and site settings are edited in Sanity Studio at `/studio`. Stock levels and orders are not stored in Sanity: they live in the app database and are matched to product variants by SKU.
 
+### Current project
+
+- Project: **Sanjay Double Kohlu** (`ckdf2ujy`)
+- Dataset: **production**, public for published catalog content
+- Project settings: https://www.sanity.io/manage/project/ckdf2ujy
+- Local editor: http://localhost:3000/studio (start with `npm run dev`)
+
+The project is the workspace for this store, the dataset holds its content,
+the schema defines its fields, and Studio is the editor. The Studio is already
+embedded in this Next.js app; no separate Studio installation is needed.
+
+Sign in at `/studio`, open **Products**, and select a product. Fill in product
+photos, description, intended use, MRP, pack type, shipping weight, and legal
+declarations. Review both the 1 L and 1 kg variants before enabling them for sale
+and publishing. The eight products from the supplied sheet are prepared as
+inactive drafts; `npm run catalog:preview` checks the import and
+`npm run catalog:import` creates missing drafts. Both use the Sanity CLI login.
+
+The homepage product grid, collections, product routes, navigation, cart catalog
+and sitemap now read published Sanity content. An empty dataset displays an empty
+store; CMS failures never fall back to sample products. Cart and checkout mutations
+fetch fresh published prices without the CDN or Next cache. Customer records,
+orders and secrets must stay out of this public content dataset.
+
+The local connection uses the project above. A public read check found no published
+products or collections. Authenticated inspection confirmed eight existing product
+drafts, all inactive and incomplete. Run `npm run catalog:inspect` for the field
+readiness report. Do not publish incomplete imports.
+
+Run `npm run catalog:integration-test` for adapter/cart safety checks. The current
+collection UI filters a compact published snapshot locally, with a hard limit of
+500 products and 200 collections. Exceeding that limit raises an explicit error;
+server pagination is required before scaling beyond it.
+
+Publish events invalidate cached content through Sanity Live and the configured
+webhook. A 60-second revalidation interval is the fallback when events are missed;
+this is not a promise of an exact 60-second propagation time. On 2026-12-03, a
+temporary collection passed the real publish/update/unpublish lifecycle against
+the local production server, including draft isolation, route availability and
+sitemap refresh. Cleanup preserved all eight original product drafts. Hosted
+webhook delivery and browser live-update events remain unverified. Draft previews,
+visual editing, customer accounts, payments and orders are separate milestones.
+
+To check the publishing lifecycle against a local production server:
+
+1. Run `npm run build`, then `npm run start -- --port 3100`.
+2. Sign in with `npm exec -- sanity login`.
+3. Run `npm run catalog:verify-publishing -- --apply`.
+
+The check creates a temporary collection, verifies draft isolation, publishing,
+updates, unpublishing and sitemap refresh, then deletes only its own records.
+It checks timed cache refresh against the real Sanity dataset; it does not verify
+hosted webhook delivery or browser live-update events. Keep the process running
+until cleanup completes. `VERIFY_STOREFRONT_URL` can select another localhost port.
+
+After schema changes, run `npm run typegen` and
+`npm exec -- sanity schema deploy --manifest-dir .next/sanity-schema`.
+
 Setup:
 
 1. Create a project at sanity.io/manage, or run `npx sanity@latest init` and choose the existing config.
@@ -84,6 +142,37 @@ Setup:
 3. In sanity.io/manage, add `http://localhost:3000` and the production URL under API > CORS origins, with credentials allowed.
 4. Add a webhook under API > Webhooks: URL `<site>/api/webhooks/sanity`, trigger on create, update and delete, HTTP method POST, and the secret from `SANITY_REVALIDATE_SECRET`.
 5. After changing the schema or a query, run `npm run typegen` to regenerate `src/sanity/types.ts`.
+
+## Customer Google sign-in (Supabase)
+
+Customer authentication now uses Supabase Auth with cookie-based SSR, PKCE,
+and Proxy token refresh. The server verifies the user before rendering the
+account profile. Supabase issues access JWTs and refresh tokens; logout clears
+this browser's session. Already-issued access tokens can remain valid until expiry.
+The old Better Auth endpoints and authentication table migration are removed.
+
+1. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY in
+   .env.local using the Supabase project's Connect panel. Never use a secret or
+   service-role key in a public variable.
+2. In Supabase Authentication > Sign In / Providers > Google, enable Google and
+   enter your Google OAuth web client ID and secret. Copy the callback URL shown
+   there into Google's authorized redirect URIs (https://<project>.supabase.co/auth/v1/callback).
+   Add http://localhost:3000 as an authorized JavaScript origin in Google.
+3. In Supabase Authentication > URL Configuration, set the local Site URL to
+   http://localhost:3000 and allow http://localhost:3000/auth/callback and
+   http://localhost:3000/auth/callback?returnTo=* as redirect URLs. For production
+   use the exact HTTPS store origin instead. Add test users in Google if needed.
+4. Restart the app and visit /login. Verify first sign-in, /account, logout, and
+   repeat sign-in. Google credentials belong in the Supabase dashboard now;
+   AUTH_SECRET, AUTH_URL and GOOGLE_CLIENT_* are no longer read by this app.
+
+Run npm run auth:test and npm run auth:session-test for local config, redirect,
+PKCE, and invalid-session checks. These do not replace a real Google login test.
+
+Migration status: authentication uses Supabase; cart, inventory and checkout
+still use MySQL. The commerce PostgreSQL migration and existing data transfer
+are the next milestone. Keep MYSQL_* configured until that migration is complete.
+Sanity continues to manage public catalog content.
 
 ## Getting Started
 

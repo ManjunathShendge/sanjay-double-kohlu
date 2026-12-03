@@ -1,11 +1,12 @@
-import Image from 'next/image'
+import { ProductVisual } from '@/features/catalog/components/product-visual'
 import Link from 'next/link'
 
 import { Container, Section } from '@/components/ui/container'
 import { RevealGroup, RevealItem } from '@/components/ui/reveal'
 import { SectionHeading } from '@/components/ui/section-heading'
 
-import type { CategoryTile } from '../_data/home'
+import type { CatalogImage } from '@/features/catalog/model'
+type CategoryTile = { name: string; href: string; count: number; image?: CatalogImage }
 
 /** Arched photo tiles, echoing the temple arch, that scroll sideways on small screens. */
 export function CategoryRow({ categories }: { categories: CategoryTile[] }) {
@@ -30,10 +31,8 @@ export function CategoryRow({ categories }: { categories: CategoryTile[] }) {
           <RevealItem as="li" key={category.name} className="w-36 shrink-0 snap-start lg:w-auto">
             <Link href={category.href} className="group flex h-full flex-col items-center text-center">
               <span className="relative block aspect-3/4 w-full overflow-hidden rounded-t-full bg-parchment">
-                <Image
-                  src={category.image.src}
-                  alt=""
-                  fill
+                <ProductVisual
+                  product={{ image: category.image }}
                   sizes="(min-width: 1024px) 12vw, 9rem"
                   className="object-cover transition-transform duration-[1.6s] ease-luxe group-hover:scale-110"
                 />

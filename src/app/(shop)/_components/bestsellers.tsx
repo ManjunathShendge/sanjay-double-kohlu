@@ -10,9 +10,7 @@ import { ProductCard } from '@/features/catalog/components/product-card'
 import type { ProductSummary } from '@/features/catalog/types'
 import { cn } from '@/lib/utils/format'
 
-import type { bestsellerTabs } from '../_data/home'
-
-type TabValue = (typeof bestsellerTabs)[number]['value']
+type TabValue = string
 
 /** Two rows of four on desktop. */
 const MAX_PRODUCTS = 8
@@ -22,7 +20,7 @@ export function Bestsellers({
   tabs,
 }: {
   products: ProductSummary[]
-  tabs: typeof bestsellerTabs
+  tabs: { label: string; value: string }[]
 }) {
   const [active, setActive] = useState<TabValue>('all')
   const visible = (active === 'all' ? products : products.filter((p) => p.category === active)).slice(0, MAX_PRODUCTS)
@@ -32,10 +30,10 @@ export function Bestsellers({
       <Container>
         <SectionHeading
           id="bestsellers-title"
-          eyebrow="The Bestsellers"
-          title="Loved in"
-          italic="Every Kitchen"
-          viewAllHref="/collections/bestsellers"
+          eyebrow="Explore our products"
+          title="Discover"
+          italic="Our Collection"
+          viewAllHref="/collections/all"
           align="center"
           className="mb-8 md:mb-10"
         />
@@ -43,7 +41,7 @@ export function Bestsellers({
         <Reveal delay={0.05}>
           <div
             role="group"
-            aria-label="Filter bestsellers"
+            aria-label="Filter products"
             className="no-scrollbar -mx-6 mb-12 flex justify-start gap-8 overflow-x-auto border-b border-line px-6 sm:justify-center md:gap-12"
           >
             {tabs.map((tab) => {
@@ -73,6 +71,7 @@ export function Bestsellers({
           </div>
         </Reveal>
 
+        {products.length === 0 && <p className="py-10 text-center text-muted">Our collection is being prepared. Please check back soon.</p>}
         <motion.ul layout className="grid grid-cols-2 gap-x-4 gap-y-12 sm:gap-x-6 md:grid-cols-3 lg:grid-cols-4" aria-live="polite">
           <AnimatePresence mode="popLayout" initial={false}>
             {visible.map((product, i) => (

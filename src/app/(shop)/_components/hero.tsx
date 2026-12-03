@@ -111,7 +111,7 @@ const LOCK_MS = 1200
 
 /* ------------------------------------------------------------------ */
 
-export function Hero() {
+export function Hero({ productSlugs = [] }: { productSlugs?: string[] }) {
   const [index, setIndex] = useState(0)
   const [locked, setLocked] = useState(false)
   const [hovered, setHovered] = useState(false)
@@ -263,7 +263,7 @@ export function Hero() {
               </motion.p>
 
               <motion.div variants={fade(0.62, reduce)} className="mt-10 flex flex-wrap items-center gap-4">
-                <Link href={slide.ctaLink} className={buttonClasses('gold', 'lg', 'group')}>
+                <Link href={productSlugs.includes(slide.ctaLink.split('/').pop() ?? '') ? slide.ctaLink : '/collections/all'} className={buttonClasses('gold', 'lg', 'group')}>
                   Shop Now · {formatINR(slide.price)}
                   <ArrowRight aria-hidden className="size-4 transition-transform duration-500 group-hover:translate-x-1" />
                 </Link>

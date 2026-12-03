@@ -1,5 +1,7 @@
 import type { StructureResolver } from 'sanity/structure'
 
+import { apiVersion } from './env'
+
 // The Studio sidebar. Site settings opens a single fixed document.
 export const structure: StructureResolver = (S) =>
   S.list()
@@ -11,6 +13,16 @@ export const structure: StructureResolver = (S) =>
         .child(S.document().schemaType('siteSettings').documentId('siteSettings')),
       S.divider(),
       S.documentTypeListItem('product').title('Products'),
+      S.listItem()
+        .id('products-needing-review')
+        .title('Products needing use confirmation')
+        .child(
+          S.documentList()
+            .title('Products needing use confirmation')
+            .schemaType('product')
+            .apiVersion(apiVersion)
+            .filter('_type == "product" && (!defined(intendedUse) || intendedUse == "unconfirmed")'),
+        ),
       S.documentTypeListItem('collection').title('Collections'),
       S.divider(),
       S.documentTypeListItem('post').title('Blog posts'),

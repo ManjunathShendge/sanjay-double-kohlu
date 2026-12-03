@@ -52,12 +52,14 @@ const promos: Promo[] = [
   },
 ]
 
-export function PromoBento() {
+export function PromoBento({ collectionSlugs = [] }: { collectionSlugs?: string[] }) {
+  const availablePromos = promos.filter(promo => collectionSlugs.includes(promo.href.split('/').pop() ?? ''))
+  if (!availablePromos.length) return null
   return (
     <Section aria-label="Featured collections">
       <Container>
         <RevealGroup className="grid gap-5 lg:grid-cols-[1.25fr_1fr] lg:grid-rows-2 lg:gap-6">
-          {promos.map((promo, i) => {
+          {availablePromos.map((promo, i) => {
             const large = i === 0
             return (
               <RevealItem

@@ -1,0 +1,27 @@
+import 'server-only'
+
+import { cache } from 'react'
+import { headers } from 'next/headers'
+import { redirect } from 'next/navigation'
+import { getServerAuth, isCustomerAuthConfigured } from '@/lib/auth/server'
+import { safeReturnTo } from '../model'
+
+// React cache deduplicates only within this render; never put private sessions in use cache.
+export const getCurrentCustomer = cache(async () => {
+  await headers()
+  if (!isCustomerAuthConfigured()) return null
+  const auth = await getServerAuth()
+  // Validate with Supabase Auth; never authorize from unverified cookie contents.
+  const { data: { user }, error } = await auth.auth.getUser()
+  if (error || !user) return null
+  return { id: user.id,
+    name: typeof user.user_metadata.full_name === 'string' ? user.user_metadata.full_name : 'Customer',
+    email: user.email ?? '', emailVerified: Boolean(user.email_confirmed_at), createdAt: user.created_at }
+})
+
+/** Call this inside each protected page, query or mutation; a layout check alone is insufficient. */
+export async function requireCustomer(returnTo = '/account') {
+  const customer = await getCurrentCustomer()
+  if (!customer) redirect(`/login?returnTo=${encodeURIComponent(safeReturnTo(returnTo))}`)
+  return customer
+}

@@ -9,8 +9,11 @@ import { cachedSanity, publishedFetchOptions, type DynamicFetchOptions } from '@
 // inventory feature and are matched to variants by SKU.
 
 const variantFields = /* groq */ `
+  _key,
   sku,
   netQuantity,
+  listedWeightGrams,
+  packingCharge,
   packType,
   mrp,
   price,
@@ -21,6 +24,9 @@ const variantFields = /* groq */ `
 const productCardFields = /* groq */ `
   _id,
   title,
+  titleHindi,
+  variety,
+  intendedUse,
   "slug": slug.current,
   kind,
   shortDescription,
@@ -45,6 +51,9 @@ export const PRODUCT_QUERY = defineQuery(`
   *[_type == "product" && slug.current == $slug][0] {
     _id,
     title,
+    titleHindi,
+    variety,
+    intendedUse,
     "slug": slug.current,
     kind,
     shortDescription,
@@ -60,7 +69,7 @@ export const PRODUCT_QUERY = defineQuery(`
     seo,
     "collections": collections[]->{ title, "slug": slug.current, kind },
     "variants": variants[isActive != false]{ ${variantFields}, barcode },
-    "bundleItems": bundleItems[]{ quantity, sku, "product": product->{ title, "slug": slug.current } }
+    "bundleItems": bundleItems[]{ _key, quantity, sku, "product": product->{ title, "slug": slug.current } }
   }
 `)
 

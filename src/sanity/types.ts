@@ -16,8 +16,9 @@ export declare const internalGroqTypeReferenceTo: unique symbol;
 
 // Source: src/sanity/extract.json
 export type NetQuantity = {
+  label?: string;
   value: number;
-  unit: "ml" | "l" | "g" | "kg";
+  unit: "ml" | "l" | "g" | "kg" | "pieces";
 };
 
 export type SanityImageAssetReference = {
@@ -99,8 +100,11 @@ export type BundleItem = {
 
 export type ProductVariant = {
   _type: "productVariant";
+  label?: string;
   sku: string;
   netQuantity: NetQuantity;
+  listedWeightGrams?: number;
+  packingCharge?: "unconfirmed" | "included";
   packType: "bottle" | "jar" | "pouch" | "can" | "tin" | "box";
   mrp: number;
   price: number;
@@ -223,6 +227,7 @@ export type Collection = {
     alt?: string;
     _type: "image";
   };
+  showInNavigation?: boolean;
   sortOrder?: number;
   seo?: Seo;
 };
@@ -242,6 +247,9 @@ export type Product = {
   _rev: string;
   kind: "single" | "bundle";
   title: string;
+  titleHindi?: string;
+  variety?: string;
+  intendedUse: "unconfirmed" | "food" | "external" | "other";
   slug: Slug;
   collections?: Array<
     {
@@ -277,6 +285,10 @@ export type Product = {
   storageInstructions?: string;
   certifications?: Array<string>;
   compliance: ProductCompliance;
+  catalogSource?: {
+    reference?: string;
+    notes?: string;
+  };
   seo?: Seo;
 };
 
@@ -466,7 +478,7 @@ export type COLLECTIONS_QUERY_RESULT = Array<{
 
 // Source: src/features/catalog/server/queries.ts
 // Variable: COLLECTION_WITH_PRODUCTS_QUERY
-// Query: *[_type == "collection" && slug.current == $slug][0] {    _id, title, "slug": slug.current, kind, description, image, seo,    "products": *[_type == "product" && references(^._id)] | order(title asc) {   _id,  title,  "slug": slug.current,  kind,  shortDescription,  "image": images[0],  "variants": variants[isActive != false]{   sku,  netQuantity,  packType,  mrp,  price,  shippingWeightGrams,  isActive } }  }
+// Query: *[_type == "collection" && slug.current == $slug][0] {    _id, title, "slug": slug.current, kind, description, image, seo,    "products": *[_type == "product" && references(^._id)] | order(title asc) {   _id,  title,  titleHindi,  variety,  intendedUse,  "slug": slug.current,  kind,  shortDescription,  "image": images[0],  "variants": variants[isActive != false]{   _key,  sku,  netQuantity,  listedWeightGrams,  packingCharge,  packType,  mrp,  price,  shippingWeightGrams,  isActive } }  }
 export type COLLECTION_WITH_PRODUCTS_QUERY_RESULT = {
   _id: string;
   title: string;
@@ -485,6 +497,9 @@ export type COLLECTION_WITH_PRODUCTS_QUERY_RESULT = {
   products: Array<{
     _id: string;
     title: string;
+    titleHindi: string | null;
+    variety: string | null;
+    intendedUse: "external" | "food" | "other" | "unconfirmed";
     slug: string;
     kind: "bundle" | "single";
     shortDescription: string;
@@ -498,8 +513,11 @@ export type COLLECTION_WITH_PRODUCTS_QUERY_RESULT = {
       _key: string;
     } | null;
     variants: Array<{
+      _key: string;
       sku: string;
       netQuantity: NetQuantity;
+      listedWeightGrams: number | null;
+      packingCharge: "included" | "unconfirmed" | null;
       packType: "bottle" | "box" | "can" | "jar" | "pouch" | "tin";
       mrp: number;
       price: number;
@@ -511,10 +529,13 @@ export type COLLECTION_WITH_PRODUCTS_QUERY_RESULT = {
 
 // Source: src/features/catalog/server/queries.ts
 // Variable: PRODUCT_QUERY
-// Query: *[_type == "product" && slug.current == $slug][0] {    _id,    title,    "slug": slug.current,    kind,    shortDescription,    description,    images,    highlights,    extractionMethod,    ingredients,    usageInstructions,    storageInstructions,    certifications,    compliance,    seo,    "collections": collections[]->{ title, "slug": slug.current, kind },    "variants": variants[isActive != false]{   sku,  netQuantity,  packType,  mrp,  price,  shippingWeightGrams,  isActive, barcode },    "bundleItems": bundleItems[]{ quantity, sku, "product": product->{ title, "slug": slug.current } }  }
+// Query: *[_type == "product" && slug.current == $slug][0] {    _id,    title,    titleHindi,    variety,    intendedUse,    "slug": slug.current,    kind,    shortDescription,    description,    images,    highlights,    extractionMethod,    ingredients,    usageInstructions,    storageInstructions,    certifications,    compliance,    seo,    "collections": collections[]->{ title, "slug": slug.current, kind },    "variants": variants[isActive != false]{   _key,  sku,  netQuantity,  listedWeightGrams,  packingCharge,  packType,  mrp,  price,  shippingWeightGrams,  isActive, barcode },    "bundleItems": bundleItems[]{ _key, quantity, sku, "product": product->{ title, "slug": slug.current } }  }
 export type PRODUCT_QUERY_RESULT = {
   _id: string;
   title: string;
+  titleHindi: string | null;
+  variety: string | null;
+  intendedUse: "external" | "food" | "other" | "unconfirmed";
   slug: string;
   kind: "bundle" | "single";
   shortDescription: string;
@@ -543,8 +564,11 @@ export type PRODUCT_QUERY_RESULT = {
     kind: "campaign" | "category" | "need";
   }> | null;
   variants: Array<{
+    _key: string;
     sku: string;
     netQuantity: NetQuantity;
+    listedWeightGrams: number | null;
+    packingCharge: "included" | "unconfirmed" | null;
     packType: "bottle" | "box" | "can" | "jar" | "pouch" | "tin";
     mrp: number;
     price: number;
@@ -553,6 +577,7 @@ export type PRODUCT_QUERY_RESULT = {
     barcode: string | null;
   }>;
   bundleItems: Array<{
+    _key: string;
     quantity: number;
     sku: string;
     product: {
@@ -571,7 +596,7 @@ export type PRODUCT_SLUGS_QUERY_RESULT = Array<{
 
 // Source: src/features/catalog/server/queries.ts
 // Variable: CHECKOUT_VARIANTS_QUERY
-// Query: *[_type == "product" && count(variants[sku in $skus]) > 0] {    _id,    title,    kind,    "gstRatePercent": compliance.gstRatePercent,    "hsnCode": compliance.hsnCode,    "variants": variants[sku in $skus]{   sku,  netQuantity,  packType,  mrp,  price,  shippingWeightGrams,  isActive },    "bundleItems": bundleItems[]{ sku, quantity }  }
+// Query: *[_type == "product" && count(variants[sku in $skus]) > 0] {    _id,    title,    kind,    "gstRatePercent": compliance.gstRatePercent,    "hsnCode": compliance.hsnCode,    "variants": variants[sku in $skus]{   _key,  sku,  netQuantity,  listedWeightGrams,  packingCharge,  packType,  mrp,  price,  shippingWeightGrams,  isActive },    "bundleItems": bundleItems[]{ sku, quantity }  }
 export type CHECKOUT_VARIANTS_QUERY_RESULT = Array<{
   _id: string;
   title: string;
@@ -579,8 +604,11 @@ export type CHECKOUT_VARIANTS_QUERY_RESULT = Array<{
   gstRatePercent: 0 | 12 | 18 | 28 | 5;
   hsnCode: string;
   variants: Array<{
+    _key: string;
     sku: string;
     netQuantity: NetQuantity;
+    listedWeightGrams: number | null;
+    packingCharge: "included" | "unconfirmed" | null;
     packType: "bottle" | "box" | "can" | "jar" | "pouch" | "tin";
     mrp: number;
     price: number;
@@ -591,6 +619,79 @@ export type CHECKOUT_VARIANTS_QUERY_RESULT = Array<{
     sku: string;
     quantity: number;
   }> | null;
+}>;
+
+// Source: src/features/catalog/server/storefront.ts
+// Variable: STOREFRONT_CATALOG_QUERY
+// Query: {  "products": *[_type == "product" && defined(slug.current)] | order(title asc) [0...501] {  _id, title, titleHindi, "slug": slug.current, shortDescription, intendedUse,  "collectionIds": coalesce(collections[]._ref, []),  "image": images[0]{alt, "url": asset->url}, seo{metaTitle, metaDescription, noIndex},  variants[]{sku, label, netQuantity, price, mrp, isActive}},  "collections": *[_type == "collection" && defined(slug.current) && slug.current != "all"]    | order(sortOrder asc, title asc) [0...201] {      _id, title, "slug": slug.current, description, showInNavigation, "image": image{alt, "url": asset->url}    }}
+export type STOREFRONT_CATALOG_QUERY_RESULT = {
+  products: Array<{
+    _id: string;
+    title: string;
+    titleHindi: string | null;
+    slug: string;
+    shortDescription: string;
+    intendedUse: "external" | "food" | "other" | "unconfirmed";
+    collectionIds: Array<string> | Array<never>;
+    image: {
+      alt: string;
+      url: string | null;
+    } | null;
+    seo: {
+      metaTitle: string | null;
+      metaDescription: string | null;
+      noIndex: boolean | null;
+    } | null;
+    variants: Array<{
+      sku: string;
+      label: string | null;
+      netQuantity: NetQuantity;
+      price: number;
+      mrp: number;
+      isActive: boolean | null;
+    }>;
+  }>;
+  collections: Array<{
+    _id: string;
+    title: string;
+    slug: string;
+    description: string | null;
+    showInNavigation: boolean | null;
+    image: {
+      alt: string | null;
+      url: string | null;
+    } | null;
+  }>;
+};
+
+// Source: src/features/catalog/server/storefront.ts
+// Variable: CART_PRODUCTS_QUERY
+// Query: *[_type == "product" && defined(slug.current) && count(variants[sku in $skus]) > 0] {  _id, title, titleHindi, "slug": slug.current, shortDescription, intendedUse,  "collectionIds": coalesce(collections[]._ref, []),  "image": images[0]{alt, "url": asset->url}, seo{metaTitle, metaDescription, noIndex},  variants[]{sku, label, netQuantity, price, mrp, isActive}}
+export type CART_PRODUCTS_QUERY_RESULT = Array<{
+  _id: string;
+  title: string;
+  titleHindi: string | null;
+  slug: string;
+  shortDescription: string;
+  intendedUse: "external" | "food" | "other" | "unconfirmed";
+  collectionIds: Array<string> | Array<never>;
+  image: {
+    alt: string;
+    url: string | null;
+  } | null;
+  seo: {
+    metaTitle: string | null;
+    metaDescription: string | null;
+    noIndex: boolean | null;
+  } | null;
+  variants: Array<{
+    sku: string;
+    label: string | null;
+    netQuantity: NetQuantity;
+    price: number;
+    mrp: number;
+    isActive: boolean | null;
+  }>;
 }>;
 
 // Source: src/features/content/server/queries.ts
@@ -713,10 +814,12 @@ export type FAQS_QUERY_RESULT = Array<{
 declare global {
   interface SanityQueries {
     '\n  *[_type == "collection" && defined(slug.current)] | order(sortOrder asc, title asc) {\n    _id, title, "slug": slug.current, kind, description, image\n  }\n': COLLECTIONS_QUERY_RESULT;
-    '\n  *[_type == "collection" && slug.current == $slug][0] {\n    _id, title, "slug": slug.current, kind, description, image, seo,\n    "products": *[_type == "product" && references(^._id)] | order(title asc) { \n  _id,\n  title,\n  "slug": slug.current,\n  kind,\n  shortDescription,\n  "image": images[0],\n  "variants": variants[isActive != false]{ \n  sku,\n  netQuantity,\n  packType,\n  mrp,\n  price,\n  shippingWeightGrams,\n  isActive\n }\n }\n  }\n': COLLECTION_WITH_PRODUCTS_QUERY_RESULT;
-    '\n  *[_type == "product" && slug.current == $slug][0] {\n    _id,\n    title,\n    "slug": slug.current,\n    kind,\n    shortDescription,\n    description,\n    images,\n    highlights,\n    extractionMethod,\n    ingredients,\n    usageInstructions,\n    storageInstructions,\n    certifications,\n    compliance,\n    seo,\n    "collections": collections[]->{ title, "slug": slug.current, kind },\n    "variants": variants[isActive != false]{ \n  sku,\n  netQuantity,\n  packType,\n  mrp,\n  price,\n  shippingWeightGrams,\n  isActive\n, barcode },\n    "bundleItems": bundleItems[]{ quantity, sku, "product": product->{ title, "slug": slug.current } }\n  }\n': PRODUCT_QUERY_RESULT;
+    '\n  *[_type == "collection" && slug.current == $slug][0] {\n    _id, title, "slug": slug.current, kind, description, image, seo,\n    "products": *[_type == "product" && references(^._id)] | order(title asc) { \n  _id,\n  title,\n  titleHindi,\n  variety,\n  intendedUse,\n  "slug": slug.current,\n  kind,\n  shortDescription,\n  "image": images[0],\n  "variants": variants[isActive != false]{ \n  _key,\n  sku,\n  netQuantity,\n  listedWeightGrams,\n  packingCharge,\n  packType,\n  mrp,\n  price,\n  shippingWeightGrams,\n  isActive\n }\n }\n  }\n': COLLECTION_WITH_PRODUCTS_QUERY_RESULT;
+    '\n  *[_type == "product" && slug.current == $slug][0] {\n    _id,\n    title,\n    titleHindi,\n    variety,\n    intendedUse,\n    "slug": slug.current,\n    kind,\n    shortDescription,\n    description,\n    images,\n    highlights,\n    extractionMethod,\n    ingredients,\n    usageInstructions,\n    storageInstructions,\n    certifications,\n    compliance,\n    seo,\n    "collections": collections[]->{ title, "slug": slug.current, kind },\n    "variants": variants[isActive != false]{ \n  _key,\n  sku,\n  netQuantity,\n  listedWeightGrams,\n  packingCharge,\n  packType,\n  mrp,\n  price,\n  shippingWeightGrams,\n  isActive\n, barcode },\n    "bundleItems": bundleItems[]{ _key, quantity, sku, "product": product->{ title, "slug": slug.current } }\n  }\n': PRODUCT_QUERY_RESULT;
     '\n  *[_type == "product" && defined(slug.current)]{ "slug": slug.current }\n': PRODUCT_SLUGS_QUERY_RESULT;
-    '\n  *[_type == "product" && count(variants[sku in $skus]) > 0] {\n    _id,\n    title,\n    kind,\n    "gstRatePercent": compliance.gstRatePercent,\n    "hsnCode": compliance.hsnCode,\n    "variants": variants[sku in $skus]{ \n  sku,\n  netQuantity,\n  packType,\n  mrp,\n  price,\n  shippingWeightGrams,\n  isActive\n },\n    "bundleItems": bundleItems[]{ sku, quantity }\n  }\n': CHECKOUT_VARIANTS_QUERY_RESULT;
+    '\n  *[_type == "product" && count(variants[sku in $skus]) > 0] {\n    _id,\n    title,\n    kind,\n    "gstRatePercent": compliance.gstRatePercent,\n    "hsnCode": compliance.hsnCode,\n    "variants": variants[sku in $skus]{ \n  _key,\n  sku,\n  netQuantity,\n  listedWeightGrams,\n  packingCharge,\n  packType,\n  mrp,\n  price,\n  shippingWeightGrams,\n  isActive\n },\n    "bundleItems": bundleItems[]{ sku, quantity }\n  }\n': CHECKOUT_VARIANTS_QUERY_RESULT;
+    '{\n  "products": *[_type == "product" && defined(slug.current)] | order(title asc) [0...501] {\n  _id, title, titleHindi, "slug": slug.current, shortDescription, intendedUse,\n  "collectionIds": coalesce(collections[]._ref, []),\n  "image": images[0]{alt, "url": asset->url}, seo{metaTitle, metaDescription, noIndex},\n  variants[]{sku, label, netQuantity, price, mrp, isActive}\n},\n  "collections": *[_type == "collection" && defined(slug.current) && slug.current != "all"]\n    | order(sortOrder asc, title asc) [0...201] {\n      _id, title, "slug": slug.current, description, showInNavigation, "image": image{alt, "url": asset->url}\n    }\n}': STOREFRONT_CATALOG_QUERY_RESULT;
+    '\n  *[_type == "product" && defined(slug.current) && count(variants[sku in $skus]) > 0] {\n  _id, title, titleHindi, "slug": slug.current, shortDescription, intendedUse,\n  "collectionIds": coalesce(collections[]._ref, []),\n  "image": images[0]{alt, "url": asset->url}, seo{metaTitle, metaDescription, noIndex},\n  variants[]{sku, label, netQuantity, price, mrp, isActive}\n}\n': CART_PRODUCTS_QUERY_RESULT;
     '\n  *[_type == "siteSettings" && _id == "siteSettings"][0]\n': SITE_SETTINGS_QUERY_RESULT;
     '\n  *[_type == "page" && slug.current == $slug][0] {\n    _id, title, "slug": slug.current, kind, body, seo\n  }\n': PAGE_QUERY_RESULT;
     '\n  *[_type == "page" && defined(slug.current)]{ "slug": slug.current, kind }\n': PAGE_SLUGS_QUERY_RESULT;

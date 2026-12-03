@@ -9,6 +9,7 @@ export const productVariant = defineType({
   title: 'Variant',
   type: 'object',
   fields: [
+    defineField({ name: 'label', title: 'Pack label', type: 'string', description: 'Optional display label, for example 500 g jar or Pack of 3.' }),
     defineField({
       name: 'sku',
       title: 'SKU',
@@ -42,6 +43,7 @@ export const productVariant = defineType({
       description: 'Legally required declaration, exactly as printed on the pack.',
       options: { columns: 2 },
       fields: [
+    defineField({ name: 'label', title: 'Pack label', type: 'string', description: 'Optional display label, for example 500 g jar or Pack of 3.' }),
         defineField({
           name: 'value',
           title: 'Amount',
@@ -58,12 +60,33 @@ export const productVariant = defineType({
               { title: 'L', value: 'l' },
               { title: 'g', value: 'g' },
               { title: 'kg', value: 'kg' },
+              { title: 'pieces', value: 'pieces' },
             ],
           },
           validation: (rule) => rule.required(),
         }),
       ],
       validation: (rule) => rule.required(),
+    }),
+    defineField({
+      name: 'listedWeightGrams',
+      title: 'Weight stated in the price sheet (g)',
+      type: 'number',
+      description: 'Optional source information: the supplied sheet lists 1 L (900 g) and 1 kg (1000 g). This is not a universal conversion or the packed shipping weight.',
+      validation: (rule) => rule.positive().integer(),
+    }),
+    defineField({
+      name: 'packingCharge',
+      title: 'Packing charge',
+      type: 'string',
+      description: 'The supplied sheet states no packing charge for purchases by kilogram. Confirm the terms for other sizes.',
+      options: {
+        list: [
+          { title: 'Needs confirmation', value: 'unconfirmed' },
+          { title: 'Included (no additional packing charge)', value: 'included' },
+        ],
+      },
+      initialValue: 'unconfirmed',
     }),
     defineField({
       name: 'packType',

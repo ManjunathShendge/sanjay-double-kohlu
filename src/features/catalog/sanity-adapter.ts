@@ -1,0 +1,69 @@
+import type { CatalogCollection, CatalogImage, CatalogProduct } from './model'
+
+export interface SanityCatalogImage { url?: string | null; alt?: string | null }
+export interface SanityCatalogProduct {
+  _id: string
+  title: string
+  titleHindi?: string | null
+  slug: string
+  shortDescription?: string | null
+  intendedUse?: string | null
+  collectionIds?: string[] | null
+  image?: SanityCatalogImage | null
+  seo?: { metaTitle?: string | null; metaDescription?: string | null; noIndex?: boolean | null } | null
+  variants?: Array<{
+    sku?: string | null; label?: string | null; price?: number | null; mrp?: number | null
+    isActive?: boolean | null
+    netQuantity?: { value?: number | null; unit?: string | null } | null
+  }> | null
+}
+export interface SanityCatalogCollection {
+  _id: string; slug: string; title: string; description?: string | null
+  image?: SanityCatalogImage | null; showInNavigation?: boolean | null
+}
+
+function image(value: SanityCatalogImage | null | undefined, fallback: string): CatalogImage | undefined {
+  if (!value?.url?.startsWith('https://cdn.sanity.io/images/')) return undefined
+  return { src: `${value.url}?w=1200&auto=format`, alt: value.alt || fallback }
+}
+
+/** Published documents only. Missing activation or an invalid price never enables a pack. */
+export function mapSanityProduct(product: SanityCatalogProduct): CatalogProduct {
+  return {
+    id: product._id, slug: product.slug, name: product.title,
+    hindiName: product.titleHindi || undefined, note: product.shortDescription || undefined,
+    image: image(product.image, product.title), collectionIds: product.collectionIds ?? [],
+    seo: product.seo ? {
+      title: product.seo.metaTitle || undefined, description: product.seo.metaDescription || undefined,
+      noIndex: product.seo.noIndex === true,
+    } : undefined,
+    variants: (product.variants ?? []).filter((variant) => Boolean(variant.sku)).map((variant) => {
+      const amount = variant.netQuantity?.value
+      const unit = variant.netQuantity?.unit
+      const label = variant.label?.trim() || (amount && unit ? `${amount} ${unit === 'l' ? 'L' : unit}` : '')
+      const validPrice = typeof variant.price === 'number' && Number.isFinite(variant.price) && variant.price > 0
+      return {
+        sku: variant.sku!, label: label || 'Pack details unavailable', price: validPrice ? variant.price! : 0,
+        mrp: typeof variant.mrp === 'number' ? variant.mrp : undefined,
+        active: variant.isActive === true && validPrice && Boolean(label)
+          && Boolean(product.intendedUse && product.intendedUse !== 'unconfirmed'),
+      }
+    }),
+  }
+}
+
+export function mapSanityCollection(collection: SanityCatalogCollection): CatalogCollection {
+  return {
+    id: collection._id, slug: collection.slug, title: collection.title,
+    description: collection.description || '', image: image(collection.image, collection.title),
+    showInNavigation: collection.showInNavigation !== false,
+  }
+}
+
+export function assertUniqueSkus(products: CatalogProduct[]) {
+  const seen = new Set<string>()
+  for (const product of products) for (const variant of product.variants) {
+    if (seen.has(variant.sku)) throw new Error(`Duplicate catalog SKU: ${variant.sku}`)
+    seen.add(variant.sku)
+  }
+}

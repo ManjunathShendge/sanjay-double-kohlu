@@ -8,13 +8,13 @@ export interface ProductSummary {
   slug: string
   name: string
   size: string
-  category: ShopCategory
+  category: string
   categoryLabel: string
-  rating: number
-  reviewCount: number
+  rating?: number
+  reviewCount?: number
   /** Rupees, tax inclusive. */
   price: number
   mrp: number
   /** Product photograph. Interim lifestyle photos until product shots are uploaded to Sanity. */
-  image: { src: string; alt: string }
+  image?: { src: string; alt: string }
 }

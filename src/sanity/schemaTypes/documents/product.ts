@@ -11,6 +11,7 @@ export const product = defineType({
     { name: 'variants', title: 'Sizes & prices' },
     { name: 'details', title: 'Details' },
     { name: 'legal', title: 'Legal' },
+    { name: 'source', title: 'Catalog source' },
     { name: 'seo', title: 'SEO' },
   ],
   fields: [
@@ -36,6 +37,38 @@ export const product = defineType({
       type: 'string',
       group: 'main',
       validation: (rule) => rule.required(),
+    }),
+    defineField({
+      name: 'titleHindi',
+      title: 'Hindi name',
+      type: 'string',
+      group: 'main',
+    }),
+    defineField({
+      name: 'variety',
+      title: 'Variety',
+      type: 'string',
+      group: 'main',
+      description: 'For example, Gurbandi or Mamra. Different oils remain separate products; pack quantities are variants.',
+    }),
+    defineField({
+      name: 'intendedUse',
+      title: 'Intended use',
+      type: 'string',
+      group: 'details',
+      description: 'Confirm from the product label before assigning cooking or body-care collections.',
+      options: {
+        list: [
+          { title: 'Needs confirmation', value: 'unconfirmed' },
+          { title: 'Food', value: 'food' },
+          { title: 'External use only', value: 'external' },
+          { title: 'Other (describe in How to use)', value: 'other' },
+        ],
+      },
+      initialValue: 'unconfirmed',
+      validation: (rule) => rule.required().custom((value) =>
+        value === 'unconfirmed' ? 'Confirm the intended use from the product label before publishing.' : true,
+      ),
     }),
     defineField({
       name: 'slug',
@@ -172,6 +205,17 @@ export const product = defineType({
       type: 'productCompliance',
       group: 'legal',
       validation: (rule) => rule.required(),
+    }),
+    defineField({
+      name: 'catalogSource',
+      title: 'Catalog source',
+      type: 'object',
+      group: 'source',
+      description: 'Internal provenance and review notes. Not customer-facing copy.',
+      fields: [
+        defineField({ name: 'reference', title: 'Source reference', type: 'string' }),
+        defineField({ name: 'notes', title: 'Items to confirm', type: 'text', rows: 5 }),
+      ],
     }),
     defineField({
       name: 'seo',
