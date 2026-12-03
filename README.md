@@ -225,6 +225,12 @@ Without `--apply` both commands only report what they would do.
   Supabase (Table editor). Each sender is limited to 5 messages an hour.
   Run `npm run content:test` for the form validation checks.
 - The homepage newsletter sign-up is hidden until an email provider is connected.
+- `npm run content:seed-pages -- --apply` created starter Shipping, Refund &
+  Cancellation, Privacy and Terms pages plus Site settings. They only create
+  missing documents and never overwrite edits. **Before launch, replace the
+  placeholder email (`support@example.com`), phone (`+91 00000 00000`), address
+  and social links in Site settings and in the Privacy Policy, and have the
+  client review all policy wording.**
 Sanity continues to manage public catalog content.
 
 ## Getting Started
