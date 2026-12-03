@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
+import { Suspense } from 'react'
 
 import { Container } from '@/components/ui/container'
 import { PageIntro } from '@/features/content/components/page-intro'
@@ -26,7 +27,16 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 }
 
-export default async function Page({ params }: Props) {
+// The slug is read behind Suspense so the shared page shell can load instantly on navigation.
+export default function Page({ params }: Props) {
+  return (
+    <Suspense fallback={<Container className="py-16"><div role="status" aria-label="Loading page" className="mx-auto h-64 max-w-3xl animate-pulse rounded-card bg-parchment motion-reduce:animate-none" /></Container>}>
+      <PolicyContent params={params} />
+    </Suspense>
+  )
+}
+
+async function PolicyContent({ params }: Props) {
   const { slug } = await params
   const page = await getPolicyPage(slug)
   if (!page?.title) notFound()

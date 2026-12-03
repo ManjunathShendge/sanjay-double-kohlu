@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { Suspense } from 'react'
 import { ArrowUpRight, ChevronRight } from 'lucide-react'
 import { Container } from '@/components/ui/container'
 import { Ornament } from '@/components/ui/ornament'
@@ -22,7 +23,19 @@ export async function generateMetadata({params}: Props): Promise<Metadata> {
   if (!product) notFound()
   return { robots: product.seo?.noIndex ? { index: false } : undefined, title: product.seo?.title ?? product.name, description: product.seo?.description ?? product.note ?? `Explore ${product.name} from Sanjay Double Kohlu.`, alternates: {canonical: `/products/${slug}`} }
 }
-export default async function Page({params}: Props) {
+// The slug is read behind Suspense so the shared page shell can load instantly on navigation.
+export default function Page({ params }: Props) {
+  return <Suspense fallback={<ProductSkeleton />}><ProductContent params={params} /></Suspense>
+}
+
+function ProductSkeleton() {
+  return <Container><div role="status" aria-label="Loading product" className="grid gap-10 pb-16 pt-16 md:grid-cols-2 lg:gap-20">
+    <div className="aspect-4/5 animate-pulse rounded-card bg-parchment motion-reduce:animate-none" />
+    <div className="space-y-5 lg:pt-5"><div className="h-14 w-3/4 animate-pulse rounded-btn bg-parchment motion-reduce:animate-none" /><div className="h-6 w-1/2 animate-pulse rounded-btn bg-parchment motion-reduce:animate-none" /><div className="h-24 animate-pulse rounded-btn bg-parchment motion-reduce:animate-none" /><div className="h-13 animate-pulse rounded-btn bg-navy/20 motion-reduce:animate-none" /></div>
+  </div></Container>
+}
+
+async function ProductContent({params}: Props) {
   const {slug} = await params
   const { products: shopProducts, collections: catalogCollections } = await getStorefrontCatalog()
   const product = shopProducts.find((p) => p.slug === slug)
