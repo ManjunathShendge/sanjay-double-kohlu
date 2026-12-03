@@ -685,6 +685,36 @@ export type STOREFRONT_CATALOG_QUERY_RESULT = {
 };
 
 // Source: src/features/catalog/server/storefront.ts
+// Variable: NEWEST_PRODUCTS_QUERY
+// Query: *[_type == "product" && defined(slug.current) && count(variants[isActive == true]) > 0] | order(_createdAt desc) [0...$limit] {  _id, title, titleHindi, "slug": slug.current, shortDescription, intendedUse,  "collectionIds": coalesce(collections[]._ref, []),  "image": images[0]{alt, "url": asset->url}, seo{metaTitle, metaDescription, noIndex},  variants[]{sku, label, netQuantity, price, mrp, isActive}}
+export type NEWEST_PRODUCTS_QUERY_RESULT = Array<{
+  _id: string;
+  title: string;
+  titleHindi: string | null;
+  slug: string;
+  shortDescription: string;
+  intendedUse: "external" | "food" | "other" | "unconfirmed";
+  collectionIds: Array<string> | Array<never>;
+  image: {
+    alt: string;
+    url: string | null;
+  } | null;
+  seo: {
+    metaTitle: string | null;
+    metaDescription: string | null;
+    noIndex: boolean | null;
+  } | null;
+  variants: Array<{
+    sku: string;
+    label: string | null;
+    netQuantity: NetQuantity;
+    price: number;
+    mrp: number;
+    isActive: boolean | null;
+  }>;
+}>;
+
+// Source: src/features/catalog/server/storefront.ts
 // Variable: CART_PRODUCTS_QUERY
 // Query: *[_type == "product" && defined(slug.current) && count(variants[sku in $skus]) > 0] {  _id, title, titleHindi, "slug": slug.current, shortDescription, intendedUse,  "collectionIds": coalesce(collections[]._ref, []),  "image": images[0]{alt, "url": asset->url}, seo{metaTitle, metaDescription, noIndex},  variants[]{sku, label, netQuantity, price, mrp, isActive}}
 export type CART_PRODUCTS_QUERY_RESULT = Array<{
@@ -889,6 +919,7 @@ declare global {
     '\n  *[_type == "product" && defined(slug.current)]{ "slug": slug.current }\n': PRODUCT_SLUGS_QUERY_RESULT;
     '\n  *[_type == "product" && count(variants[sku in $skus]) > 0] {\n    _id,\n    title,\n    kind,\n    "gstRatePercent": compliance.gstRatePercent,\n    "hsnCode": compliance.hsnCode,\n    "variants": variants[sku in $skus]{ \n  _key,\n  sku,\n  netQuantity,\n  listedWeightGrams,\n  packingCharge,\n  packType,\n  mrp,\n  price,\n  shippingWeightGrams,\n  isActive\n },\n    "bundleItems": bundleItems[]{ sku, quantity }\n  }\n': CHECKOUT_VARIANTS_QUERY_RESULT;
     '{\n  "products": *[_type == "product" && defined(slug.current)] | order(title asc) [0...501] {\n  _id, title, titleHindi, "slug": slug.current, shortDescription, intendedUse,\n  "collectionIds": coalesce(collections[]._ref, []),\n  "image": images[0]{alt, "url": asset->url}, seo{metaTitle, metaDescription, noIndex},\n  variants[]{sku, label, netQuantity, price, mrp, isActive}\n},\n  "collections": *[_type == "collection" && defined(slug.current) && slug.current != "all"]\n    | order(sortOrder asc, title asc) [0...201] {\n      _id, title, "slug": slug.current, description, showInNavigation, "image": image{alt, "url": asset->url}\n    }\n}': STOREFRONT_CATALOG_QUERY_RESULT;
+    '\n  *[_type == "product" && defined(slug.current) && count(variants[isActive == true]) > 0] | order(_createdAt desc) [0...$limit] {\n  _id, title, titleHindi, "slug": slug.current, shortDescription, intendedUse,\n  "collectionIds": coalesce(collections[]._ref, []),\n  "image": images[0]{alt, "url": asset->url}, seo{metaTitle, metaDescription, noIndex},\n  variants[]{sku, label, netQuantity, price, mrp, isActive}\n}\n': NEWEST_PRODUCTS_QUERY_RESULT;
     '\n  *[_type == "product" && defined(slug.current) && count(variants[sku in $skus]) > 0] {\n  _id, title, titleHindi, "slug": slug.current, shortDescription, intendedUse,\n  "collectionIds": coalesce(collections[]._ref, []),\n  "image": images[0]{alt, "url": asset->url}, seo{metaTitle, metaDescription, noIndex},\n  variants[]{sku, label, netQuantity, price, mrp, isActive}\n}\n': CART_PRODUCTS_QUERY_RESULT;
     '\n  *[_type == "siteSettings" && _id == "siteSettings"][0]\n': SITE_SETTINGS_QUERY_RESULT;
     '{\n  "settings": *[_type == "siteSettings" && _id == "siteSettings"][0] {\n    announcement, supportEmail, salesEmail, phoneNumbers, whatsappNumber, address,\n    "socialLinks": socialLinks[defined(url)] { platform, url }\n  },\n  "policies": *[_type == "page" && kind == "policy" && defined(slug.current)] | order(title asc) {\n    title, "slug": slug.current\n  }\n}': STOREFRONT_SETTINGS_QUERY_RESULT;

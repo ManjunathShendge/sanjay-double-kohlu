@@ -27,7 +27,7 @@ async function CustomerAccount() {
       <dl className="mt-6 divide-y divide-line text-sm">
         <div className="grid gap-2 py-4 sm:grid-cols-[10rem_1fr]"><dt className="text-muted">Name</dt><dd className="break-words text-navy">{customer.name}</dd></div>
         <div className="grid gap-2 py-4 sm:grid-cols-[10rem_1fr]"><dt className="text-muted">Email</dt><dd className="break-all text-navy">{customer.email}</dd></div>
-        <div className="grid gap-2 py-4 sm:grid-cols-[10rem_1fr]"><dt className="text-muted">Sign-in method</dt><dd className="text-navy">Google</dd></div>
+        <div className="grid gap-2 py-4 sm:grid-cols-[10rem_1fr]"><dt className="text-muted">Sign-in method</dt><dd className="text-navy">{customer.signInMethod}</dd></div>
       </dl>
     </section>
     <section className="mt-8 rounded-card border border-line bg-surface p-6 sm:p-9" aria-labelledby="orders-heading">

@@ -16,7 +16,8 @@ export const getCurrentCustomer = cache(async () => {
   if (error || !user) return null
   return { id: user.id,
     name: typeof user.user_metadata.full_name === 'string' ? user.user_metadata.full_name : 'Customer',
-    email: user.email ?? '', emailVerified: Boolean(user.email_confirmed_at), createdAt: user.created_at }
+    email: user.email ?? '', emailVerified: Boolean(user.email_confirmed_at), createdAt: user.created_at,
+    signInMethod: user.app_metadata.provider === 'google' ? 'Google' : 'Email and password' }
 })
 
 /** Call this inside each protected page, query or mutation; a layout check alone is insufficient. */

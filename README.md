@@ -143,6 +143,17 @@ Setup:
 4. Add a webhook under API > Webhooks: URL `<site>/api/webhooks/sanity`, trigger on create, update and delete, HTTP method POST, and the secret from `SANITY_REVALIDATE_SECRET`.
 5. After changing the schema or a query, run `npm run typegen` to regenerate `src/sanity/types.ts`.
 
+## Customer accounts: email and password (Supabase)
+
+/login has two tabs, Sign in and Create account (/login?mode=signup opens the second). Customers can also reset a forgotten password. Google sign-in appears as an extra option only while Google is switched on in Supabase.
+
+1. In Supabase Authentication > URL Configuration, allow `http://localhost:3000/auth/callback**` and the same for the live domain (for example `https://<store-domain>/auth/callback**`). Confirmation and reset emails link there.
+2. New accounts must confirm their email before signing in (Authentication > Sign In / Providers > Email > "Confirm email").
+3. **Before launch, set up custom SMTP** in Authentication > Emails > SMTP Settings, using a service such as Resend, Brevo or Amazon SES. Supabase's built-in sender only delivers to the project team's own addresses, and only a few emails per hour, so customers would not receive confirmation or reset emails without it.
+4. Optionally, edit the "Confirm signup" and "Reset password" email templates in the same section to match the brand.
+
+Run `npm run auth:test` to check the password rules and sign-up validation.
+
 ## Customer Google sign-in (Supabase)
 
 Customer authentication now uses Supabase Auth with cookie-based SSR, PKCE,

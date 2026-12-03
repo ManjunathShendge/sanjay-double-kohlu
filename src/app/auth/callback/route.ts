@@ -2,13 +2,17 @@ import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 import { getAuthConfig } from '@/lib/auth/config'
 import { safeReturnTo } from '@/features/auth/model'
+
+// Finishes Google sign-in, email confirmation (flow=signup) and password reset (flow=recovery).
 export async function GET(request: NextRequest) {
   const config = getAuthConfig()
-  const code = request.nextUrl.searchParams.get('code')
-  const destination = safeReturnTo(request.nextUrl.searchParams.get('returnTo'))
+  const params = request.nextUrl.searchParams
+  const code = params.get('code')
+  const flow = params.get('flow')
+  const destination = flow === 'recovery' ? '/reset-password' : safeReturnTo(params.get('returnTo'))
   const response = NextResponse.redirect(new URL(destination, request.url))
   response.headers.set('Cache-Control', 'private, no-store')
-  if (config.ready && code && !request.nextUrl.searchParams.has('error')) {
+  if (config.ready && code && !params.has('error')) {
     const supabase = createServerClient(config.url, config.key, {
       cookies: {
         getAll: () => request.cookies.getAll(),
@@ -19,6 +23,8 @@ export async function GET(request: NextRequest) {
     if (!error) return response
   }
   // Preserve cleared PKCE cookies, but never echo provider errors or codes.
-  response.headers.set('Location', new URL('/login?error=oauth', request.url).toString())
+  // An email link opened in another browser still confirms the address; the customer just signs in.
+  const reason = flow === 'signup' || flow === 'recovery' ? 'link' : 'oauth'
+  response.headers.set('Location', new URL(`/login?error=${reason}`, request.url).toString())
   return response
 }

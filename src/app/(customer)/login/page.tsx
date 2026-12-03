@@ -1,31 +1,42 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
-import { Suspense } from 'react'
 import { redirect } from 'next/navigation'
+import { Suspense } from 'react'
+
 import { Container } from '@/components/ui/container'
-import { Ornament } from '@/components/ui/ornament'
-import { GoogleSignIn } from '@/features/auth/components/google-sign-in'
+import { AuthPanel } from '@/features/auth/components/auth-panel'
+import { LoginShowcase } from '@/features/auth/components/login-showcase'
+import { authMode, loginErrorMessage, safeReturnTo } from '@/features/auth/model'
 import { getCurrentCustomer } from '@/features/auth/server/session'
-import { loginErrorMessage, safeReturnTo } from '@/features/auth/model'
+import { startingPrice } from '@/features/catalog/model'
+import { getNewestProducts } from '@/features/catalog/server/storefront'
+import { isGoogleSignInEnabled } from '@/lib/auth/providers'
 import { isCustomerAuthConfigured } from '@/lib/auth/server'
 
-export const metadata: Metadata = { title: 'Your account', robots: { index: false, follow: false } }
+import { photos } from '../../(shop)/_data/home'
+
+export const metadata: Metadata = { title: 'Sign in or create an account', robots: { index: false, follow: false } }
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> }
 
-export default function LoginPage(props: Props) {
-  return <Container className="py-14 sm:py-24"><div className="mx-auto grid max-w-4xl overflow-hidden rounded-card border border-line bg-surface md:grid-cols-2">
-    <section className="flex flex-col justify-between bg-navy-ink px-8 py-12 text-white sm:p-12">
-      <div><p className="text-xs uppercase tracking-[0.24em] text-gold-light">A familiar welcome</p><h1 className="mt-6 font-display text-5xl leading-tight">Your account.<br /><em className="text-gold-light">Your everyday.</em></h1><p className="mt-6 max-w-sm text-sm leading-relaxed text-white/80">A little closer to the traditions you love.</p></div>
-      <Ornament className="mt-10" />
-    </section>
-    <section className="flex flex-col justify-center p-8 sm:p-12" aria-label="Sign in">
-      <h2 className="font-display text-3xl text-navy">Welcome to the family</h2>
-      <p className="mb-8 mt-4 text-sm leading-relaxed text-muted">Sign in with Google. If this is your first visit, we’ll create your store account automatically.</p>
-      <Suspense fallback={<p role="status" className="py-5 text-sm text-muted">Preparing sign-in…</p>}><LoginContent {...props} /></Suspense>
-      <p className="mt-6 text-xs leading-relaxed text-muted">Google handles your password. We receive your name, email address and profile picture.</p>
-      <Link href="/collections/all" className="mt-6 inline-flex min-h-11 items-center text-sm text-gold-ink underline underline-offset-4">Continue shopping</Link>
-    </section>
-  </div></Container>
+export default async function LoginPage(props: Props) {
+  const newest = await getNewestProducts(3)
+  const products = newest.map((product) => ({ slug: product.slug, name: product.name, image: product.image, price: startingPrice(product) }))
+
+  return (
+    <div className="relative isolate overflow-hidden">
+      <div aria-hidden className="pointer-events-none absolute -right-40 -top-40 -z-10 size-[36rem] rounded-full bg-gold/10 blur-3xl" />
+      <div aria-hidden className="pointer-events-none absolute -bottom-48 -left-40 -z-10 size-[30rem] rounded-full bg-navy/5 blur-3xl" />
+      <Container className="grid gap-8 py-10 sm:py-14 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)] lg:gap-12 lg:py-16 xl:gap-16">
+        <div className="order-2 lg:order-1">
+          <LoginShowcase products={products} backdrop={photos.press} />
+        </div>
+        <div className="order-1 lg:order-2 lg:self-center">
+          <Suspense fallback={<PanelSkeleton />}>
+            <LoginContent {...props} />
+          </Suspense>
+        </div>
+      </Container>
+    </div>
+  )
 }
 
 async function LoginContent({ searchParams }: Props) {
@@ -33,6 +44,26 @@ async function LoginContent({ searchParams }: Props) {
   const returnTo = safeReturnTo(params.returnTo)
   const customer = await getCurrentCustomer()
   if (customer) redirect(returnTo)
-  const error = loginErrorMessage(params.error)
-  return <>{error && <p role="alert" className="mb-5 text-sm leading-relaxed text-crimson">{error}</p>}<GoogleSignIn enabled={isCustomerAuthConfigured()} returnTo={returnTo} /></>
+  return (
+    <AuthPanel
+      initialMode={authMode(params.mode)}
+      returnTo={returnTo}
+      enabled={isCustomerAuthConfigured()}
+      googleEnabled={await isGoogleSignInEnabled()}
+      initialError={loginErrorMessage(params.error)}
+    />
+  )
+}
+
+function PanelSkeleton() {
+  return (
+    <div role="status" aria-label="Preparing sign-in" className="rounded-card border border-line bg-surface p-7 sm:p-10">
+      <div className="h-14 animate-pulse rounded-full bg-parchment motion-reduce:animate-none" />
+      <div className="mt-9 h-10 w-2/3 animate-pulse rounded-btn bg-parchment motion-reduce:animate-none" />
+      <div className="mt-8 space-y-5">
+        {[0, 1].map((row) => <div key={row} className="h-13 animate-pulse rounded-btn bg-parchment motion-reduce:animate-none" />)}
+        <div className="h-14 animate-pulse rounded-btn bg-navy/20 motion-reduce:animate-none" />
+      </div>
+    </div>
+  )
 }

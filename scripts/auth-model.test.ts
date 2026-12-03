@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { readAuthConfig } from '../src/lib/auth/config'
-import { loginErrorMessage, safeReturnTo } from '../src/features/auth/model'
+import { authMode, loginErrorMessage, passwordStrength, safeReturnTo, validateEmailOnly, validateNewPassword, validateSignIn, validateSignUp } from '../src/features/auth/model'
 
 const configured = { NEXT_PUBLIC_SUPABASE_URL: 'https://example.supabase.co', NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test' }
 
@@ -27,4 +27,36 @@ test('Supabase origins require HTTPS and reject paths or embedded credentials', 
 test('provider error strings never become reflected page content', () => {
   assert.equal(loginErrorMessage(undefined), undefined)
   assert.equal(loginErrorMessage('<script>alert(1)</script>'), 'Google sign-in was not completed. Please try again.')
+})
+
+test('password strength rewards length and variety', () => {
+  assert.equal(passwordStrength('').score, 0)
+  assert.equal(passwordStrength('Ab1!').score, 1, 'short passwords are too short whatever they contain')
+  assert.equal(passwordStrength('mustardoil').score, 2)
+  assert.equal(passwordStrength('Mustardoil').score, 2)
+  assert.equal(passwordStrength('Mustardoil7').score, 3)
+  assert.equal(passwordStrength('Mustard-oil7').score, 4)
+})
+test('sign-up validation trims, lowercases and enforces a strong password', () => {
+  const ok = validateSignUp({ fullName: '  Ravi   Kumar ', email: ' Ravi@Example.COM ', password: 'Mustardoil7' })
+  assert.deepEqual(ok.errors, {})
+  assert.equal(ok.values.fullName, 'Ravi Kumar')
+  assert.equal(ok.values.email, 'ravi@example.com')
+  assert.ok(validateSignUp({ fullName: '', email: 'a@b.co', password: 'Mustardoil7' }).errors.fullName)
+  assert.ok(validateSignUp({ fullName: 'R', email: 'nope', password: 'Mustardoil7' }).errors.email)
+  assert.ok(validateSignUp({ fullName: 'R', email: 'a@b.co', password: 'mustardoil' }).errors.password, 'weak passwords are refused')
+  assert.ok(validateSignUp({ fullName: 'R', email: 'a@b.co', password: 'Aa1' + 'x'.repeat(80) }).errors.password, 'over-long passwords are refused')
+  assert.ok(validateSignUp({ fullName: 42, email: null, password: undefined }).errors.password, 'non-string input is rejected')
+})
+test('sign-in and reset validation', () => {
+  assert.deepEqual(validateSignIn({ email: 'a@b.co', password: 'anything' }).errors, {})
+  assert.ok(validateSignIn({ email: 'a@b.co', password: '' }).errors.password)
+  assert.ok(validateNewPassword({ password: 'Mustardoil7', confirmPassword: 'Mustardoil8' }).errors.confirmPassword)
+  assert.deepEqual(validateNewPassword({ password: 'Mustardoil7', confirmPassword: 'Mustardoil7' }).errors, {})
+  assert.equal(validateEmailOnly(' X@Y.CO ').email, 'x@y.co')
+})
+test('tab mode and link errors are fixed values', () => {
+  assert.equal(authMode('signup'), 'signup')
+  assert.equal(authMode('<script>'), 'signin')
+  assert.match(loginErrorMessage('link') ?? '', /expired/)
 })

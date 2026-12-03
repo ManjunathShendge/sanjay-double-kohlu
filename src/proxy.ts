@@ -23,4 +23,4 @@ export async function proxy(request: NextRequest) {
   await supabase.auth.getClaims()
   return response
 }
-export const config = { matcher: ['/login', '/account/:path*', '/auth/:path*'] }
+export const config = { matcher: ['/login', '/reset-password', '/account/:path*', '/auth/:path*'] }

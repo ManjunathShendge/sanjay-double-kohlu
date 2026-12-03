@@ -22,6 +22,10 @@ export const STOREFRONT_CATALOG_QUERY = defineQuery(`{
       _id, title, "slug": slug.current, description, showInNavigation, "image": image{alt, "url": asset->url}
     }
 }`)
+// The most recently added products, for "Newly launched" highlights.
+export const NEWEST_PRODUCTS_QUERY = defineQuery(`
+  *[_type == "product" && defined(slug.current) && count(variants[isActive == true]) > 0] | order(_createdAt desc) [0...$limit] {${fields}}
+`)
 export const CART_PRODUCTS_QUERY = defineQuery(`
   *[_type == "product" && defined(slug.current) && count(variants[sku in $skus]) > 0] {${fields}}
 `)
@@ -36,6 +40,12 @@ export async function getStorefrontCatalog() {
   const products = result.products.map(mapSanityProduct)
   assertUniqueSkus(products)
   return { products, collections: result.collections.map(mapSanityCollection) }
+}
+
+export async function getNewestProducts(limit = 3) {
+  if (!isSanityConfigured) return []
+  const { data } = await cachedSanity({ query: NEWEST_PRODUCTS_QUERY, params: { limit }, ...publishedFetchOptions })
+  return (data as SanityCatalogProduct[]).map(mapSanityProduct)
 }
 
 /** Fresh, published prices for cart mutations and checkout. Never uses the CDN or Next cache. */
