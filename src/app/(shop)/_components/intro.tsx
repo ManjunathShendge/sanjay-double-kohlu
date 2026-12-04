@@ -82,7 +82,7 @@ export function Intro({ categories }: { categories: Array<{ name: string; href: 
           <Reveal delay={0.15}>
             <div className="space-y-5 text-base font-light leading-relaxed text-ink/80 md:text-[1.0625rem]">
               <p>
-                <strong className="font-medium text-navy">Sanjay Double Kohlu</strong> makes kachi ghani mustard oil, cold-pressed
+                <strong className="font-medium text-navy">Sanjay Double Kohlu Brand</strong> makes kachi ghani mustard oil, cold-pressed
                 oils and pure desi ghee the traditional way. Mustard and groundnut seeds are bought from growers each season,
                 crushed slowly in our double kohlu and bottled without being refined, bleached or deodorised, so the oil keeps the
                 natural colour, sharp pungency and aroma that Indian cooking depends on.

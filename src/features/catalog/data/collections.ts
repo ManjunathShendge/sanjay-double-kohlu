@@ -14,7 +14,7 @@ export const catalogCollections: CatalogCollection[] = [
     ['gifting', 'Gift Packs', 'gift-hamper'], ['deals', 'Offers', 'oil-bottles'], ['bestsellers', 'Bestsellers', 'oil-bottles'],
     ['everyday-cooking', 'Everyday Cooking', 'tadka-cooking'], ['deep-frying', 'Deep Frying', 'deep-frying'],
     ['pickles-achaar', 'Pickles & Achaar', 'pickles'], ['hair-body-care', 'Hair & Body Care', 'hair-oil'], ['puja-diya', 'Puja & Diya', 'diya'],
-  ].map(([slug, title, image]) => ({ id: slug, slug, title, description: `Explore the ${title.toLowerCase()} collection from Sanjay Double Kohlu.`, image: { src: `/images/${image}.jpg`, alt: `${title} — editorial photograph` }, showInNavigation: slug === 'desi-ghee' || slug === 'gifting' })),
+  ].map(([slug, title, image]) => ({ id: slug, slug, title, description: `Explore the ${title.toLowerCase()} collection from Sanjay Double Kohlu Brand.`, image: { src: `/images/${image}.jpg`, alt: `${title} — editorial photograph` }, showInNavigation: slug === 'desi-ghee' || slug === 'gifting' })),
 ]
 
 export const allProductsCollection: CatalogCollection = {

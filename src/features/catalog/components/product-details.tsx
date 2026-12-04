@@ -35,7 +35,7 @@ export function ProductDetails({ product, collections }: { product: CatalogProdu
       <div className="relative aspect-4/5 overflow-hidden rounded-card bg-parchment">
         <ProductVisual product={{ image: chosen?.image ?? product.image }} sizes="(min-width: 768px) 50vw, 100vw" />
         {product.badge && <span className="absolute left-5 top-5 border border-white/40 bg-navy-ink/80 px-4 py-2 text-xs uppercase tracking-[0.18em] text-white">{product.badge}</span>}
-        <div className="absolute inset-x-0 bottom-0 bg-linear-to-t from-navy-ink/80 to-transparent px-7 pb-7 pt-20 text-white"><span className="text-xs uppercase tracking-[0.25em] text-gold-light">Sanjay Double Kohlu</span><p className="mt-2 font-display text-3xl italic">A tradition of care.</p></div>
+        <div className="absolute inset-x-0 bottom-0 bg-linear-to-t from-navy-ink/80 to-transparent px-7 pb-7 pt-20 text-white"><span className="text-xs uppercase tracking-[0.25em] text-gold-light">Sanjay Double Kohlu Brand</span><p className="mt-2 font-display text-3xl italic">A tradition of care.</p></div>
       </div>
 
     </div>

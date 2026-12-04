@@ -21,7 +21,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!page?.title) notFound()
   return {
     title: page.seo?.metaTitle || page.title,
-    description: page.seo?.metaDescription || `${page.title} for Sanjay Double Kohlu.`,
+    description: page.seo?.metaDescription || `${page.title} for Sanjay Double Kohlu Brand.`,
     robots: page.seo?.noIndex ? { index: false } : undefined,
     alternates: { canonical: `/policies/${slug}` },
   }

@@ -12,7 +12,7 @@ import { useSignOut } from '@/features/auth/components/use-sign-out'
 import { useIsClient } from '@/hooks/use-is-client'
 import { cn } from '@/lib/utils/format'
 
-import logoMark from '../../../../public/brand/logo-sm.webp'
+import logoMark from '../../../../public/brand/logo.webp'
 
 const workspace = [
   { href: '/admin', label: 'Overview', icon: LayoutDashboard, match: (path: string) => path === '/admin' },
@@ -27,12 +27,8 @@ const store = [
 
 export function AdminBrand() {
   return (
-    <Link href="/admin" className="flex items-center gap-3">
-      <Image src={logoMark} alt="" className="h-10 w-auto shrink-0" sizes="48px" />
-      <span className="leading-none">
-        <span className="block whitespace-nowrap font-display text-lg font-medium text-navy">Sanjay Double Kohlu</span>
-        <span className="mt-1 block text-micro font-medium uppercase tracking-[0.28em] text-gold-ink">Store admin</span>
-      </span>
+    <Link href="/admin" aria-label="Sanjay Double Kohlu Brand admin, overview" className="flex items-center">
+      <Image src={logoMark} alt="" className="h-14 w-auto shrink-0" sizes="64px" />
     </Link>
   )
 }

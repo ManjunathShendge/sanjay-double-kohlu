@@ -55,7 +55,7 @@ const posts = [
       li(b('Aroma: '), 'a strong, sharp mustard smell the moment you open the cap.'),
       li(b('Label: '), 'the words kachi ghani or cold-pressed, and no mention of refining, bleaching or deodorising.'),
       h2('How we make ours'),
-      p('At Sanjay Double Kohlu, seeds are bought from growers each season and crushed slowly in our double kohlu. The oil is never refined, bleached or deodorised, and every batch is checked for purity and taste before it is sealed. It is the old way, and we think it is still the best one.'),
+      p('At Sanjay Double Kohlu Brand, seeds are bought from growers each season and crushed slowly in our double kohlu. The oil is never refined, bleached or deodorised, and every batch is checked for purity and taste before it is sealed. It is the old way, and we think it is still the best one.'),
     ],
   },
   {

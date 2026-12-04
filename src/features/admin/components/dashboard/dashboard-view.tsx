@@ -149,7 +149,7 @@ export function DashboardView({ data, adminName, now }: { data: DashboardData; a
                   <div aria-hidden className="col-span-2 row-start-2 h-2 overflow-hidden rounded-full bg-navy-soft sm:col-span-1 sm:col-start-2 sm:row-start-1">
                     <div className="h-full rounded-full bg-navy" style={{ width: `${(product.revenueMinor / data.products[0].revenueMinor) * 100}%` }} />
                   </div>
-                  <p className="text-right text-sm font-medium tabular-nums text-navy">{formatINRMinor(product.revenueMinor)}</p>
+                  <p className="text-right text-sm font-medium lining-nums tabular-nums text-navy">{formatINRMinor(product.revenueMinor)}</p>
                 </li>
               ))}
             </ul>
@@ -182,7 +182,7 @@ export function DashboardView({ data, adminName, now }: { data: DashboardData; a
                       <p className="truncate text-sm font-medium text-navy">{row.name}</p>
                       <p className="text-xs text-muted">{row.pack}<span className="sm:hidden"> · {row.available} left</span></p>
                     </div>
-                    <p className="hidden w-12 text-right text-sm font-medium tabular-nums text-navy sm:block">{row.available}</p>
+                    <p className="hidden w-12 text-right text-sm font-medium lining-nums tabular-nums text-navy sm:block">{row.available}</p>
                     <StockPill available={row.available} />
                   </li>
                 ))}
@@ -250,7 +250,7 @@ export function DashboardView({ data, adminName, now }: { data: DashboardData; a
                       </td>
                       <td className="max-w-40 truncate px-3 py-3.5 text-ink">{order.fullName}</td>
                       <td className="whitespace-nowrap px-3 py-3.5 text-muted">{shortDate.format(order.createdAt)}</td>
-                      <td className="px-3 py-3.5 text-right font-medium tabular-nums text-navy">{formatINRMinor(order.totalMinor)}</td>
+                      <td className="px-3 py-3.5 text-right font-medium lining-nums tabular-nums text-navy">{formatINRMinor(order.totalMinor)}</td>
                       <td className="py-3.5 pl-3 pr-6">
                         <span className="flex flex-wrap gap-1.5">
                           {order.status === 'paid' ? <FulfilmentBadge status={order.fulfilment} paid /> : <PaymentBadge status={order.status} />}
@@ -272,13 +272,13 @@ export function DashboardView({ data, adminName, now }: { data: DashboardData; a
             <ol className="divide-y divide-line/70">
               {data.packs.map((pack, i) => (
                 <li key={pack.sku} className="flex items-center gap-3.5 py-3">
-                  <span className="w-4 text-sm font-medium tabular-nums text-muted">{i + 1}</span>
+                  <span className="w-4 text-sm font-medium lining-nums tabular-nums text-muted">{i + 1}</span>
                   <Thumb src={pack.image} />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium text-navy">{pack.name}</p>
                     <p className="text-xs text-muted">{pack.pack} · {formatINRMinor(pack.revenueMinor)}</p>
                   </div>
-                  <span className="whitespace-nowrap rounded-full border border-line px-2.5 py-0.5 text-xs font-medium tabular-nums text-navy">{pack.units} sold</span>
+                  <span className="whitespace-nowrap rounded-full border border-line px-2.5 py-0.5 text-xs font-medium lining-nums tabular-nums text-navy">{pack.units} sold</span>
                 </li>
               ))}
             </ol>
@@ -362,7 +362,7 @@ function Delta({ compared, period, upIsGood = true, points = false }: { compared
     const good = up === upIsGood
     const Arrow = up ? ArrowUpRight : ArrowDownRight
     badge = (
-      <span className={cn('inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums', good ? 'bg-navy-soft text-navy' : 'bg-crimson/8 text-crimson')}>
+      <span className={cn('inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-xs font-semibold lining-nums tabular-nums', good ? 'bg-navy-soft text-navy' : 'bg-crimson/8 text-crimson')}>
         <Arrow aria-hidden className="size-3.5" />
         {Math.abs(change).toFixed(1)}{points ? ' pts' : '%'}
         <span className="sr-only">{up ? 'up' : 'down'}</span>
@@ -401,7 +401,7 @@ function DeltaShort({ compared }: { compared: Compared }) {
   const up = change > 0
   const Arrow = up ? ArrowUpRight : ArrowDownRight
   return (
-    <span className={cn('inline-flex items-center gap-0.5 text-xs font-semibold tabular-nums', up ? 'text-navy' : 'text-crimson')}>
+    <span className={cn('inline-flex items-center gap-0.5 text-xs font-semibold lining-nums tabular-nums', up ? 'text-navy' : 'text-crimson')}>
       <Arrow aria-hidden className="size-3.5" />{Math.abs(change).toFixed(1)}%
       <span className="sr-only">{up ? 'up' : 'down'} on the previous period</span>
     </span>
@@ -413,7 +413,7 @@ function MiniLink({ href, label, value, alert }: { href: string; label: string; 
     <Link href={href} className="group flex items-center justify-between gap-2 rounded-xl border border-line/80 px-4 py-3 transition-colors hover:border-navy/30 hover:bg-ivory">
       <span>
         <span className="block text-xs text-muted">{label}</span>
-        <span className={cn('mt-0.5 block text-lg font-semibold tabular-nums', alert ? 'text-crimson' : 'text-navy')}>{value}</span>
+        <span className={cn('mt-0.5 block text-lg font-semibold lining-nums tabular-nums', alert ? 'text-crimson' : 'text-navy')}>{value}</span>
       </span>
       <ArrowRight aria-hidden className="size-4 text-muted transition-transform group-hover:translate-x-0.5" />
     </Link>
@@ -424,7 +424,7 @@ function StockCount({ label, value, tone }: { label: string; value: number; tone
   return (
     <div className="rounded-xl border border-line/80 bg-ivory/60 px-4 py-3">
       <p className="text-xs text-muted">{label}</p>
-      <p className={cn('mt-0.5 text-lg font-semibold tabular-nums', tone === 'crimson' ? 'text-crimson' : tone === 'gold' ? 'text-gold-ink' : 'text-navy')}>{value}</p>
+      <p className={cn('mt-0.5 text-lg font-semibold lining-nums tabular-nums', tone === 'crimson' ? 'text-crimson' : tone === 'gold' ? 'text-gold-ink' : 'text-navy')}>{value}</p>
     </div>
   )
 }

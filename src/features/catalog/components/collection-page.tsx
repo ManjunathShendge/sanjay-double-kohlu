@@ -21,7 +21,7 @@ export function CollectionPage({ collection, products, collections }: { collecti
       </div>}
       <Container className="py-16 md:py-24">
         <div className="max-w-xl">
-          <p className="mb-5 flex items-center gap-3 text-xs uppercase tracking-[0.28em] text-gold-light"><span aria-hidden className="h-px w-8 bg-gold" />{collection.eyebrow ?? 'The Sanjay Double Kohlu collection'}</p>
+          <p className="mb-5 flex items-center gap-3 text-xs uppercase tracking-[0.28em] text-gold-light"><span aria-hidden className="h-px w-8 bg-gold" />{collection.eyebrow ?? 'The Sanjay Double Kohlu Brand collection'}</p>
           <h1 id="shop-title" className="font-display text-6xl font-light leading-[1.04] sm:text-7xl lg:text-8xl">{collection.title}<span className="mt-3 block font-display text-3xl italic text-gold-light sm:text-4xl">A tradition of care.</span></h1>
           <p className="mt-6 max-w-md text-base font-light leading-relaxed text-white/80">{collection.description}</p>
           <a href="#catalog-products" className="mt-8 inline-flex min-h-11 items-center gap-4 border-b border-gold/60 text-xs uppercase tracking-[0.2em] text-gold-light hover:text-white">Explore the collection <ArrowDown aria-hidden className="size-4" /></a>
@@ -41,6 +41,6 @@ export function CollectionPage({ collection, products, collections }: { collecti
         </Link>)}</div>
       </Container>
     </section>
-    <Container className="flex flex-col items-center gap-5 py-14 text-center md:py-20"><Ornament /><p className="font-display text-3xl text-navy md:text-4xl">A tradition worth <em>coming home to.</em></p><Link href="/" className="inline-flex min-h-11 items-center gap-2 text-xs uppercase tracking-[0.2em] text-gold-ink hover:text-navy">Discover Sanjay Double Kohlu <ArrowUpRight aria-hidden className="size-4" /></Link></Container>
+    <Container className="flex flex-col items-center gap-5 py-14 text-center md:py-20"><Ornament /><p className="font-display text-3xl text-navy md:text-4xl">A tradition worth <em>coming home to.</em></p><Link href="/" className="inline-flex min-h-11 items-center gap-2 text-xs uppercase tracking-[0.2em] text-gold-ink hover:text-navy">Discover Sanjay Double Kohlu Brand <ArrowUpRight aria-hidden className="size-4" /></Link></Container>
   </>
 }

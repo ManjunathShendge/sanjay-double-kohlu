@@ -21,7 +21,7 @@ async function CustomerAccount() {
   return <div className="mx-auto max-w-3xl">
     <p className="text-xs uppercase tracking-[0.25em] text-gold-ink">My account</p>
     <h1 className="mt-4 break-words font-display text-4xl text-navy sm:text-5xl">Welcome, <em>{customer.name}.</em></h1>
-    <p className="mt-5 text-sm leading-relaxed text-muted">Your place at Sanjay Double Kohlu.</p>
+    <p className="mt-5 text-sm leading-relaxed text-muted">Your place at Sanjay Double Kohlu Brand.</p>
     <section className="mt-10 rounded-card border border-line bg-surface p-6 sm:p-9" aria-labelledby="profile-heading">
       <h2 id="profile-heading" className="font-display text-3xl text-navy">Your profile</h2>
       <dl className="mt-6 divide-y divide-line text-sm">

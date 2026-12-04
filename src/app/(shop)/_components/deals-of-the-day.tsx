@@ -147,7 +147,7 @@ function Countdown() {
         {parts.map((part, i) => (
           <li key={part.label} className="flex items-start gap-3 sm:gap-5">
             <span className="flex flex-col items-center">
-              <span className="relative block h-[3.6rem] overflow-hidden font-display text-6xl font-light leading-none tabular-nums text-white">
+              <span className="relative block h-[3.6rem] overflow-hidden font-display text-6xl font-light leading-none lining-nums tabular-nums text-white">
                 {/* Each new value slides up into place. */}
                 <motion.span
                   key={part.value ?? 'empty'}

@@ -1,7 +1,7 @@
 import type { ProductSummary } from '@/features/catalog/types'
 
 /*
- * Homepage content for Sanjay Double Kohlu.
+ * Homepage content for Sanjay Double Kohlu Brand.
  *
  * Interim data so the page can be designed and reviewed before Sanity is
  * populated. Products, collections and posts move to Sanity queries in

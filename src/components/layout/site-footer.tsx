@@ -5,6 +5,7 @@ import { Ornament } from '@/components/ui/ornament'
 import { brand } from '@/lib/config/brand'
 
 import { Logo } from './logo'
+import { SocialIcon } from './social-icon'
 import type { CatalogCollection } from '@/features/catalog/model'
 import type { StorefrontSettings } from '@/features/content/server/queries'
 
@@ -45,6 +46,24 @@ export function SiteFooter({ collections, settings }: { collections: CatalogColl
           <div className="col-span-2 max-w-xs md:col-span-3 lg:col-span-1">
             <Logo tone="light" />
             <p className="mt-6 text-sm font-light leading-relaxed">{brand.description}</p>
+            {settings.socialLinks.length > 0 && (
+              <ul aria-label="Follow us" className="mt-7 flex flex-wrap gap-3">
+                {settings.socialLinks.map((s) => (
+                  <li key={s.url}>
+                    <a
+                      href={s.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`${brand.name} on ${s.platform}`}
+                      title={s.platform}
+                      className="group grid size-11 place-items-center rounded-full border border-white/20 text-white/80 transition-[transform,background-color,border-color,color,box-shadow] duration-500 ease-luxe hover:-translate-y-1 hover:border-gold hover:bg-gold hover:text-navy-ink hover:shadow-[0_10px_28px_-8px_rgb(201_162_74/0.6)] focus-visible:-translate-y-1 focus-visible:border-gold"
+                    >
+                      <SocialIcon platform={s.platform} className="size-[18px] transition-transform duration-500 ease-luxe group-hover:scale-110" />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
 
           {displayedColumns.map((col) => (
@@ -93,22 +112,6 @@ export function SiteFooter({ collections, settings }: { collections: CatalogColl
                 <li><Link href="/pages/contact" className="hover:text-gold-light">Send us a message</Link></li>
               )}
             </ul>
-            {settings.socialLinks.length > 0 && (
-              <ul className="mt-6 flex flex-wrap gap-2">
-                {settings.socialLinks.map((s) => (
-                  <li key={s.url}>
-                    <a
-                      href={s.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-block rounded-full border border-white/20 px-4 py-1.5 text-micro font-medium uppercase tracking-[0.2em] transition-colors duration-300 hover:border-gold hover:text-gold-light"
-                    >
-                      {s.platform}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            )}
           </div>
         </div>
 
