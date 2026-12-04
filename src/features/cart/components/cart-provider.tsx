@@ -1,6 +1,6 @@
 'use client'
 
-import { createContext, use, useCallback, useEffect, useMemo, useState } from 'react'
+import { createContext, use, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import type { CatalogProduct } from '@/features/catalog/model'
 import {
@@ -30,10 +30,15 @@ interface CartContextValue {
   count: number
   subtotalMinor: number
   isHydrated: boolean
+  isOpen: boolean
+  openCart: () => void
+  closeCart: () => void
   addItem: (sku: string, quantity?: number) => Promise<{ ok: boolean; message: string }>
   setQuantity: (sku: string, quantity: number) => void
   removeItem: (sku: string) => void
   clear: () => void
+  /** Sends any quantity change still waiting to be saved, and resolves once it is stored. */
+  flushPendingSaves: () => Promise<void>
 }
 
 const CartContext = createContext<CartContextValue | null>(null)
@@ -41,6 +46,9 @@ const CartContext = createContext<CartContextValue | null>(null)
 export function CartProvider({ children, products: shopProducts }: { children: React.ReactNode; products: CatalogProduct[] }) {
   const [storedLines, setStoredLines] = useState<StoredCartLine[]>([])
   const [isHydrated, setIsHydrated] = useState(false)
+  const [isOpen, setIsOpen] = useState(false)
+  const openCart = useCallback(() => setIsOpen(true), [])
+  const closeCart = useCallback(() => setIsOpen(false), [])
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -90,18 +98,28 @@ export function CartProvider({ children, products: shopProducts }: { children: R
     if (!match.variant.active) return { ok: false, message: 'This selected pack is currently unavailable.' }
     if (!Number.isInteger(quantity) || quantity < 1) return { ok: false, message: 'Choose a valid quantity.' }
 
-    await new Promise((resolve) => setTimeout(resolve, 180))
     const serverResult = await addCartItemAction(sku, quantity)
     if (serverResult.ok) {
       setStoredLines(serverResult.lines)
+      setIsOpen(true)
       return { ok: true, message: `${match.product.name}, ${match.variant.label} added to cart.` }
     }
     if (serverResult.message === 'Database cart is not configured.') {
       setStoredLines((current) => mergeCartLine(current, sku, quantity))
+      setIsOpen(true)
       return { ok: true, message: `${match.product.name}, ${match.variant.label} added to cart.` }
     }
     return serverResult
   }, [shopProducts])
+
+  // Quantity taps update the screen at once but are saved once the customer pauses,
+  // so tapping + five times sends one request instead of five.
+  const pendingSaves = useRef(new Map<string, number>())
+  const latestQuantity = useRef(new Map<string, number>())
+  useEffect(() => {
+    const timers = pendingSaves.current
+    return () => timers.forEach((timer) => window.clearTimeout(timer))
+  }, [])
 
   const setQuantity = useCallback((sku: string, quantity: number) => {
     if (!Number.isInteger(quantity)) return
@@ -109,12 +127,31 @@ export function CartProvider({ children, products: shopProducts }: { children: R
     setStoredLines((current) => current.map((line) => line.sku === sku
       ? { ...line, quantity: safeQuantity }
       : line))
-    void setCartQuantityAction(sku, safeQuantity).then((result) => {
-      if (result.ok) setStoredLines(result.lines)
-    })
+    const pending = pendingSaves.current
+    window.clearTimeout(pending.get(sku))
+    latestQuantity.current.set(sku, safeQuantity)
+    pending.set(sku, window.setTimeout(() => {
+      pending.delete(sku)
+      latestQuantity.current.delete(sku)
+      void setCartQuantityAction(sku, safeQuantity).then((result) => {
+        // A reply that lands while newer taps are waiting would undo them on screen.
+        if (result.ok && pending.size === 0) setStoredLines(result.lines)
+      })
+    }, 400))
+  }, [])
+
+  const flushPendingSaves = useCallback(async () => {
+    const waiting = [...latestQuantity.current]
+    pendingSaves.current.forEach((timer) => window.clearTimeout(timer))
+    pendingSaves.current.clear()
+    latestQuantity.current.clear()
+    await Promise.all(waiting.map(([sku, quantity]) => setCartQuantityAction(sku, quantity)))
   }, [])
 
   const removeItem = useCallback((sku: string) => {
+    window.clearTimeout(pendingSaves.current.get(sku))
+    pendingSaves.current.delete(sku)
+    latestQuantity.current.delete(sku)
     setStoredLines((current) => current.filter((line) => line.sku !== sku))
     void removeCartItemAction(sku).then((result) => {
       if (result.ok) setStoredLines(result.lines)
@@ -122,6 +159,9 @@ export function CartProvider({ children, products: shopProducts }: { children: R
   }, [])
 
   const clear = useCallback(() => {
+    pendingSaves.current.forEach((timer) => window.clearTimeout(timer))
+    pendingSaves.current.clear()
+    latestQuantity.current.clear()
     setStoredLines([])
     void clearCartAction()
   }, [])
@@ -132,11 +172,15 @@ export function CartProvider({ children, products: shopProducts }: { children: R
     count,
     subtotalMinor: cartSubtotalMinor,
     isHydrated,
+    isOpen,
+    openCart,
+    closeCart,
     addItem,
     setQuantity,
     removeItem,
     clear,
-  }), [shopProducts, lines, count, cartSubtotalMinor, isHydrated, addItem, setQuantity, removeItem, clear])
+    flushPendingSaves,
+  }), [shopProducts, lines, count, cartSubtotalMinor, isHydrated, isOpen, openCart, closeCart, addItem, setQuantity, removeItem, clear, flushPendingSaves])
 
   return <CartContext value={value}>{children}</CartContext>
 }

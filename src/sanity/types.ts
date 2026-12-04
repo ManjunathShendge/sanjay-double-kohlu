@@ -145,6 +145,8 @@ export type SiteSettings = {
   phoneNumbers?: Array<string>;
   whatsappNumber?: string;
   address?: string;
+  fssaiLicence?: string;
+  businessHours?: string;
   socialLinks?: Array<{
     platform:
       "Instagram" | "Facebook" | "YouTube" | "X" | "LinkedIn" | "Pinterest";
@@ -152,6 +154,20 @@ export type SiteSettings = {
     _key: string;
   }>;
   defaultSeo?: Seo;
+};
+
+export type Review = {
+  _id: string;
+  _type: "review";
+  _createdAt: string;
+  _updatedAt: string;
+  _rev: string;
+  name: string;
+  location?: string;
+  rating: 5 | 4 | 3 | 2 | 1;
+  quote: string;
+  product?: ProductReference;
+  reviewedAt: string;
 };
 
 export type Faq = {
@@ -457,6 +473,7 @@ export type AllSanitySchemaTypes =
   | ProductVariant
   | DeliverySettings
   | SiteSettings
+  | Review
   | Faq
   | Page
   | Slug
@@ -760,6 +777,8 @@ export type SITE_SETTINGS_QUERY_RESULT = {
   phoneNumbers?: Array<string>;
   whatsappNumber?: string;
   address?: string;
+  fssaiLicence?: string;
+  businessHours?: string;
   socialLinks?: Array<{
     platform:
       "Facebook" | "Instagram" | "LinkedIn" | "Pinterest" | "X" | "YouTube";
@@ -771,7 +790,7 @@ export type SITE_SETTINGS_QUERY_RESULT = {
 
 // Source: src/features/content/server/queries.ts
 // Variable: STOREFRONT_SETTINGS_QUERY
-// Query: {  "settings": *[_type == "siteSettings" && _id == "siteSettings"][0] {    announcement, supportEmail, salesEmail, phoneNumbers, whatsappNumber, address,    "socialLinks": socialLinks[defined(url)] { platform, url }  },  "policies": *[_type == "page" && kind == "policy" && defined(slug.current)] | order(title asc) {    title, "slug": slug.current  }}
+// Query: {  "settings": *[_type == "siteSettings" && _id == "siteSettings"][0] {    announcement, supportEmail, salesEmail, phoneNumbers, whatsappNumber, address, businessHours, fssaiLicence,    "socialLinks": socialLinks[defined(url)] { platform, url }  },  "policies": *[_type == "page" && kind == "policy" && defined(slug.current)] | order(title asc) {    title, "slug": slug.current  }}
 export type STOREFRONT_SETTINGS_QUERY_RESULT = {
   settings: {
     announcement: string | null;
@@ -780,6 +799,8 @@ export type STOREFRONT_SETTINGS_QUERY_RESULT = {
     phoneNumbers: Array<string> | null;
     whatsappNumber: string | null;
     address: string | null;
+    businessHours: string | null;
+    fssaiLicence: string | null;
     socialLinks: Array<{
       platform:
         "Facebook" | "Instagram" | "LinkedIn" | "Pinterest" | "X" | "YouTube";
@@ -886,6 +907,19 @@ export type POST_SLUGS_QUERY_RESULT = Array<{
 }>;
 
 // Source: src/features/content/server/queries.ts
+// Variable: REVIEWS_QUERY
+// Query: *[_type == "review" && defined(quote) && defined(rating)] | order(reviewedAt desc) [0...12] {    _id, name, location, rating, quote, reviewedAt, "product": product->title  }
+export type REVIEWS_QUERY_RESULT = Array<{
+  _id: string;
+  name: string;
+  location: string | null;
+  rating: 1 | 2 | 3 | 4 | 5;
+  quote: string;
+  reviewedAt: string;
+  product: string | null;
+}>;
+
+// Source: src/features/content/server/queries.ts
 // Variable: FAQS_QUERY
 // Query: *[_type == "faq"] | order(topic asc, sortOrder asc) { _id, question, answer, topic }
 export type FAQS_QUERY_RESULT = Array<{
@@ -922,13 +956,14 @@ declare global {
     '\n  *[_type == "product" && defined(slug.current) && count(variants[isActive == true]) > 0] | order(_createdAt desc) [0...$limit] {\n  _id, title, titleHindi, "slug": slug.current, shortDescription, intendedUse,\n  "collectionIds": coalesce(collections[]._ref, []),\n  "image": images[0]{alt, "url": asset->url}, seo{metaTitle, metaDescription, noIndex},\n  variants[]{sku, label, netQuantity, price, mrp, isActive}\n}\n': NEWEST_PRODUCTS_QUERY_RESULT;
     '\n  *[_type == "product" && defined(slug.current) && count(variants[sku in $skus]) > 0] {\n  _id, title, titleHindi, "slug": slug.current, shortDescription, intendedUse,\n  "collectionIds": coalesce(collections[]._ref, []),\n  "image": images[0]{alt, "url": asset->url}, seo{metaTitle, metaDescription, noIndex},\n  variants[]{sku, label, netQuantity, price, mrp, isActive}\n}\n': CART_PRODUCTS_QUERY_RESULT;
     '\n  *[_type == "siteSettings" && _id == "siteSettings"][0]\n': SITE_SETTINGS_QUERY_RESULT;
-    '{\n  "settings": *[_type == "siteSettings" && _id == "siteSettings"][0] {\n    announcement, supportEmail, salesEmail, phoneNumbers, whatsappNumber, address,\n    "socialLinks": socialLinks[defined(url)] { platform, url }\n  },\n  "policies": *[_type == "page" && kind == "policy" && defined(slug.current)] | order(title asc) {\n    title, "slug": slug.current\n  }\n}': STOREFRONT_SETTINGS_QUERY_RESULT;
+    '{\n  "settings": *[_type == "siteSettings" && _id == "siteSettings"][0] {\n    announcement, supportEmail, salesEmail, phoneNumbers, whatsappNumber, address, businessHours, fssaiLicence,\n    "socialLinks": socialLinks[defined(url)] { platform, url }\n  },\n  "policies": *[_type == "page" && kind == "policy" && defined(slug.current)] | order(title asc) {\n    title, "slug": slug.current\n  }\n}': STOREFRONT_SETTINGS_QUERY_RESULT;
     '\n  *[_type == "page" && kind == "policy" && slug.current == $slug][0] {\n    _id, title, "slug": slug.current, body, seo, _updatedAt\n  }\n': POLICY_PAGE_QUERY_RESULT;
     '\n  *[_type == "page" && slug.current == $slug][0] {\n    _id, title, "slug": slug.current, kind, body, seo\n  }\n': PAGE_QUERY_RESULT;
     '\n  *[_type == "page" && defined(slug.current)]{ "slug": slug.current, kind }\n': PAGE_SLUGS_QUERY_RESULT;
     '\n  *[_type == "post" && defined(slug.current)] | order(publishedAt desc) [$start...$end] {\n    _id, title, "slug": slug.current, publishedAt, excerpt, coverImage\n  }\n': POSTS_QUERY_RESULT;
     '\n  *[_type == "post" && slug.current == $slug][0] {\n    _id, title, "slug": slug.current, publishedAt, excerpt, coverImage, body, seo,\n    "relatedProducts": relatedProducts[]->{ _id, title, "slug": slug.current, "image": images[0] }\n  }\n': POST_QUERY_RESULT;
     '\n  *[_type == "post" && defined(slug.current)]{ "slug": slug.current }\n': POST_SLUGS_QUERY_RESULT;
+    '\n  *[_type == "review" && defined(quote) && defined(rating)] | order(reviewedAt desc) [0...12] {\n    _id, name, location, rating, quote, reviewedAt, "product": product->title\n  }\n': REVIEWS_QUERY_RESULT;
     '\n  *[_type == "faq"] | order(topic asc, sortOrder asc) { _id, question, answer, topic }\n': FAQS_QUERY_RESULT;
     '\n  *[_type == "deliverySettings" && _id == "deliverySettings"][0] {\n    coverage, blockedPincodes, defaultEstimate, unavailableMessage,\n    "zones": zones[] { name, pincodes, estimate }\n  }\n': DELIVERY_SETTINGS_QUERY_RESULT;
   }

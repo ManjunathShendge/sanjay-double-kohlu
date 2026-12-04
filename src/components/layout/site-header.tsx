@@ -1,20 +1,28 @@
 'use client'
 
 import { AnimatePresence, motion, useMotionValueEvent, useScroll } from 'framer-motion'
-import { ChevronDown, ChevronRight, LayoutGrid, Menu, Search, ShoppingBag, User, X } from 'lucide-react'
+import { ChevronDown, ChevronRight, Info, LayoutGrid, Mail, Menu, Package, Search, ShoppingBag, User, X } from 'lucide-react'
 import Link from 'next/link'
-import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
+import { CartDrawer } from '@/features/cart/components/cart-drawer'
 import { useCart } from '@/features/cart/components/cart-provider'
+import { useIsClient } from '@/hooks/use-is-client'
 import { cn } from '@/lib/utils/format'
 
+import { AccountMenu } from './account-menu'
 import { Logo } from './logo'
 
 interface NavLink {
   label: string
   href: string
 }
+
+const pageLinks: NavLink[] = [
+  { label: 'About Us', href: '/pages/our-story' },
+  { label: 'Contact Us', href: '/pages/contact' },
+]
 
 interface CategoryLink {
   name: string
@@ -59,7 +67,20 @@ export function SiteHeader({ navLinks, categories }: { navLinks: NavLink[]; cate
         <SearchForm className="hidden min-w-0 max-w-xl flex-1 lg:mx-auto lg:flex" />
 
         <nav aria-label="Account" className="-mr-2 flex items-center justify-self-end lg:mr-0 lg:shrink-0">
-          <HeaderAction href="/account" label="Account" icon={<User aria-hidden className="size-5" />} className="hidden sm:flex" />
+          <ul className="mr-3 hidden items-center gap-6 lg:flex xl:mr-4 xl:gap-7">
+            {pageLinks.map((link) => (
+              <li key={link.href}>
+                <Link
+                  href={link.href}
+                  className="relative block whitespace-nowrap py-2 text-sm font-medium text-navy after:absolute after:inset-x-0 after:bottom-1 after:h-px after:origin-right after:scale-x-0 after:bg-gold after:transition-transform after:duration-500 after:ease-luxe hover:text-gold-ink hover:after:origin-left hover:after:scale-x-100"
+                >
+                  {link.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <span aria-hidden className="mr-2 hidden h-6 w-px bg-line lg:block" />
+          <AccountMenu className="hidden sm:block" />
           <CartAction />
         </nav>
       </div>
@@ -100,6 +121,7 @@ export function SiteHeader({ navLinks, categories }: { navLinks: NavLink[]; cate
         </div>
       </div>
 
+      <CartDrawer />
       <MobileMenu open={menuOpen} onClose={() => setMenuOpen(false)} navLinks={navLinks} categories={categories} />
     </header>
   )
@@ -155,37 +177,14 @@ function IconButton({
   )
 }
 
-function HeaderAction({
-  href,
-  label,
-  icon,
-  className,
-}: {
-  href: string
-  label: string
-  icon: React.ReactNode
-  className?: string
-}) {
-  return (
-    <Link
-      href={href}
-      className={cn(
-        'flex h-10 shrink-0 items-center gap-2 rounded-full px-2.5 text-sm font-medium text-navy hover:bg-navy-soft xl:px-3',
-        className,
-      )}
-    >
-      {icon}
-      <span className="hidden xl:inline">{label}</span>
-      <span className="sr-only xl:hidden">{label}</span>
-    </Link>
-  )
-}
-
 function CartAction() {
-  const { count } = useCart()
+  const { count, isOpen, openCart } = useCart()
   return (
-    <Link
-      href="/cart"
+    <button
+      type="button"
+      onClick={openCart}
+      aria-haspopup="dialog"
+      aria-expanded={isOpen}
       aria-label={`Cart, ${count} ${count === 1 ? 'item' : 'items'}`}
       className="relative flex h-10 shrink-0 items-center gap-2 rounded-full px-2.5 text-sm font-medium text-navy hover:bg-navy-soft xl:px-3"
     >
@@ -207,7 +206,7 @@ function CartAction() {
           </motion.span>
         ) : null}
       </AnimatePresence>
-    </Link>
+    </button>
   )
 }
 
@@ -273,17 +272,6 @@ function CategoriesMenu({ categories }: { categories: CategoryLink[] }) {
         ) : null}
       </AnimatePresence>
     </div>
-  )
-}
-
-const noopSubscribe = () => () => {}
-
-/** False during the server render and hydration, true once running in the browser. */
-function useIsClient() {
-  return useSyncExternalStore(
-    noopSubscribe,
-    () => true,
-    () => false,
   )
 }
 
@@ -399,13 +387,34 @@ function MobileMenu({
               </ul>
             </div>
 
-            <div className="grid shrink-0 grid-cols-1 gap-2 border-t border-line bg-surface px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+            <div className="grid shrink-0 grid-cols-2 gap-2 border-t border-line bg-surface px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
               <Link
                 href="/account"
                 onClick={onClose}
                 className="flex items-center justify-center gap-2 rounded-btn border border-navy py-3 text-eyebrow font-medium uppercase tracking-[0.2em] text-navy"
               >
                 <User aria-hidden className="size-4" /> Account
+              </Link>
+              <Link
+                href="/account#orders"
+                onClick={onClose}
+                className="flex items-center justify-center gap-2 rounded-btn border border-line py-3 text-eyebrow font-medium uppercase tracking-[0.2em] text-navy"
+              >
+                <Package aria-hidden className="size-4" /> Track Order
+              </Link>
+              <Link
+                href="/pages/our-story"
+                onClick={onClose}
+                className="flex items-center justify-center gap-2 rounded-btn border border-line py-3 text-eyebrow font-medium uppercase tracking-[0.2em] text-navy"
+              >
+                <Info aria-hidden className="size-4" /> About Us
+              </Link>
+              <Link
+                href="/pages/contact"
+                onClick={onClose}
+                className="flex items-center justify-center gap-2 rounded-btn border border-line py-3 text-eyebrow font-medium uppercase tracking-[0.2em] text-navy"
+              >
+                <Mail aria-hidden className="size-4" /> Contact
               </Link>
             </div>
           </motion.div>

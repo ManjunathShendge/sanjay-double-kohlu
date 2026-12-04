@@ -30,7 +30,7 @@ async function CustomerAccount() {
         <div className="grid gap-2 py-4 sm:grid-cols-[10rem_1fr]"><dt className="text-muted">Sign-in method</dt><dd className="text-navy">{customer.signInMethod}</dd></div>
       </dl>
     </section>
-    <section className="mt-8 rounded-card border border-line bg-surface p-6 sm:p-9" aria-labelledby="orders-heading">
+    <section id="orders" className="mt-8 scroll-mt-32 rounded-card border border-line bg-surface p-6 sm:p-9" aria-labelledby="orders-heading">
       <h2 id="orders-heading" className="font-display text-3xl text-navy">Your orders</h2>
       {orders.length === 0
         ? <p className="mt-4 text-sm text-muted">Orders you place while signed in will appear here.</p>

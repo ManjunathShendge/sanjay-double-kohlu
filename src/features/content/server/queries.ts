@@ -13,7 +13,7 @@ export const SITE_SETTINGS_QUERY = defineQuery(`
 // Contact details, social links and published policy pages shown in the storefront chrome.
 export const STOREFRONT_SETTINGS_QUERY = defineQuery(`{
   "settings": *[_type == "siteSettings" && _id == "siteSettings"][0] {
-    announcement, supportEmail, salesEmail, phoneNumbers, whatsappNumber, address,
+    announcement, supportEmail, salesEmail, phoneNumbers, whatsappNumber, address, businessHours, fssaiLicence,
     "socialLinks": socialLinks[defined(url)] { platform, url }
   },
   "policies": *[_type == "page" && kind == "policy" && defined(slug.current)] | order(title asc) {
@@ -54,6 +54,12 @@ export const POST_SLUGS_QUERY = defineQuery(`
   *[_type == "post" && defined(slug.current)]{ "slug": slug.current }
 `)
 
+export const REVIEWS_QUERY = defineQuery(`
+  *[_type == "review" && defined(quote) && defined(rating)] | order(reviewedAt desc) [0...12] {
+    _id, name, location, rating, quote, reviewedAt, "product": product->title
+  }
+`)
+
 export const FAQS_QUERY = defineQuery(`
   *[_type == "faq"] | order(topic asc, sortOrder asc) { _id, question, answer, topic }
 `)
@@ -70,6 +76,8 @@ export interface StorefrontSettings {
   phoneNumbers: string[]
   whatsappNumber: string | null
   address: string | null
+  businessHours: string | null
+  fssaiLicence: string | null
   socialLinks: Array<{ platform: string; url: string }>
   policies: Array<{ title: string; slug: string }>
 }
@@ -85,6 +93,8 @@ export async function getStorefrontSettings(): Promise<StorefrontSettings> {
     phoneNumbers: (settings?.phoneNumbers ?? []).filter((phone): phone is string => Boolean(phone?.trim())),
     whatsappNumber: settings?.whatsappNumber || null,
     address: settings?.address?.trim() || null,
+    businessHours: settings?.businessHours?.trim() || null,
+    fssaiLicence: settings?.fssaiLicence?.trim() || null,
     socialLinks: (settings?.socialLinks ?? []).flatMap((link) => link.platform && link.url ? [{ platform: link.platform, url: link.url }] : []),
     policies: (data?.policies ?? []).filter((page): page is { title: string; slug: string } =>
       Boolean(page.title && page.slug)),
@@ -123,6 +133,12 @@ export async function getPost(slug: string, options: DynamicFetchOptions) {
 
 export async function getPostSlugs() {
   const { data } = await cachedSanity({ query: POST_SLUGS_QUERY, ...publishedFetchOptions })
+  return data
+}
+
+/** Published customer reviews, newest first. */
+export async function getReviews() {
+  const { data } = await cachedSanity({ query: REVIEWS_QUERY, ...publishedFetchOptions })
   return data
 }
 

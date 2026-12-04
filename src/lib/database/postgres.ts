@@ -20,14 +20,22 @@ export function getDatabase() {
     const url = process.env.DATABASE_URL ?? ''
     const host = new URL(url).hostname
     const isLocal = host === 'localhost' || host === '127.0.0.1' || host === '::1'
-    globalForDb.commerceDb = postgres(url, {
+    const options: postgres.Options<Record<string, never>> & { max_pipeline: number } = {
       // Supabase's transaction pooler does not support prepared statements.
       prepare: false,
+      // One query per connection at a time. The driver otherwise pipelines parallel
+      // queries down one connection, and Supabase's pooler can stall on them until
+      // the statement timeout, which left admin pages spinning. (A real driver option
+      // that its type definitions leave out.)
+      max_pipeline: 1,
       max: 5,
-      idle_timeout: 20,
+      // Opening a connection to the pooler takes about a second (TLS to Singapore),
+      // so keep idle ones for a while instead of reconnecting after every pause.
+      idle_timeout: 300,
       connect_timeout: 10,
       ssl: isLocal ? false : 'require',
-    })
+    }
+    globalForDb.commerceDb = postgres(url, options)
   }
   return globalForDb.commerceDb
 }

@@ -46,7 +46,7 @@ async function OrderContent({ params }: Pick<PageProps<'/admin/orders/[orderNumb
 
   return (
     <>
-      <Link href="/admin" className="inline-flex min-h-11 items-center gap-2 text-sm text-gold-ink"><ArrowLeft aria-hidden className="size-4" /> All orders</Link>
+      <Link href="/admin/orders" className="inline-flex min-h-11 items-center gap-2 text-sm text-gold-ink"><ArrowLeft aria-hidden className="size-4" /> All orders</Link>
       <div className="mt-2 flex flex-wrap items-center gap-3">
         <h1 className="font-mono text-3xl font-medium text-navy sm:text-4xl">{order.orderNumber}</h1>
         <PaymentBadge status={order.status} />
@@ -107,7 +107,7 @@ async function OrderContent({ params }: Pick<PageProps<'/admin/orders/[orderNumb
                   <span className="block text-xs text-muted">{formatAdminDate(event.createdAt)}{event.actorEmail && ` · ${event.actorEmail}`}</span>
                 </li>
               ))}
-              {order.paidAt && <li className="relative"><span aria-hidden className="absolute -left-[1.4rem] top-1.5 size-2 rounded-full bg-emerald-700" /><span className="text-navy">Payment received</span><span className="block text-xs text-muted">{formatAdminDate(order.paidAt)}</span></li>}
+              {order.paidAt && <li className="relative"><span aria-hidden className="absolute -left-[1.4rem] top-1.5 size-2 rounded-full bg-navy" /><span className="text-navy">Payment received</span><span className="block text-xs text-muted">{formatAdminDate(order.paidAt)}</span></li>}
               <li className="relative"><span aria-hidden className="absolute -left-[1.4rem] top-1.5 size-2 rounded-full bg-line" /><span className="text-navy">Order placed</span><span className="block text-xs text-muted">{formatAdminDate(order.createdAt)}</span></li>
             </ol>
           </section>

@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { Mail, MapPin, MessageCircle, Phone } from 'lucide-react'
+import { Clock, Mail, MapPin, MessageCircle, Phone } from 'lucide-react'
 
 import { Container } from '@/components/ui/container'
 import { ButtonLink } from '@/components/ui/button'
@@ -20,6 +20,7 @@ export default async function Page() {
   for (const phone of settings.phoneNumbers) details.push({ icon: Phone, title: 'Phone', text: phone, href: `tel:${phone.replace(/[^\d+]/g, '')}` })
   if (settings.whatsappNumber) details.push({ icon: MessageCircle, title: 'WhatsApp', text: settings.whatsappNumber, href: `https://wa.me/${settings.whatsappNumber.replace(/\D/g, '')}` })
   if (settings.address) details.push({ icon: MapPin, title: 'Address', text: settings.address })
+  if (settings.businessHours) details.push({ icon: Clock, title: 'Opening hours', text: settings.businessHours })
 
   return <>
     <PageIntro title="Get in touch" eyebrow="We would love to hear from you" description="A question about the collection, an order, a gifting idea, or a wholesale enquiry. Every conversation starts here." />
