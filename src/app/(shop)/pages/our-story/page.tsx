@@ -13,7 +13,7 @@ import { ScrollFilm } from '@/features/content/components/scroll-film'
 
 export const metadata: Metadata = {
   title: 'Our Story',
-  description: 'How Sanjay Double Kohlu presses kachi ghani mustard oil and cold-pressed oils the traditional way, from seed to bottle.',
+  description: 'How Sanjay Double Kohlu Brand presses kachi ghani mustard oil and cold-pressed oils the traditional way, from seed to bottle.',
   alternates: { canonical: '/pages/our-story' },
 }
 
@@ -30,7 +30,7 @@ export default async function Page() {
 
   return (
     <>
-      <PageIntro title="Our Story" eyebrow="Sanjay Double Kohlu" description="A familiar name, a slow press and oil the way it has always been made." />
+      <PageIntro title="Our Story" eyebrow="Sanjay Double Kohlu Brand" description="A familiar name, a slow press and oil the way it has always been made." />
 
       <Section aria-labelledby="name-title">
         <Container className="grid items-center gap-12 md:grid-cols-2 md:gap-20">
@@ -45,7 +45,7 @@ export default async function Page() {
             </h2>
             <p className="mt-6 font-light leading-relaxed text-muted">
               A kohlu is the traditional oil press of North India: a heavy pestle that turns slowly, crushing seeds until the
-              oil runs. Our name carries it twice. Every bottle of Sanjay Double Kohlu begins in our double kohlu, pressed the
+              oil runs. Our name carries it twice. Every bottle of Sanjay Double Kohlu Brand begins in our double kohlu, pressed the
               kachi ghani way.
             </p>
             <p className="mt-5 font-light leading-relaxed text-muted">

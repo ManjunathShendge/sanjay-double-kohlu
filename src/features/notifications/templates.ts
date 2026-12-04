@@ -17,7 +17,7 @@ export interface EmailOrder {
   trackingUrl?: string | null
 }
 
-const BRAND = 'Sanjay Double Kohlu'
+const BRAND = 'Sanjay Double Kohlu Brand'
 
 export function escapeHtml(value: string) {
   return value.replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]!)

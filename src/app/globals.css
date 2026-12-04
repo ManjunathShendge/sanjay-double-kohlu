@@ -99,6 +99,27 @@ body {
   font-size: var(--text-base);
   line-height: var(--text-base--line-height);
   -webkit-font-smoothing: antialiased;
+  /* Cormorant defaults to old-style figures; prices read clearer with plain lining ones. */
+  font-variant-numeric: lining-nums;
+}
+
+/* Page loader: the badge breathes inside a turning gold ring while the trust words fade in turn. */
+@keyframes loader-breathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.05); }
+}
+@keyframes loader-spin {
+  to { transform: rotate(360deg); }
+}
+@keyframes loader-word {
+  0%, 100% { opacity: 0.35; color: var(--color-muted); }
+  20%, 45% { opacity: 1; color: var(--color-gold-ink); }
+}
+.loader-badge { animation: loader-breathe 2.4s ease-in-out infinite; }
+.loader-ring { animation: loader-spin 1.6s linear infinite; }
+.loader-word { animation: loader-word 2.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .loader-badge, .loader-ring, .loader-word { animation: none; opacity: 1; }
 }
 
 h1,

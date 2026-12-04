@@ -7,7 +7,7 @@ import { PageIntro } from '@/features/content/components/page-intro'
 import { ContactForm } from '@/features/content/components/contact-form'
 import { getStorefrontSettings } from '@/features/content/server/queries'
 
-export const metadata: Metadata = { title: 'Contact', description: 'Product questions, orders, gifting and wholesale enquiries for Sanjay Double Kohlu.', alternates: { canonical: '/pages/contact' } }
+export const metadata: Metadata = { title: 'Contact', description: 'Product questions, orders, gifting and wholesale enquiries for Sanjay Double Kohlu Brand.', alternates: { canonical: '/pages/contact' } }
 
 type Detail = { icon: typeof Mail; title: string; text: string; href?: string }
 

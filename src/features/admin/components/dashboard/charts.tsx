@@ -76,7 +76,7 @@ export function RevenueChart({ points }: { points: RevenuePoint[] }) {
       <div className="flex flex-1 gap-3">
         <div aria-hidden className="relative w-12 shrink-0">
           {ticks.map((tick) => (
-            <span key={tick} className="absolute right-0 -translate-y-1/2 text-xs tabular-nums text-muted" style={{ top: `${100 - (tick / top) * 100}%` }}>
+            <span key={tick} className="absolute right-0 -translate-y-1/2 text-xs lining-nums tabular-nums text-muted" style={{ top: `${100 - (tick / top) * 100}%` }}>
               {compactRupees(tick)}
             </span>
           ))}
@@ -220,8 +220,8 @@ export function DonutChart({ slices, centerLabel }: { slices: DonutSlice[]; cent
           >
             <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: slice.color }} />
             <span className="min-w-0 flex-1 truncate text-ink">{slice.label}</span>
-            <span className="font-medium tabular-nums text-navy">{slice.value}</span>
-            <span className="w-12 text-right text-xs tabular-nums text-muted">{total ? `${Math.round((slice.value / total) * 1000) / 10}%` : '0%'}</span>
+            <span className="font-medium lining-nums tabular-nums text-navy">{slice.value}</span>
+            <span className="w-12 text-right text-xs lining-nums tabular-nums text-muted">{total ? `${Math.round((slice.value / total) * 1000) / 10}%` : '0%'}</span>
           </li>
         ))}
       </ul>

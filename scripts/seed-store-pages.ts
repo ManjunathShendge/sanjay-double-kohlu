@@ -10,7 +10,7 @@ import { apiVersion } from '../src/sanity/env'
  */
 
 const LEGAL_NAME = 'Sanjay Double Kohlu Brand India Pvt. Ltd.'
-const STORE = 'Sanjay Double Kohlu'
+const STORE = 'Sanjay Double Kohlu Brand'
 const PLACEHOLDER_EMAIL = 'support@example.com'
 const PLACEHOLDER_PHONE = '+91 00000 00000'
 

@@ -98,7 +98,7 @@ export function CheckoutPage() {
         order_id: payment.razorpayOrderId,
         amount: payment.amountMinor,
         currency: payment.currency,
-        name: 'Sanjay Double Kohlu',
+        name: 'Sanjay Double Kohlu Brand',
         description: `Order ${started.orderNumber}`,
         timeout: payment.timeoutSeconds,
         prefill: payment.prefill,

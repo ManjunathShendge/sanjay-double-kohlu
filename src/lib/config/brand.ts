@@ -7,7 +7,7 @@
  * links and the announcement bar are edited in Sanity > Site settings.
  */
 export const brand = {
-  name: 'Sanjay Double Kohlu',
+  name: 'Sanjay Double Kohlu Brand',
   legalName: 'Sanjay Double Kohlu Brand India Pvt. Ltd.',
   tagline: 'Pure Oils & Desi Ghee',
   description:
