@@ -5,6 +5,7 @@ import { deliverySettings } from './documents/deliverySettings'
 import { faq } from './documents/faq'
 import { page } from './documents/page'
 import { post } from './documents/post'
+import { review } from './documents/review'
 import { product } from './documents/product'
 import { siteSettings } from './documents/siteSettings'
 import { blockContent } from './objects/blockContent'
@@ -20,6 +21,7 @@ export const schemaTypes: SchemaTypeDefinition[] = [
   post,
   page,
   faq,
+  review,
   siteSettings,
   deliverySettings,
   // Objects

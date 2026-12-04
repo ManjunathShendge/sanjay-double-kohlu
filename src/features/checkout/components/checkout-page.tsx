@@ -27,7 +27,7 @@ type Errors = CheckoutErrors
 
 export function CheckoutPage() {
   const router = useRouter()
-  const { lines, subtotalMinor, isHydrated, clear } = useCart()
+  const { lines, subtotalMinor, isHydrated, clear, flushPendingSaves } = useCart()
   // The pincode checked on a product page carries over. The form only renders after the cart hydrates.
   const [values, setValues] = useState<Customer>(() => ({ ...EMPTY_CUSTOMER, postalCode: readSavedPincode() }))
   const [delivery, setDelivery] = useState<PincodeCheck | null>(null)
@@ -79,6 +79,8 @@ export function CheckoutPage() {
     setSubmissionError('')
 
     try {
+      // Checkout compares these lines with the saved cart, so save any last quantity tap first.
+      await flushPendingSaves()
       const started = await startCheckoutAction(
         customer,
         lines.map((line) => ({ sku: line.sku, quantity: line.quantity })),

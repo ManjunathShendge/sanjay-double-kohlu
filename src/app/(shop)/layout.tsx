@@ -2,6 +2,7 @@ import { draftMode } from 'next/headers'
 import { Suspense } from 'react'
 
 import { AnnouncementBar } from '@/components/layout/announcement-bar'
+import { FloatingActions } from '@/components/layout/floating-actions'
 import { SiteFooter } from '@/components/layout/site-footer'
 import { SiteHeader } from '@/components/layout/site-header'
 import { CartProvider } from '@/features/cart/components/cart-provider'
@@ -19,7 +20,7 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
     getStorefrontCatalog(),
     getStorefrontSettings(),
   ])
-  const navLinks = [{ label: 'Shop All', href: '/collections/all' }, ...catalogCollections.filter(c => c.showInNavigation).map(c => ({ label: c.title, href: `/collections/${c.slug}` })), { label: 'Our Story', href: '/pages/our-story' }]
+  const navLinks = [{ label: 'Shop All', href: '/collections/all' }, ...catalogCollections.filter(c => c.showInNavigation).map(c => ({ label: c.title, href: `/collections/${c.slug}` }))]
   return (
     <CartProvider products={shopProducts}>
       <a
@@ -37,6 +38,8 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
         {children}
       </main>
       <SiteFooter collections={catalogCollections} settings={settings} />
+      {/* Until a separate WhatsApp number is set in Sanity, chats go to the main phone number. */}
+      <FloatingActions whatsappNumber={settings.whatsappNumber ?? settings.phoneNumbers[0] ?? null} />
       {isSanityConfigured && (
         <Suspense fallback={null}>
           <LiveContent />

@@ -49,6 +49,19 @@ export const siteSettings = defineType({
       rows: 3,
     }),
     defineField({
+      name: 'fssaiLicence',
+      title: 'FSSAI licence number',
+      type: 'string',
+      description: 'The 14-digit number from your FSSAI licence. Shown on the home page once filled in.',
+      validation: (rule) => rule.regex(/^\d{14}$/, { name: '14 digits' }),
+    }),
+    defineField({
+      name: 'businessHours',
+      title: 'Opening hours',
+      type: 'string',
+      description: 'When customers can call or visit, for example 10 AM to 7 PM.',
+    }),
+    defineField({
       name: 'socialLinks',
       title: 'Social media links',
       type: 'array',

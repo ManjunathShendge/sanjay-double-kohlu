@@ -35,7 +35,7 @@ function useAdminAction() {
 
 function Message({ result }: { result: Result }) {
   if (!result) return null
-  return <p role={result.ok ? 'status' : 'alert'} className={cn('mt-3 text-sm', result.ok ? 'text-emerald-800' : 'text-crimson')}>{result.message}</p>
+  return <p role={result.ok ? 'status' : 'alert'} className={cn('mt-3 text-sm', result.ok ? 'text-navy' : 'text-crimson')}>{result.message}</p>
 }
 
 const inputClass = 'h-11 w-full rounded-btn border border-line bg-white px-3.5 text-sm text-navy outline-none focus:border-gold'

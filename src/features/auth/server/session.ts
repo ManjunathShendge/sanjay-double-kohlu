@@ -1,14 +1,16 @@
 import 'server-only'
 
 import { cache } from 'react'
-import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
+import { connection } from 'next/server'
 import { getServerAuth, isCustomerAuthConfigured } from '@/lib/auth/server'
 import { safeReturnTo } from '../model'
 
 // React cache deduplicates only within this render; never put private sessions in use cache.
 export const getCurrentCustomer = cache(async () => {
-  await headers()
+  // Request time only: Supabase checks the token's expiry against the clock, which a
+  // prerender or runtime prefetch must not do.
+  await connection()
   if (!isCustomerAuthConfigured()) return null
   const auth = await getServerAuth()
   // Validate with Supabase Auth; never authorize from unverified cookie contents.

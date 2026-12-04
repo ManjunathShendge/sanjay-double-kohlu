@@ -8,9 +8,9 @@ import { cn } from '@/lib/utils/format'
 
 import { setStockAction, untrackStockAction } from '../actions'
 import type { StockRow } from '../server/stock'
+import { LOW_STOCK } from '../model'
 
 type Filter = 'all' | 'tracked' | 'low' | 'untracked'
-const LOW_STOCK = 5
 
 const available = (row: StockRow) => row.onHand - row.reserved
 
@@ -74,7 +74,7 @@ function StockRowEditor({ row }: { row: StockRow }) {
     : !row.tracked ? { label: 'Unlimited', tone: 'bg-navy-soft text-navy' }
     : canSell <= 0 ? { label: 'Sold out', tone: 'bg-crimson text-white' }
     : canSell <= LOW_STOCK ? { label: 'Low stock', tone: 'bg-gold-soft text-gold-ink' }
-    : { label: 'In stock', tone: 'bg-emerald-50 text-emerald-800' }
+    : { label: 'In stock', tone: 'bg-navy-soft text-navy' }
 
   function run(action: () => Promise<{ ok: boolean; message: string }>) {
     setResult(null)
@@ -118,7 +118,7 @@ function StockRowEditor({ row }: { row: StockRow }) {
             Stop tracking
           </button>
         )}
-        {result && <p role={result.ok ? 'status' : 'alert'} className={cn('w-full text-xs', result.ok ? 'text-emerald-800' : 'text-crimson')}>{result.message}</p>}
+        {result && <p role={result.ok ? 'status' : 'alert'} className={cn('w-full text-xs', result.ok ? 'text-navy' : 'text-crimson')}>{result.message}</p>}
       </form>
     </li>
   )
