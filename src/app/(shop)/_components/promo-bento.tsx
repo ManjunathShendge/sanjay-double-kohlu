@@ -30,7 +30,7 @@ const promos: Promo[] = [
     italic: 'from ₹249',
     text: 'Pressed slowly in a kohlu so the oil keeps its natural pungency, colour and aroma. The heart of every tadka.',
     cta: 'Shop Mustard Oil',
-    href: '/collections/mustard-oil',
+    href: '/collections/mustard-oils',
     image: photos.bubbles,
   },
   {

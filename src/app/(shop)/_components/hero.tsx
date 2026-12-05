@@ -228,54 +228,71 @@ export function Hero({ productSlugs = [] }: { productSlugs?: string[] }) {
 
       {/* ---------------- Copy ---------------- */}
       <div className="mx-auto flex w-full max-w-340 flex-1 items-end px-6 pb-10 pt-28 md:items-center md:pb-16 md:pt-20 lg:px-10">
-        <div id="hero-panel" role="tabpanel" aria-labelledby={`hero-tab-${index}`} aria-live="polite" className="max-w-2xl">
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.div key={slide.id} initial="enter" animate="center" exit="exit">
-              <motion.p
-                variants={fade(0.1, reduce)}
-                className="mb-6 flex items-center gap-4 text-label font-medium uppercase tracking-[0.36em] text-gold-light"
-              >
-                <motion.span
-                  aria-hidden
-                  className="h-px w-12 origin-left bg-gold-light"
-                  variants={reduce ? undefined : line}
-                />
-                {slide.eyebrow}
-              </motion.p>
+        <div className="max-w-2xl">
+          {/* The store's promise. It stays put while the slides change around it. */}
+          <motion.p
+            initial={reduce ? false : { opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.9, ease: luxeEase }}
+            className="mb-8 inline-flex items-center gap-3 rounded-full border border-gold/60 bg-navy-ink/55 py-2.5 pl-4 pr-5 text-label font-semibold uppercase tracking-[0.2em] text-white shadow-[0_10px_30px_-12px_rgb(201_162_74/0.55)] backdrop-blur-md sm:text-sm md:mb-10"
+          >
+            <span aria-hidden className="relative flex size-2.5 shrink-0">
+              <span className="absolute inline-flex size-full rounded-full bg-gold-light opacity-75 motion-safe:animate-ping" />
+              <span className="relative inline-flex size-2.5 rounded-full bg-gold" />
+            </span>
+            <span>
+              We Serve <span className="text-gold-light">Live</span> Pure Oils &amp; Desi Ghee
+            </span>
+          </motion.p>
+          <div id="hero-panel" role="tabpanel" aria-labelledby={`hero-tab-${index}`} aria-live="polite">
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div key={slide.id} initial="enter" animate="center" exit="exit">
+                <motion.p
+                  variants={fade(0.1, reduce)}
+                  className="mb-6 flex items-center gap-4 text-label font-medium uppercase tracking-[0.36em] text-gold-light"
+                >
+                  <motion.span
+                    aria-hidden
+                    className="h-px w-12 origin-left bg-gold-light"
+                    variants={reduce ? undefined : line}
+                  />
+                  {slide.eyebrow}
+                </motion.p>
 
-              <h1 className="font-display text-[3.4rem] font-light leading-[0.95] tracking-[-0.01em] sm:text-7xl lg:text-[6.6rem]">
-                <span className="sr-only">
-                  {slide.titleLine1} {slide.titleLine2}
-                </span>
-                <MaskLine delay={0.15} reduce={reduce}>
-                  {slide.titleLine1}
-                </MaskLine>
-                <MaskLine delay={0.28} reduce={reduce} className="text-foil italic">
-                  {slide.titleLine2}
-                </MaskLine>
-              </h1>
+                <h1 className="font-display text-[3.4rem] font-light leading-[0.95] tracking-[-0.01em] sm:text-7xl lg:text-[6.6rem]">
+                  <span className="sr-only">
+                    {slide.titleLine1} {slide.titleLine2}
+                  </span>
+                  <MaskLine delay={0.15} reduce={reduce}>
+                    {slide.titleLine1}
+                  </MaskLine>
+                  <MaskLine delay={0.28} reduce={reduce} className="text-foil italic">
+                    {slide.titleLine2}
+                  </MaskLine>
+                </h1>
 
-              <motion.p
-                variants={fade(0.5, reduce)}
-                className="mt-7 max-w-md text-[0.95rem] font-light leading-relaxed text-white/75 md:text-base"
-              >
-                {slide.description}
-              </motion.p>
+                <motion.p
+                  variants={fade(0.5, reduce)}
+                  className="mt-7 max-w-md text-[0.95rem] font-light leading-relaxed text-white/75 md:text-base"
+                >
+                  {slide.description}
+                </motion.p>
 
-              <motion.div variants={fade(0.62, reduce)} className="mt-10 flex flex-wrap items-center gap-4">
-                <Link href={productSlugs.includes(slide.ctaLink.split('/').pop() ?? '') ? slide.ctaLink : '/collections/all'} className={buttonClasses('gold', 'lg', 'group')}>
-                  Shop Now · {formatINR(slide.price)}
-                  <ArrowRight aria-hidden className="size-4 transition-transform duration-500 group-hover:translate-x-1" />
-                </Link>
-                <Link href="/collections/all" className={buttonClasses('light', 'lg')}>
-                  Explore the Range
-                </Link>
+                <motion.div variants={fade(0.62, reduce)} className="mt-10 flex flex-wrap items-center gap-4">
+                  <Link href={productSlugs.includes(slide.ctaLink.split('/').pop() ?? '') ? slide.ctaLink : '/collections/all'} className={buttonClasses('gold', 'lg', 'group')}>
+                    Shop Now · {formatINR(slide.price)}
+                    <ArrowRight aria-hidden className="size-4 transition-transform duration-500 group-hover:translate-x-1" />
+                  </Link>
+                  <Link href="/collections/all" className={buttonClasses('light', 'lg')}>
+                    Explore the Range
+                  </Link>
+                </motion.div>
+                <motion.p variants={fade(0.7, reduce)} className="mt-4 text-xs tracking-[0.2em] text-white/50 uppercase">
+                  {slide.size} pack
+                </motion.p>
               </motion.div>
-              <motion.p variants={fade(0.7, reduce)} className="mt-4 text-xs tracking-[0.2em] text-white/50 uppercase">
-                {slide.size} pack
-              </motion.p>
-            </motion.div>
-          </AnimatePresence>
+            </AnimatePresence>
+          </div>
         </div>
       </div>
 
