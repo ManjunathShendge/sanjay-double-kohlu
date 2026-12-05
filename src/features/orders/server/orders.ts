@@ -1,6 +1,7 @@
 import 'server-only'
 
 import { cookies } from 'next/headers'
+import { mobileContext } from '@/lib/mobile-context'
 
 import { getDatabase, type Transaction } from '@/lib/database/postgres'
 
@@ -10,11 +11,13 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{
 
 /** Order IDs this browser started, so guests can view their own confirmation page. */
 export async function readRecentOrderIds() {
+  if (mobileContext.getStore()) return []
   const value = (await cookies()).get(RECENT_ORDERS_COOKIE)?.value ?? ''
   return value.split('.').filter((id) => UUID_PATTERN.test(id)).slice(0, RECENT_ORDERS_LIMIT)
 }
 
 export async function rememberOrder(orderId: string) {
+  if (mobileContext.getStore()) return
   const ids = [orderId, ...(await readRecentOrderIds()).filter((id) => id !== orderId)].slice(0, RECENT_ORDERS_LIMIT)
   ;(await cookies()).set(RECENT_ORDERS_COOKIE, ids.join('.'), {
     httpOnly: true,

@@ -2,6 +2,7 @@ import 'server-only'
 
 import crypto from 'node:crypto'
 import { cookies } from 'next/headers'
+import { mobileContext } from '@/lib/mobile-context'
 
 import { getDatabase, hasDatabaseConfig } from '@/lib/database/postgres'
 import { getStorefrontCatalog } from '@/features/catalog/server/storefront'
@@ -28,6 +29,8 @@ const done = (lines: StoredCartLine[]): ServerCartResult => ({ ok: true, message
 
 async function issueCartKey() {
   const key = crypto.randomUUID()
+  const mobile = mobileContext.getStore()
+  if (mobile) { mobile.cartKey = key; return key }
   const store = await cookies()
   store.set(CART_COOKIE, key, {
     httpOnly: true,
@@ -41,6 +44,8 @@ async function issueCartKey() {
 
 /** Reads the cart key without creating one. Returns null for missing or malformed cookies. */
 export async function readCartKey() {
+  const mobile = mobileContext.getStore()
+  if (mobile) return mobile.cartKey
   const key = (await cookies()).get(CART_COOKIE)?.value
   return key && UUID_PATTERN.test(key) ? key : null
 }

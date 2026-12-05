@@ -5,9 +5,12 @@ import { redirect } from 'next/navigation'
 import { connection } from 'next/server'
 import { getServerAuth, isCustomerAuthConfigured } from '@/lib/auth/server'
 import { safeReturnTo } from '../model'
+import { mobileContext } from '@/lib/mobile-context'
 
 // React cache deduplicates only within this render; never put private sessions in use cache.
 export const getCurrentCustomer = cache(async () => {
+  const mobile = mobileContext.getStore()
+  if (mobile) return mobile.customer
   // Request time only: Supabase checks the token's expiry against the clock, which a
   // prerender or runtime prefetch must not do.
   await connection()

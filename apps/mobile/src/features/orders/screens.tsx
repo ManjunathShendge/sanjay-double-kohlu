@@ -1,0 +1,49 @@
+import { useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { router, useLocalSearchParams } from 'expo-router';
+import { Linking, Text, View } from 'react-native';
+import { Page, Heading, State, RowLink, Action, s } from '@/components/ui/shop';
+import { Button } from '@/components/ui/button';
+import { api } from '@/lib/api/client';
+import { type Order, type OrderDetail, money, label } from '@/lib/api/types';
+import { useAuth } from '@/features/auth';
+import { useCartChange } from '@/features/cart';
+import { useProfile, useSaveProfile } from '@/features/customer';
+import { orderKey, recentOrders } from './storage';
+
+export function OrdersScreen({notifications=false}:{notifications?:boolean}) {
+  const {session}=useAuth();const [page,setPage]=useState(1);const profile=useProfile();const save=useSaveProfile();
+  const query=useQuery({queryKey:[notifications?'notifications':'orders',session?.user.id,page],queryFn:({signal})=>api<Order[]>(`${notifications?'notifications':'orders'}?page=${page}`,undefined,{signal}),enabled:!!session,staleTime:0});
+  const recent=useQuery({queryKey:['guest-orders'],queryFn:recentOrders,enabled:!session});
+  return <Page><Heading title={notifications?'Your updates':'Your orders'} subtitle={notifications?'The latest status of your purchases.':'Track your orders or stock up on your favourites.'}/>
+    {!session?<><RowLink title="Sign in to see all your orders" onPress={()=>router.push('/login')}/><Text style={s.heading}>Recent orders on this device</Text>{recent.data?.map(number=><RowLink key={number} title={number} onPress={()=>router.push({pathname:'/orders/[number]',params:{number}})}/>)}{!recent.data?.length&&<State empty="Orders placed on this device will appear here."/>}</>:<>
+      <State loading={query.isPending} error={query.error} retry={()=>void query.refetch()}/>
+      {notifications&&!!query.data?.length&&<Action label="Mark updates as read" secondary run={()=>save.mutateAsync({markNotificationsRead:true})}/>}
+      {query.data?.map(order=><RowLink key={order.orderNumber} title={`${notifications&&new Date(order.updatedAt??order.createdAt).getTime()>new Date(profile.data?.notificationsReadAt??0).getTime()?'New · ':''}${order.orderNumber}`}
+        detail={`${label(order.status==='paid'?order.fulfilment:order.status)} · ${money(order.totalMinor)} · ${new Date(order.createdAt).toLocaleDateString('en-IN')}`} onPress={()=>router.push({pathname:'/orders/[number]',params:{number:order.orderNumber}})}/>)}
+      {query.data&&!query.data.length&&<State empty={notifications?'No updates yet. Your order updates will appear here.':'No orders on this page.'}/>}
+      <View style={s.row}><Button label="Previous" disabled={page===1} onPress={()=>setPage(p=>p-1)} /><Button label="Next" disabled={!query.data||query.data.length<20} onPress={()=>setPage(p=>p+1)}/></View>
+    </>}
+  </Page>;
+}
+export function OrderScreen() {
+  const {number}=useLocalSearchParams<{number:string}>();const {session}=useAuth();const cart=useCartChange();const client=useQueryClient();
+  const query=useQuery({queryKey:['order',session?.user.id,number],queryFn:async({signal})=>api<OrderDetail>(`orders/${encodeURIComponent(number)}`,undefined,{signal,orderKey:await orderKey(number)??undefined}),
+    refetchInterval:query=>query.state.data?.status==='pending_payment'?5000:false,staleTime:0});
+  const order=query.data;
+  return <Page><Heading title={order?.status==='paid'?'Thank you for your order':'Order details'} subtitle={number}/><State loading={query.isPending} error={query.error} retry={()=>void query.refetch()}/>{order&&<>
+    <View style={s.card}><Text style={s.eyebrow}>{label(order.status)}</Text><Text style={s.heading}>{order.status==='paid'?label(order.fulfilment):order.status==='pending_payment'?'Awaiting payment confirmation':label(order.status)}</Text>
+      {order.status==='pending_payment'&&<Text style={s.text}>If you have paid, confirmation may take a moment. We will update this screen automatically. Do not pay again until you have checked the status.</Text>}
+      <Button label="Refresh status" variant="secondary" onPress={()=>{void query.refetch();void client.invalidateQueries({queryKey:['cart']});}}/>
+    </View>
+    {order.status==='paid'&&<View style={s.card}><Text style={s.heading}>Delivery progress</Text>{['unfulfilled','packed','shipped','delivered'].map(step=><Text key={step} style={s.text}>{step===order.fulfilment?'●':'○'} {label(step)}</Text>)}</View>}
+    {!!order.shipment.trackingNumber&&<View style={s.card}><Text style={s.heading}>{order.shipment.courier??'Shipment tracking'}</Text><Text selectable style={s.text}>{order.shipment.trackingNumber}</Text>{order.shipment.trackingUrl?.startsWith('https://')&&<Action label="Track shipment" run={()=>Linking.openURL(order.shipment.trackingUrl!)}/>}</View>}
+    <Text style={s.heading}>Items</Text>{order.items.map(item=><View key={item.sku} style={s.card}><Text style={s.text}>{item.productName}</Text><Text style={s.muted}>{item.variantLabel} · Quantity {item.quantity}</Text><Text style={s.text}>{money(item.lineTotalMinor)}</Text>
+      <Action label="Buy this again" secondary run={async()=>{await cart.mutateAsync({action:'add',sku:item.sku,quantity:item.quantity});router.push('/cart');}}/>
+      {order.status==='paid'&&item.productSlug&&<RowLink title="Write a review" onPress={()=>router.push({pathname:'/reviews/[slug]',params:{slug:item.productSlug!}})}/>}
+    </View>)}
+    <View style={s.card}><Text style={s.heading}>Delivery address</Text><Text style={s.text}>{order.fullName}</Text><Text style={s.text}>{[order.address.addressLine1,order.address.addressLine2,order.address.city,order.address.state,order.address.postalCode].filter(Boolean).join(', ')}</Text></View>
+    <View style={s.card}><View style={s.row}><Text style={s.text}>Subtotal</Text><Text style={s.text}>{money(order.subtotalMinor)}</Text></View><View style={s.row}><Text style={s.text}>Delivery</Text><Text style={s.text}>{money(order.shippingMinor)}</Text></View>{order.offers.map((offer,i)=><View key={i} style={s.row}><Text style={s.muted}>{offer.name}</Text><Text style={s.text}>−{money(offer.amountMinor)}</Text></View>)}<View style={s.row}><Text style={s.heading}>Total</Text><Text style={s.heading}>{money(order.totalMinor)}</Text></View></View>
+    <RowLink title="Help with this order / return enquiry" onPress={()=>router.push({pathname:'/contact',params:{topic:'Order help',order:number}})}/><RowLink title="Continue shopping" onPress={()=>router.replace('/shop')}/>
+  </>}</Page>;
+}

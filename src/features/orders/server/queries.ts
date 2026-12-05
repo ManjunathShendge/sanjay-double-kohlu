@@ -5,6 +5,7 @@ import { getCurrentCustomer } from '@/features/auth/server/session'
 import type { Deduction } from '@/features/promotions/model'
 import { isOrderNumber, type FulfilmentStatus, type OrderStatus } from '../model'
 import { readRecentOrderIds } from './orders'
+import { mobileContext } from '@/lib/mobile-context'
 
 export interface OrderSummary {
   orderNumber: string
@@ -57,7 +58,8 @@ export interface OrderDetails {
 export async function getViewableOrder(orderNumber: unknown): Promise<OrderDetails | null> {
   if (!isOrderNumber(orderNumber) || !hasDatabaseConfig()) return null
   const [recentIds, customer] = await Promise.all([readRecentOrderIds(), getCurrentCustomer()])
-  if (!recentIds.length && !customer) return null
+  const mobileKey = mobileContext.getStore()?.orderKey ?? null
+  if (!recentIds.length && !customer && !mobileKey) return null
 
   const sql = getDatabase()
   const [order] = await sql<{
@@ -86,7 +88,8 @@ export async function getViewableOrder(orderNumber: unknown): Promise<OrderDetai
       subtotal_minor, shipping_minor, promotions, total_minor, created_at, paid_at
     FROM commerce_orders
     WHERE order_number = ${orderNumber}
-      AND (id = ANY(${recentIds}::uuid[]) OR (${customer?.id ?? null}::uuid IS NOT NULL AND customer_id = ${customer?.id ?? null}::uuid))`
+      AND (id = ANY(${recentIds}::uuid[]) OR (${customer?.id ?? null}::uuid IS NOT NULL AND customer_id = ${customer?.id ?? null}::uuid)
+        OR (${mobileKey}::uuid IS NOT NULL AND cart_id IN (SELECT id FROM commerce_carts WHERE cart_key = ${mobileKey}::uuid)))`
   if (!order) return null
 
   const items = await sql<{

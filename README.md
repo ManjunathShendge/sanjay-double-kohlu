@@ -1,5 +1,16 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
+## Mobile app (React Native + Expo)
+
+The native application lives in [`apps/mobile`](apps/mobile/README.md), with
+feature-based folders, Expo Router, Supabase native auth infrastructure and
+published Sanity catalog reads. Start with `npm run mobile:install`, configure
+`apps/mobile/.env.local` from its example, then run `npm run mobile -- --go`.
+Use `npm run mobile:check` for type and lint checks. See
+[`docs/mobile-architecture.md`](docs/mobile-architecture.md) for module boundaries
+and the path to shared business logic. The web app continues to use the commands
+below and its existing dependencies.
+
 ## Ecommerce application structure
 
 The project uses a feature-oriented Next.js App Router structure. Routes live in `src/app`, shared UI in `src/components`, ecommerce domains in `src/features`, and shared infrastructure in `src/lib`. See `docs/architecture.md` for the rules behind each folder.

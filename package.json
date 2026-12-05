@@ -3,6 +3,11 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "mobile:install": "npm --prefix apps/mobile ci",
+    "mobile": "npm --prefix apps/mobile start",
+    "mobile:android": "npm --prefix apps/mobile run android",
+    "mobile:ios": "npm --prefix apps/mobile run ios",
+    "mobile:check": "npm --prefix apps/mobile run check",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
@@ -58,7 +63,7 @@
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "tailwindcss": "4.3.3",
-    "typescript": "^5"
+    "typescript": "~6.0.3"
   },
   "overrides": {
     "@vercel/frameworks": {
