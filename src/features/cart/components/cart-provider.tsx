@@ -54,6 +54,12 @@ export function CartProvider({ children, products: shopProducts }: { children: R
     const timer = window.setTimeout(() => {
       try {
         const localLines = parseStoredCart(window.localStorage.getItem(CART_STORAGE_KEY))
+        // Browser storage mirrors the saved cart after every change, so an empty one means
+        // there is nothing to load. Skipping the call keeps most page views off the server.
+        if (localLines.length === 0) {
+          setIsHydrated(true)
+          return
+        }
         void getCartAction().then(async (serverCart) => {
           if (!serverCart.ok) {
             setStoredLines(localLines)

@@ -5,7 +5,7 @@ import { Suspense } from 'react'
 
 import { FulfilmentBadge, PaymentBadge, ReviewBadge, formatAdminDate } from '@/features/admin/components/badges'
 import { requireAdmin } from '@/features/admin/server/auth'
-import { getOrderCounts, getSalesSummary, listAdminOrders, orderView, type OrderView } from '@/features/admin/server/orders'
+import { getOrderSummary, listAdminOrders, orderView, type OrderView } from '@/features/admin/server/orders'
 import { formatINRMinor, cn } from '@/lib/utils/format'
 
 export const metadata: Metadata = { title: 'Orders' }
@@ -44,7 +44,7 @@ async function Orders({ searchParams }: Pick<PageProps<'/admin/orders'>, 'search
   const view = orderView(params.view)
   const query = typeof params.q === 'string' ? params.q : ''
   const page = Math.max(1, Number.parseInt(typeof params.page === 'string' ? params.page : '1', 10) || 1)
-  const [counts, sales, { orders, hasMore }] = await Promise.all([getOrderCounts(), getSalesSummary(), listAdminOrders({ view, query, page })])
+  const [{ counts, sales }, { orders, hasMore }] = await Promise.all([getOrderSummary(), listAdminOrders({ view, query, page })])
   const link = (next: Partial<{ view: OrderView; q: string; page: number }>) => {
     const search = new URLSearchParams()
     const nextView = next.view ?? view

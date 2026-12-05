@@ -32,9 +32,11 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             <PenLine aria-hidden className="relative size-5 text-gold-light" />
             <p className="relative mt-3 font-display text-xl leading-tight">Products live in Studio</p>
             <p className="relative mt-1.5 text-xs leading-relaxed text-white/70">Add products, change prices and update photos.</p>
-            <Link href="/studio" className="relative mt-4 inline-flex h-9 items-center gap-1.5 rounded-lg bg-gold px-3.5 text-xs font-semibold text-navy-ink transition-colors hover:bg-gold-light">
+            {/* A full page load: the Studio's CSS would otherwise stay behind and strip the admin's spacing. */}
+            {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+            <a href="/studio" className="relative mt-4 inline-flex h-9 items-center gap-1.5 rounded-lg bg-gold px-3.5 text-xs font-semibold text-navy-ink transition-colors hover:bg-gold-light">
               Open Studio <ArrowUpRight aria-hidden className="size-3.5" />
-            </Link>
+            </a>
           </div>
         </div>
       </aside>
