@@ -20,9 +20,12 @@ const workspace = [
   { href: '/admin/stock', label: 'Stock', icon: Boxes, match: (path: string) => path.startsWith('/admin/stock') },
 ]
 
+// `fullLoad` links open with a real page load. The Studio's CSS resets every margin
+// and padding in a layer that outranks Tailwind, and a client-side visit would leave
+// it in the page and break the admin and store layout after leaving the Studio.
 const store = [
-  { href: '/studio', label: 'Products & content', icon: PenLine },
-  { href: '/', label: 'View store', icon: Store },
+  { href: '/studio', label: 'Products & content', icon: PenLine, fullLoad: true },
+  { href: '/', label: 'View store', icon: Store, fullLoad: false },
 ]
 
 export function AdminBrand() {
@@ -67,19 +70,22 @@ export function AdminNavLinks({ pathname, onNavigate }: { pathname: string | nul
       <div>
         <p className="mb-2 px-3 text-micro font-medium uppercase tracking-[0.24em] text-muted">Store</p>
         <ul className="flex flex-col gap-1">
-          {store.map(({ href, label, icon: Icon }) => (
-            <li key={href}>
-              <Link
-                href={href}
-                onClick={onNavigate}
-                className="group flex h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium text-ink/75 transition-colors duration-200 hover:bg-navy-soft hover:text-navy"
-              >
-                <Icon aria-hidden className="size-4.5 shrink-0 text-navy/60 group-hover:text-navy" />
-                {label}
-                <ArrowUpRight aria-hidden className="ml-auto size-3.5 text-muted opacity-0 transition-opacity group-hover:opacity-100" />
-              </Link>
-            </li>
-          ))}
+          {store.map(({ href, label, icon: Icon, fullLoad }) => {
+            const NavLink = fullLoad ? 'a' : Link
+            return (
+              <li key={href}>
+                <NavLink
+                  href={href}
+                  onClick={onNavigate}
+                  className="group flex h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium text-ink/75 transition-colors duration-200 hover:bg-navy-soft hover:text-navy"
+                >
+                  <Icon aria-hidden className="size-4.5 shrink-0 text-navy/60 group-hover:text-navy" />
+                  {label}
+                  <ArrowUpRight aria-hidden className="ml-auto size-3.5 text-muted opacity-0 transition-opacity group-hover:opacity-100" />
+                </NavLink>
+              </li>
+            )
+          })}
         </ul>
       </div>
     </nav>

@@ -31,9 +31,12 @@ export interface AdminOrderRow {
   createdAt: Date
 }
 
-/** How many orders sit in each queue, for the tab badges. */
-export async function getOrderCounts(): Promise<Record<OrderView, number>> {
-  const [row] = await getDatabase()<Record<OrderView, string>[]>`
+/**
+ * How many orders sit in each queue (for the tab badges), plus paid revenue and order
+ * count for today and the last 7 days (India time). One statement, so one round trip.
+ */
+export async function getOrderSummary() {
+  const [row] = await getDatabase()<(Record<OrderView, string> & { today_minor: string; today_orders: string; week_minor: string; week_orders: string })[]>`
     SELECT
       count(*) FILTER (WHERE status = 'paid' AND fulfilment_status = 'unfulfilled') AS "to-pack",
       count(*) FILTER (WHERE status = 'paid' AND fulfilment_status = 'packed') AS "packed",
@@ -41,25 +44,21 @@ export async function getOrderCounts(): Promise<Record<OrderView, number>> {
       count(*) FILTER (WHERE status = 'paid' AND fulfilment_status = 'delivered') AS "delivered",
       count(*) FILTER (WHERE needs_review) AS "review",
       count(*) FILTER (WHERE status = 'pending_payment') AS "unpaid",
-      count(*) AS "all"
+      count(*) AS "all",
+      COALESCE(sum(total_minor) FILTER (WHERE status = 'paid' AND paid_at >= date_trunc('day', now() AT TIME ZONE 'Asia/Kolkata') AT TIME ZONE 'Asia/Kolkata'), 0) AS today_minor,
+      count(*) FILTER (WHERE status = 'paid' AND paid_at >= date_trunc('day', now() AT TIME ZONE 'Asia/Kolkata') AT TIME ZONE 'Asia/Kolkata') AS today_orders,
+      COALESCE(sum(total_minor) FILTER (WHERE status = 'paid' AND paid_at >= now() - interval '7 days'), 0) AS week_minor,
+      count(*) FILTER (WHERE status = 'paid' AND paid_at >= now() - interval '7 days') AS week_orders
     FROM commerce_orders`
-  return Object.fromEntries(Object.entries(row).map(([key, value]) => [key, Number(value)])) as Record<OrderView, number>
-}
-
-/** Paid revenue and order count for today and the last 7 days (India time). */
-export async function getSalesSummary() {
-  const [row] = await getDatabase()<{ today_minor: string; today_orders: string; week_minor: string; week_orders: string }[]>`
-    SELECT
-      COALESCE(sum(total_minor) FILTER (WHERE paid_at >= date_trunc('day', now() AT TIME ZONE 'Asia/Kolkata') AT TIME ZONE 'Asia/Kolkata'), 0) AS today_minor,
-      count(*) FILTER (WHERE paid_at >= date_trunc('day', now() AT TIME ZONE 'Asia/Kolkata') AT TIME ZONE 'Asia/Kolkata') AS today_orders,
-      COALESCE(sum(total_minor) FILTER (WHERE paid_at >= now() - interval '7 days'), 0) AS week_minor,
-      count(*) FILTER (WHERE paid_at >= now() - interval '7 days') AS week_orders
-    FROM commerce_orders WHERE status = 'paid'`
+  const counts = Object.fromEntries(ORDER_VIEWS.map((view) => [view, Number(row[view])])) as Record<OrderView, number>
   return {
-    todayMinor: Number(row.today_minor),
-    todayOrders: Number(row.today_orders),
-    weekMinor: Number(row.week_minor),
-    weekOrders: Number(row.week_orders),
+    counts,
+    sales: {
+      todayMinor: Number(row.today_minor),
+      todayOrders: Number(row.today_orders),
+      weekMinor: Number(row.week_minor),
+      weekOrders: Number(row.week_orders),
+    },
   }
 }
 
