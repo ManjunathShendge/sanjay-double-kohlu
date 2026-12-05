@@ -1,4 +1,5 @@
 import { FULFILMENT_ADMIN_LABEL, ORDER_STATUS_LABEL, type FulfilmentStatus, type OrderStatus } from '@/features/orders/model'
+import type { PromotionState } from '@/features/promotions/model'
 import { cn } from '@/lib/utils/format'
 
 const pill = 'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-medium'
@@ -29,6 +30,19 @@ export function FulfilmentBadge({ status, paid }: { status: FulfilmentStatus; pa
       {FULFILMENT_ADMIN_LABEL[status]}
     </span>
   )
+}
+
+const promotionTone: Record<PromotionState, string> = {
+  live: 'border-navy bg-navy text-white',
+  scheduled: 'border-gold/40 bg-gold-soft text-gold-ink',
+  draft: 'border-navy/20 bg-navy-soft text-navy',
+  paused: 'border-crimson/25 bg-crimson/5 text-crimson',
+  expired: 'border-line bg-parchment text-muted',
+  archived: 'border-line bg-parchment text-muted',
+}
+
+export function PromotionBadge({ state }: { state: PromotionState }) {
+  return <span className={cn(pill, 'capitalize', promotionTone[state])}>{state}</span>
 }
 
 export function ReviewBadge() {

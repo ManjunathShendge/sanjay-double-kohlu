@@ -39,6 +39,9 @@ export async function releaseOrder(tx: Transaction, orderId: string, status: 'ca
   }
   await tx`UPDATE commerce_order_items SET reserved = FALSE WHERE order_id = ${orderId}`
   await tx`
+    UPDATE commerce_promotion_redemptions SET status = 'released', updated_at = now()
+    WHERE order_id = ${orderId} AND status = 'reserved'`
+  await tx`
     UPDATE commerce_orders SET status = ${status}, updated_at = now()
     WHERE id = ${orderId} AND status = 'pending_payment'`
 }
@@ -130,6 +133,19 @@ export async function markOrderPaid(input: {
         reasons.push(`Not enough stock left for ${item.sku} × ${item.quantity}`)
       }
     }
+
+    // Offer uses count once paid. A late payment re-claims a use that was released, which
+    // can take an offer past its limit; the order still stands but staff are told.
+    const overLimit = await tx<{ name: string }[]>`
+      SELECT p.name FROM commerce_promotion_redemptions r JOIN commerce_promotions p ON p.id = r.promotion_id
+      WHERE r.order_id = ${order.id} AND r.status = 'released' AND p.usage_limit IS NOT NULL
+        AND p.usage_limit <= (
+          SELECT count(*) FROM commerce_promotion_redemptions used
+          WHERE used.promotion_id = p.id AND used.status <> 'released')`
+    for (const offer of overLimit) reasons.push(`Offer "${offer.name}" was used beyond its limit`)
+    await tx`
+      UPDATE commerce_promotion_redemptions SET status = 'redeemed', updated_at = now()
+      WHERE order_id = ${order.id} AND status <> 'redeemed'`
 
     await tx`
       UPDATE commerce_orders SET

@@ -40,11 +40,12 @@ export function mapSanityProduct(product: SanityCatalogProduct): CatalogProduct 
     variants: (product.variants ?? []).filter((variant) => Boolean(variant.sku)).map((variant) => {
       const amount = variant.netQuantity?.value
       const unit = variant.netQuantity?.unit
-      const label = variant.label?.trim() || (amount && unit ? `${amount} ${unit === 'l' ? 'L' : unit}` : '')
+      const packSize = amount && unit ? `${amount} ${unit === 'l' ? 'L' : unit}` : undefined
+      const label = variant.label?.trim() || packSize || ''
       const validPrice = typeof variant.price === 'number' && Number.isFinite(variant.price) && variant.price > 0
       return {
         sku: variant.sku!, label: label || 'Pack details unavailable', price: validPrice ? variant.price! : 0,
-        mrp: typeof variant.mrp === 'number' ? variant.mrp : undefined,
+        mrp: typeof variant.mrp === 'number' ? variant.mrp : undefined, packSize,
         active: variant.isActive === true && validPrice && Boolean(label)
           && Boolean(product.intendedUse && product.intendedUse !== 'unconfirmed'),
       }

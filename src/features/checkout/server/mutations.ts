@@ -24,6 +24,8 @@ import {
   rememberOrder,
 } from '@/features/orders/server/orders'
 import { verifyCheckoutSignature } from '@/features/payments/signature'
+import { normalizeCode, promotionLine, type PromotionLine } from '@/features/promotions/model'
+import { priceOrderOffers } from '@/features/promotions/server/promotions'
 import { checkDelivery } from '@/features/shipping/server/delivery'
 import { sendOrderPlacedEmails } from '@/features/notifications/server/order-emails'
 import { reportError } from '@/lib/monitoring'
@@ -35,7 +37,7 @@ import {
   getRazorpayKeySecret,
   hasRazorpayConfig,
 } from '@/features/payments/server/razorpay'
-import { normalizeCustomer, validateCustomer, type CheckoutErrors } from '../model'
+import { normalizeCustomer, parseLines, validateCustomer, type CheckoutErrors } from '../model'
 
 export type StartCheckoutResult =
   | { ok: false; message: string; errors?: CheckoutErrors }
@@ -59,25 +61,17 @@ export type ConfirmPaymentResult =
 /** Thrown inside the order transaction to roll it back with a customer-facing message. */
 class CheckoutRejected extends Error {}
 
-function parseLines(input: unknown) {
-  if (!Array.isArray(input) || !input.length || input.length > 50) return null
-  const lines: Array<{ sku: string; quantity: number }> = []
-  for (const line of input) {
-    const sku = (line as { sku?: unknown })?.sku
-    const quantity = (line as { quantity?: unknown })?.quantity
-    if (typeof sku !== 'string' || !sku || sku.length > 191) return null
-    if (typeof quantity !== 'number' || !Number.isInteger(quantity) || quantity < 1 || quantity > 99) return null
-    if (lines.some((existing) => existing.sku === sku)) return null
-    lines.push({ sku, quantity })
-  }
-  return lines.sort((a, b) => a.sku.localeCompare(b.sku))
-}
-
 /**
- * Creates an order that holds stock for the payment window, then opens a matching
- * Razorpay order. Prices always come fresh from the published catalog.
+ * Creates an order that holds stock (and any limited offer it uses) for the payment
+ * window, then opens a matching Razorpay order. Prices always come fresh from the
+ * published catalog, and offers are re-priced here: if the total differs from the one
+ * the shopper saw, nothing is charged and they are asked to review it.
  */
-export async function startCheckout(rawCustomer: unknown, rawLines: unknown): Promise<StartCheckoutResult> {
+export async function startCheckout(
+  rawCustomer: unknown,
+  rawLines: unknown,
+  offers: { couponCode?: unknown; expectedTotalMinor?: unknown } = {},
+): Promise<StartCheckoutResult> {
   if (!hasDatabaseConfig() || !hasRazorpayConfig()) {
     return { ok: false, message: 'Online payment is not available yet. Please contact us to place your order.' }
   }
@@ -105,6 +99,7 @@ export async function startCheckout(rawCustomer: unknown, rawLines: unknown): Pr
     unitPriceMinor: number
     lineTotalMinor: number
   }> = []
+  const offerLines: PromotionLine[] = []
   for (const line of lines) {
     const match = resolveVariant(products, line.sku)
     if (!match?.variant.active || !Number.isFinite(match.variant.price) || match.variant.price < 0) {
@@ -120,10 +115,10 @@ export async function startCheckout(rawCustomer: unknown, rawLines: unknown): Pr
       unitPriceMinor,
       lineTotalMinor: unitPriceMinor * line.quantity,
     })
+    offerLines.push(promotionLine(match.product, match.variant, line.quantity))
   }
   const subtotalMinor = items.reduce((total, item) => total + item.lineTotalMinor, 0)
-  const totalMinor = subtotalMinor + SHIPPING_FLAT_MINOR
-  if (totalMinor < MIN_ORDER_MINOR) return { ok: false, message: 'The order total is too low to pay online.' }
+  const couponCode = normalizeCode(offers.couponCode)
 
   const cartKey = await readCartKey()
   if (!cartKey) return { ok: false, message: 'Could not find your cart. Refresh the page and try again.' }
@@ -131,8 +126,9 @@ export async function startCheckout(rawCustomer: unknown, rawLines: unknown): Pr
 
   const orderId = crypto.randomUUID()
   const orderNumber = createOrderNumber()
+  let totalMinor: number
   try {
-    await getDatabase().begin(async (tx) => {
+    totalMinor = await getDatabase().begin(async (tx) => {
       await expireStaleOrders(tx)
 
       const [cart] = await tx<{ id: string; status: string }[]>`
@@ -153,10 +149,20 @@ export async function startCheckout(rawCustomer: unknown, rawLines: unknown): Pr
         FOR UPDATE`
       for (const order of previous) await releaseOrder(tx, order.id, 'cancelled')
 
+      // Priced after the earlier attempt is released, so a retry never counts its own use.
+      const priced = await priceOrderOffers(tx, { lines: offerLines, couponCode, email: customer.email, customerId: viewer?.id ?? null })
+      if (couponCode && priced.couponError) throw new CheckoutRejected(`Code ${couponCode}: ${priced.couponError} Remove it to continue.`)
+      const discountMinor = priced.itemDiscountMinor + priced.shippingDiscountMinor
+      const orderTotalMinor = subtotalMinor + SHIPPING_FLAT_MINOR - discountMinor
+      if (orderTotalMinor !== offers.expectedTotalMinor) {
+        throw new CheckoutRejected('The offers on your cart changed since the total was shown. Review the new total and pay again.')
+      }
+      if (orderTotalMinor < MIN_ORDER_MINOR) throw new CheckoutRejected('The order total is too low to pay online.')
+
       await tx`
         INSERT INTO commerce_orders (
           id, order_number, cart_id, customer_id, full_name, email, phone, shipping_address,
-          delivery_note, subtotal_minor, shipping_minor, total_minor, expires_at
+          delivery_note, subtotal_minor, shipping_minor, discount_minor, coupon_code, promotions, total_minor, expires_at
         ) VALUES (
           ${orderId}, ${orderNumber}, ${cart.id}, ${viewer?.id ?? null}, ${customer.fullName}, ${customer.email},
           ${customer.phone},
@@ -168,9 +174,17 @@ export async function startCheckout(rawCustomer: unknown, rawLines: unknown): Pr
             postalCode: customer.postalCode,
             country: customer.country,
           })},
-          ${customer.deliveryNote || null}, ${subtotalMinor}, ${SHIPPING_FLAT_MINOR}, ${totalMinor},
+          ${customer.deliveryNote || null}, ${subtotalMinor}, ${SHIPPING_FLAT_MINOR}, ${discountMinor},
+          ${priced.deductions.some((deduction) => deduction.code === couponCode) ? couponCode : null},
+          ${tx.json(priced.deductions)}, ${orderTotalMinor},
           now() + ${`${PAYMENT_WINDOW_MINUTES} minutes`}::interval
         )`
+      // Each use is held while the shopper pays, and released with the order if they do not.
+      for (const deduction of priced.deductions) {
+        await tx`
+          INSERT INTO commerce_promotion_redemptions (promotion_id, order_id, email, customer_id, discount_minor)
+          VALUES (${deduction.promotionId}, ${orderId}, ${customer.email.toLowerCase()}, ${viewer?.id ?? null}, ${deduction.amountMinor})`
+      }
 
       // Items are already sorted by SKU, so inventory rows lock in a consistent order.
       for (const item of items) {
@@ -194,6 +208,7 @@ export async function startCheckout(rawCustomer: unknown, rawLines: unknown): Pr
             ${item.quantity}, ${item.unitPriceMinor}, ${item.lineTotalMinor}, ${Boolean(stock)}
           )`
       }
+      return orderTotalMinor
     })
   } catch (error) {
     if (error instanceof CheckoutRejected) return { ok: false, message: error.message }

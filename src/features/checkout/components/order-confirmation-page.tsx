@@ -6,6 +6,7 @@ import { ButtonLink } from '@/components/ui/button'
 import { FULFILMENT_LABEL, ORDER_STATUS_LABEL } from '@/features/orders/model'
 import { OrderTracker } from '@/features/orders/components/order-tracker'
 import { getViewableOrder } from '@/features/orders/server/queries'
+import { OfferRows } from '@/features/promotions/components/coupon'
 import { formatINRMinor } from '@/lib/utils/format'
 
 const HEADINGS = {
@@ -84,6 +85,7 @@ export async function OrderConfirmationPage({ orderNumber }: { orderNumber: unkn
             </ul>
             <dl className="mt-5 space-y-2 text-sm">
               <div className="flex justify-between"><dt className="text-muted">Subtotal</dt><dd className="text-navy">{formatINRMinor(order.subtotalMinor)}</dd></div>
+              <OfferRows deductions={order.offers} />
               <div className="flex justify-between"><dt className="text-muted">Delivery</dt><dd className="text-navy">{order.shippingMinor === 0 ? 'Free' : formatINRMinor(order.shippingMinor)}</dd></div>
             </dl>
             <div className="mt-4 flex justify-between border-t border-line pt-5">

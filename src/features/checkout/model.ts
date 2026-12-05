@@ -39,6 +39,21 @@ const MAX_LENGTH: Record<keyof CheckoutCustomer, number> = {
   deliveryNote: 500,
 }
 
+/** Cart lines sent from the browser, checked and sorted by SKU. Null when anything is off. */
+export function parseLines(input: unknown) {
+  if (!Array.isArray(input) || !input.length || input.length > 50) return null
+  const lines: Array<{ sku: string; quantity: number }> = []
+  for (const line of input) {
+    const sku = (line as { sku?: unknown })?.sku
+    const quantity = (line as { quantity?: unknown })?.quantity
+    if (typeof sku !== 'string' || !sku || sku.length > 191) return null
+    if (typeof quantity !== 'number' || !Number.isInteger(quantity) || quantity < 1 || quantity > 99) return null
+    if (lines.some((existing) => existing.sku === sku)) return null
+    lines.push({ sku, quantity })
+  }
+  return lines.sort((a, b) => a.sku.localeCompare(b.sku))
+}
+
 /** Trims every field and drops anything that is not a known string field. */
 export function normalizeCustomer(input: unknown): CheckoutCustomer {
   const source = (input && typeof input === 'object' ? input : {}) as Record<string, unknown>

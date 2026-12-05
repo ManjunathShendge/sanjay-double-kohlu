@@ -11,6 +11,8 @@ export interface EmailOrder {
   items: Array<{ productName: string; variantLabel: string; quantity: number; lineTotalMinor: number }>
   subtotalMinor: number
   shippingMinor: number
+  /** Offers applied when the order was placed. */
+  offers?: Array<{ name: string; code: string | null; amountMinor: number }>
   totalMinor: number
   courier?: string | null
   trackingNumber?: string | null
@@ -56,6 +58,7 @@ function itemsTable(order: EmailOrder) {
 <td style="padding:10px 0;border-bottom:1px solid #e4dac5;font-size:14px;color:#13205a;text-align:right;white-space:nowrap">${inr(item.lineTotalMinor)}</td></tr>`).join('')
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${rows}
 <tr><td style="padding:10px 0 2px;font-size:13px;color:#63667a">Subtotal</td><td style="padding:10px 0 2px;font-size:13px;text-align:right">${inr(order.subtotalMinor)}</td></tr>
+${(order.offers ?? []).map((offer) => `<tr><td style="padding:2px 0;font-size:13px;color:#85641a">${escapeHtml(offer.name)}${offer.code ? ` (${escapeHtml(offer.code)})` : ''}</td><td style="padding:2px 0;font-size:13px;color:#85641a;text-align:right">−${inr(offer.amountMinor)}</td></tr>`).join('')}
 <tr><td style="padding:2px 0;font-size:13px;color:#63667a">Delivery</td><td style="padding:2px 0;font-size:13px;text-align:right">${order.shippingMinor ? inr(order.shippingMinor) : 'Free'}</td></tr>
 <tr><td style="padding:10px 0;font-size:16px;color:#13205a;border-top:1px solid #e4dac5"><strong>Total paid</strong></td><td style="padding:10px 0;font-size:16px;color:#13205a;text-align:right;border-top:1px solid #e4dac5"><strong>${inr(order.totalMinor)}</strong></td></tr></table>`
 }

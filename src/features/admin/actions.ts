@@ -1,14 +1,16 @@
 'use server'
 
+import { updateTag } from 'next/cache'
 import { after } from 'next/server'
 
 import { sendOrderShippedEmail } from '@/features/notifications/server/order-emails'
+import { PROMOTIONS_TAG, changePromotionStatus, duplicatePromotion, savePromotion, type SavePromotionResult } from '@/features/promotions/server/promotions'
 
 import { getAdmin } from './server/auth'
 import { changeFulfilment, resolveReview, saveStaffNote, type AdminActionResult } from './server/orders'
 import { setStock, untrackStock } from './server/stock'
 
-const NOT_ALLOWED: AdminActionResult = { ok: false, message: 'Your session has ended or you do not have access. Sign in again.' }
+const NOT_ALLOWED = { ok: false as const, message: 'Your session has ended or you do not have access. Sign in again.' }
 
 // Every action re-checks staff access; the page check alone is not enough.
 
@@ -51,4 +53,25 @@ export async function untrackStockAction(input: { sku: unknown }): Promise<Admin
   const admin = await getAdmin()
   if (!admin) return NOT_ALLOWED
   return untrackStock({ ...input, actorEmail: admin.email })
+}
+
+/** Shopper carts price offers from a cache; clear it whenever an offer changes. */
+function refreshOffers(result: SavePromotionResult) {
+  if (result.ok) updateTag(PROMOTIONS_TAG)
+  return result
+}
+
+export async function savePromotionAction(input: { id?: unknown; promotion: unknown; activate?: boolean }): Promise<SavePromotionResult> {
+  if (!await getAdmin()) return NOT_ALLOWED
+  return refreshOffers(await savePromotion(input))
+}
+
+export async function changePromotionStatusAction(input: { id: unknown; change: unknown }): Promise<SavePromotionResult> {
+  if (!await getAdmin()) return NOT_ALLOWED
+  return refreshOffers(await changePromotionStatus(input))
+}
+
+export async function duplicatePromotionAction(input: { id: unknown }): Promise<SavePromotionResult> {
+  if (!await getAdmin()) return NOT_ALLOWED
+  return duplicatePromotion(input)
 }

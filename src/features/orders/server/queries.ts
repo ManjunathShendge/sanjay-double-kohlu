@@ -2,6 +2,7 @@ import 'server-only'
 
 import { getDatabase, hasDatabaseConfig } from '@/lib/database/postgres'
 import { getCurrentCustomer } from '@/features/auth/server/session'
+import type { Deduction } from '@/features/promotions/model'
 import { isOrderNumber, type FulfilmentStatus, type OrderStatus } from '../model'
 import { readRecentOrderIds } from './orders'
 
@@ -33,6 +34,8 @@ export interface OrderDetails {
   deliveryNote: string | null
   subtotalMinor: number
   shippingMinor: number
+  /** The offers applied, as they were when the order was placed. */
+  offers: Deduction[]
   totalMinor: number
   createdAt: Date
   paidAt: Date | null
@@ -74,12 +77,13 @@ export async function getViewableOrder(orderNumber: unknown): Promise<OrderDetai
     delivery_note: string | null
     subtotal_minor: string
     shipping_minor: string
+    promotions: Deduction[]
     total_minor: string
     created_at: Date
     paid_at: Date | null
   }[]>`
     SELECT id, order_number, status, fulfilment_status, courier, tracking_number, tracking_url, shipped_at, delivered_at, full_name, email, phone, shipping_address, delivery_note,
-      subtotal_minor, shipping_minor, total_minor, created_at, paid_at
+      subtotal_minor, shipping_minor, promotions, total_minor, created_at, paid_at
     FROM commerce_orders
     WHERE order_number = ${orderNumber}
       AND (id = ANY(${recentIds}::uuid[]) OR (${customer?.id ?? null}::uuid IS NOT NULL AND customer_id = ${customer?.id ?? null}::uuid))`
@@ -115,6 +119,7 @@ export async function getViewableOrder(orderNumber: unknown): Promise<OrderDetai
     deliveryNote: order.delivery_note,
     subtotalMinor: Number(order.subtotal_minor),
     shippingMinor: Number(order.shipping_minor),
+    offers: order.promotions,
     totalMinor: Number(order.total_minor),
     createdAt: order.created_at,
     paidAt: order.paid_at,

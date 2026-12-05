@@ -39,7 +39,12 @@ interface CartContextValue {
   clear: () => void
   /** Sends any quantity change still waiting to be saved, and resolves once it is stored. */
   flushPendingSaves: () => Promise<void>
+  couponCode: string
+  /** Pass an empty string to remove the code. */
+  setCouponCode: (code: string) => void
 }
+
+const COUPON_STORAGE_KEY = `${CART_STORAGE_KEY}:coupon`
 
 const CartContext = createContext<CartContextValue | null>(null)
 
@@ -47,12 +52,15 @@ export function CartProvider({ children, products: shopProducts }: { children: R
   const [storedLines, setStoredLines] = useState<StoredCartLine[]>([])
   const [isHydrated, setIsHydrated] = useState(false)
   const [isOpen, setIsOpen] = useState(false)
+  // The code the shopper entered. The server decides whether it applies.
+  const [couponCode, setCouponCode] = useState('')
   const openCart = useCallback(() => setIsOpen(true), [])
   const closeCart = useCallback(() => setIsOpen(false), [])
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
       try {
+        setCouponCode(window.localStorage.getItem(COUPON_STORAGE_KEY) ?? '')
         const localLines = parseStoredCart(window.localStorage.getItem(CART_STORAGE_KEY))
         // Browser storage mirrors the saved cart after every change, so an empty one means
         // there is nothing to load. Skipping the call keeps most page views off the server.
@@ -89,10 +97,12 @@ export function CartProvider({ children, products: shopProducts }: { children: R
         version: CART_STORAGE_VERSION,
         lines: storedLines,
       }))
+      if (couponCode) window.localStorage.setItem(COUPON_STORAGE_KEY, couponCode)
+      else window.localStorage.removeItem(COUPON_STORAGE_KEY)
     } catch {
       // Keep cart operations usable when browser storage is unavailable.
     }
-  }, [isHydrated, storedLines])
+  }, [isHydrated, storedLines, couponCode])
 
   const lines = useMemo(() => resolveCartLines(shopProducts, storedLines), [shopProducts, storedLines])
   const count = useMemo(() => lines.reduce((total, line) => total + line.quantity, 0), [lines])
@@ -169,6 +179,7 @@ export function CartProvider({ children, products: shopProducts }: { children: R
     pendingSaves.current.clear()
     latestQuantity.current.clear()
     setStoredLines([])
+    setCouponCode('')
     void clearCartAction()
   }, [])
 
@@ -186,7 +197,9 @@ export function CartProvider({ children, products: shopProducts }: { children: R
     removeItem,
     clear,
     flushPendingSaves,
-  }), [shopProducts, lines, count, cartSubtotalMinor, isHydrated, isOpen, openCart, closeCart, addItem, setQuantity, removeItem, clear, flushPendingSaves])
+    couponCode,
+    setCouponCode,
+  }), [shopProducts, lines, count, cartSubtotalMinor, isHydrated, isOpen, openCart, closeCart, addItem, setQuantity, removeItem, clear, flushPendingSaves, couponCode])
 
   return <CartContext value={value}>{children}</CartContext>
 }

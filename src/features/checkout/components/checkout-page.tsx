@@ -17,6 +17,7 @@ import {
 } from '@/features/checkout/model'
 import { SHIPPING_FLAT_MINOR } from '@/features/orders/model'
 import { openRazorpayCheckout } from '@/features/payments/components/razorpay-checkout'
+import { CouponField, OfferRows, offerSavings, useCartQuote } from '@/features/promotions/components/coupon'
 import { checkPincodeAction } from '@/features/shipping/actions'
 import { normalizePincode, type PincodeCheck } from '@/features/shipping/pincodes'
 import { readSavedPincode, savePincode } from '@/features/shipping/saved-pincode'
@@ -27,7 +28,8 @@ type Errors = CheckoutErrors
 
 export function CheckoutPage() {
   const router = useRouter()
-  const { lines, subtotalMinor, isHydrated, clear, flushPendingSaves } = useCart()
+  const { lines, subtotalMinor, isHydrated, clear, flushPendingSaves, couponCode } = useCart()
+  const { quote, pending: quotePending, refresh: refreshQuote } = useCartQuote()
   // The pincode checked on a product page carries over. The form only renders after the cart hydrates.
   const [values, setValues] = useState<Customer>(() => ({ ...EMPTY_CUSTOMER, postalCode: readSavedPincode() }))
   const [delivery, setDelivery] = useState<PincodeCheck | null>(null)
@@ -38,7 +40,7 @@ export function CheckoutPage() {
   const hasUnavailable = lines.some((line) => !line.available)
   // A check result only counts while it matches the pincode currently in the field.
   const deliveryHere = delivery && delivery.status !== 'invalid' && delivery.pincode === normalizePincode(values.postalCode) ? delivery : null
-  const totalMinor = subtotalMinor + SHIPPING_FLAT_MINOR
+  const totalMinor = subtotalMinor + SHIPPING_FLAT_MINOR - offerSavings(quote)
 
   function update(name: keyof Customer, value: string) {
     setValues((current) => ({ ...current, [name]: value }))
@@ -66,7 +68,7 @@ export function CheckoutPage() {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (submitting) return
-    if (!lines.length || hasUnavailable) return
+    if (!lines.length || hasUnavailable || quotePending) return
     const customer = normalizeCustomer(values)
     const nextErrors = validateCustomer(customer)
     if (!nextErrors.postalCode && deliveryHere?.status === 'unavailable') nextErrors.postalCode = deliveryHere.message
@@ -84,9 +86,12 @@ export function CheckoutPage() {
       const started = await startCheckoutAction(
         customer,
         lines.map((line) => ({ sku: line.sku, quantity: line.quantity })),
+        // The server re-prices the offers and stops if this is not the total on screen.
+        { couponCode, expectedTotalMinor: totalMinor },
       )
       if (!started.ok) {
         setSubmissionError(started.message)
+        refreshQuote()
         if (started.errors) showErrors(started.errors)
         setSubmitting(false)
         return
@@ -228,8 +233,8 @@ export function CheckoutPage() {
             </div>
           </section>
 
-          <button type="submit" disabled={submitting || hasUnavailable} className="mt-8 inline-flex h-14 w-full items-center justify-center gap-2 rounded-btn bg-navy px-6 text-label font-medium uppercase tracking-[0.18em] text-white disabled:cursor-not-allowed disabled:opacity-60">
-            {submitting ? 'Processing payment…' : `Pay ${formatINRMinor(totalMinor)}`}
+          <button type="submit" disabled={submitting || hasUnavailable || quotePending} className="mt-8 inline-flex h-14 w-full items-center justify-center gap-2 rounded-btn bg-navy px-6 text-label font-medium uppercase tracking-[0.18em] text-white disabled:cursor-not-allowed disabled:opacity-60">
+            {submitting ? 'Processing payment…' : quotePending ? 'Updating offers…' : `Pay ${formatINRMinor(totalMinor)}`}
           </button>
         </form>
 
@@ -245,12 +250,14 @@ export function CheckoutPage() {
           </ul>
           <dl className="mt-5 space-y-2 text-sm">
             <div className="flex items-center justify-between"><dt className="text-muted">Subtotal</dt><dd className="text-navy">{formatINRMinor(subtotalMinor)}</dd></div>
+            <OfferRows deductions={quote?.deductions} />
             <div className="flex items-center justify-between"><dt className="text-muted">Delivery</dt><dd className="text-navy">{SHIPPING_FLAT_MINOR === 0 ? 'Free' : formatINRMinor(SHIPPING_FLAT_MINOR)}</dd></div>
           </dl>
           <div className="mt-4 flex items-center justify-between border-t border-line pt-5">
             <span className="text-sm text-muted">Total</span>
             <span className="font-display text-2xl text-navy">{formatINRMinor(totalMinor)}</span>
           </div>
+          <CouponField quote={quote} pending={quotePending} />
           <div className="mt-5 flex items-start gap-2 border-t border-line pt-5 text-xs text-muted">
             <ShieldCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-gold-ink" />
             <span>Payments are processed by Razorpay. Card and bank details are never sent to this store.</span>

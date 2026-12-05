@@ -27,13 +27,13 @@ async function claim(orderNumber: string, column: EmailColumn): Promise<(EmailOr
   const [order] = await sql<{
     id: string; order_number: string; full_name: string; email: string; phone: string
     shipping_address: EmailOrder['address']; delivery_note: string | null
-    subtotal_minor: string; shipping_minor: string; total_minor: string
+    subtotal_minor: string; shipping_minor: string; total_minor: string; promotions: EmailOrder['offers']
     courier: string | null; tracking_number: string | null; tracking_url: string | null
   }[]>`
     UPDATE commerce_orders SET ${sql(column)} = now()
     WHERE order_number = ${orderNumber} AND status = 'paid' AND ${sql(column)} IS NULL
     RETURNING id, order_number, full_name, email, phone, shipping_address, delivery_note,
-      subtotal_minor, shipping_minor, total_minor, courier, tracking_number, tracking_url`
+      subtotal_minor, shipping_minor, promotions, total_minor, courier, tracking_number, tracking_url`
   if (!order) return null
   const items = await sql<{ product_name: string; variant_label: string; quantity: number; line_total_minor: string }[]>`
     SELECT product_name, variant_label, quantity, line_total_minor FROM commerce_order_items WHERE order_id = ${order.id} ORDER BY id`
@@ -47,6 +47,7 @@ async function claim(orderNumber: string, column: EmailColumn): Promise<(EmailOr
     deliveryNote: order.delivery_note,
     subtotalMinor: Number(order.subtotal_minor),
     shippingMinor: Number(order.shipping_minor),
+    offers: order.promotions,
     totalMinor: Number(order.total_minor),
     courier: order.courier,
     trackingNumber: order.tracking_number,

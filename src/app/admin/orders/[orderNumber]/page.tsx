@@ -9,6 +9,7 @@ import { FulfilmentPanel, ResolveReview, StaffNote } from '@/features/admin/comp
 import { requireAdmin } from '@/features/admin/server/auth'
 import { getAdminOrder, type AdminOrderDetails } from '@/features/admin/server/orders'
 import { FULFILMENT_ADMIN_LABEL, isFulfilmentStatus } from '@/features/orders/model'
+import { OfferRows } from '@/features/promotions/components/coupon'
 import { formatINRMinor } from '@/lib/utils/format'
 
 export const metadata: Metadata = { title: 'Order' }
@@ -92,6 +93,7 @@ async function OrderContent({ params }: Pick<PageProps<'/admin/orders/[orderNumb
             </ul>
             <dl className="mt-4 space-y-1.5 text-sm">
               <div className="flex justify-between"><dt className="text-muted">Subtotal</dt><dd className="text-navy">{formatINRMinor(order.subtotalMinor)}</dd></div>
+              <OfferRows deductions={order.offers} />
               <div className="flex justify-between"><dt className="text-muted">Delivery</dt><dd className="text-navy">{order.shippingMinor ? formatINRMinor(order.shippingMinor) : 'Free'}</dd></div>
               <div className="flex justify-between border-t border-line pt-2 text-base"><dt className="text-navy">Total</dt><dd className="font-display text-2xl text-navy">{formatINRMinor(order.totalMinor)}</dd></div>
             </dl>

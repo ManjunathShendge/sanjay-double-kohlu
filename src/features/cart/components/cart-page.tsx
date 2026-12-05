@@ -7,12 +7,15 @@ import { useState } from 'react'
 
 import { Container } from '@/components/ui/container'
 import { ButtonLink, buttonClasses } from '@/components/ui/button'
+import { CouponField, OfferRows, offerSavings, useCartQuote } from '@/features/promotions/components/coupon'
 import { formatINRMinor } from '@/lib/utils/format'
 
 import { useCart } from './cart-provider'
 
 export function CartPage() {
   const { lines, count, subtotalMinor, isHydrated, setQuantity, removeItem, clear } = useCart()
+  const { quote, pending } = useCartQuote()
+  const savings = offerSavings(quote)
   const [feedback, setFeedback] = useState('')
   const hasUnavailable = lines.some((line) => !line.available)
 
@@ -122,6 +125,15 @@ export function CartPage() {
               <span className="text-sm text-muted">Merchandise subtotal</span>
               <span className="font-display text-2xl text-navy">{formatINRMinor(subtotalMinor)}</span>
             </div>
+            {savings > 0 && (
+              <dl className="mt-3 space-y-2 text-sm">
+                <OfferRows deductions={quote?.deductions} />
+                <div className="flex items-center justify-between border-t border-line pt-3">
+                  <dt className="text-muted">After offers</dt><dd className="font-medium text-navy">{formatINRMinor(subtotalMinor - savings)}</dd>
+                </div>
+              </dl>
+            )}
+            <CouponField quote={quote} pending={pending} />
             <p className="mt-4 text-xs leading-relaxed text-muted">Delivery charges, taxes and final payable charges are not yet confirmed.</p>
             {hasUnavailable ? (
               <button type="button" disabled className="mt-6 inline-flex h-14 w-full items-center justify-center rounded-btn bg-line px-6 text-label font-medium uppercase tracking-[0.18em] text-muted">Remove unavailable items first</button>

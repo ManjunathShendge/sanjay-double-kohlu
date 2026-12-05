@@ -1,6 +1,7 @@
 import 'server-only'
 
 import { getDatabase } from '@/lib/database/postgres'
+import type { Deduction } from '@/features/promotions/model'
 import {
   isOrderNumber,
   validateFulfilmentChange,
@@ -133,6 +134,8 @@ export interface AdminOrderDetails {
   trackingUrl: string | null
   subtotalMinor: number
   shippingMinor: number
+  /** The offers applied, as they were when the order was placed. */
+  offers: Deduction[]
   totalMinor: number
   razorpayOrderId: string | null
   razorpayPaymentId: string | null
@@ -154,7 +157,7 @@ export async function getAdminOrder(orderNumber: unknown): Promise<AdminOrderDet
     needs_review: boolean; review_reason: string | null; full_name: string; email: string; phone: string
     shipping_address: AdminOrderDetails['address']; delivery_note: string | null; staff_note: string | null
     courier: string | null; tracking_number: string | null; tracking_url: string | null
-    subtotal_minor: string; shipping_minor: string; total_minor: string
+    subtotal_minor: string; shipping_minor: string; total_minor: string; promotions: Deduction[]
     razorpay_order_id: string | null; razorpay_payment_id: string | null; customer_id: string | null
     created_at: Date; paid_at: Date | null; packed_at: Date | null; shipped_at: Date | null; delivered_at: Date | null
   }[]>`SELECT * FROM commerce_orders WHERE order_number = ${orderNumber}`
@@ -185,6 +188,7 @@ export async function getAdminOrder(orderNumber: unknown): Promise<AdminOrderDet
     trackingUrl: order.tracking_url,
     subtotalMinor: Number(order.subtotal_minor),
     shippingMinor: Number(order.shipping_minor),
+    offers: order.promotions,
     totalMinor: Number(order.total_minor),
     razorpayOrderId: order.razorpay_order_id,
     razorpayPaymentId: order.razorpay_payment_id,

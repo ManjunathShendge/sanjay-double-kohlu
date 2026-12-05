@@ -2,8 +2,8 @@
 
 import { confirmPayment, startCheckout } from './server/mutations'
 
-export async function startCheckoutAction(customer: unknown, lines: unknown) {
-  return startCheckout(customer, lines)
+export async function startCheckoutAction(customer: unknown, lines: unknown, offers?: { couponCode?: unknown; expectedTotalMinor?: unknown }) {
+  return startCheckout(customer, lines, offers)
 }
 
 export async function confirmPaymentAction(response: unknown) {

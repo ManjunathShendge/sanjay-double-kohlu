@@ -4,6 +4,8 @@ export interface CatalogVariant {
   label: string
   price: number
   mrp?: number
+  /** Net quantity such as "1 L" or "500 g", whatever the pack label says. Offers can target it. */
+  packSize?: string
   active: boolean
   caption?: string
   image?: CatalogImage
