@@ -4,6 +4,8 @@ import { defineQuery } from 'next-sanity'
 
 import { cachedSanity, publishedFetchOptions, type DynamicFetchOptions } from '@/sanity/lib/live'
 
+import type { Branch } from '../branches'
+
 // Editorial content from Sanity: blog, pages, FAQs and site settings.
 
 export const SITE_SETTINGS_QUERY = defineQuery(`
@@ -20,6 +22,15 @@ export const STOREFRONT_SETTINGS_QUERY = defineQuery(`{
     title, "slug": slug.current
   }
 }`)
+
+// Branches in the order set in the Studio. Hours fall back to the store hours in Site settings.
+export const LOCATIONS_QUERY = defineQuery(`
+  *[_type == "location" && defined(name) && defined(mapsUrl) && count(addresses) > 0] | order(sortOrder asc, name asc) {
+    "id": _id, name, "area": coalesce(area, ""), "pincode": coalesce(pincode, ""), addresses, mapsUrl,
+    "hours": coalesce(openingHours, *[_type == "siteSettings" && _id == "siteSettings"][0].businessHours),
+    "deliveryPoint": deliveryPoint == true, "featured": featured == true
+  }
+`)
 
 export const POLICY_PAGE_QUERY = defineQuery(`
   *[_type == "page" && kind == "policy" && slug.current == $slug][0] {
@@ -83,6 +94,11 @@ export interface StorefrontSettings {
 }
 
 /** Published store details. Empty fields stay empty; the UI hides them instead of showing placeholders. */
+export async function getLocations(): Promise<Branch[]> {
+  const { data } = await cachedSanity({ query: LOCATIONS_QUERY, ...publishedFetchOptions })
+  return data.map((branch) => ({ ...branch, addresses: branch.addresses ?? [], hours: branch.hours?.trim() || null }))
+}
+
 export async function getStorefrontSettings(): Promise<StorefrontSettings> {
   const { data } = await cachedSanity({ query: STOREFRONT_SETTINGS_QUERY, ...publishedFetchOptions })
   const settings = data?.settings

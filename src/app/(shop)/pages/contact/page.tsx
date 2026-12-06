@@ -6,8 +6,7 @@ import { Container } from '@/components/ui/container'
 import { ButtonLink } from '@/components/ui/button'
 import { PageIntro } from '@/features/content/components/page-intro'
 import { ContactForm } from '@/features/content/components/contact-form'
-import { getStorefrontSettings } from '@/features/content/server/queries'
-import { branches } from '@/features/content/branches'
+import { getLocations, getStorefrontSettings } from '@/features/content/server/queries'
 import { BranchCard } from '@/features/content/components/branch-card'
 
 export const metadata: Metadata = { title: 'Contact', description: 'Product questions, orders, gifting and wholesale enquiries for Sanjay Double Kohlu Brand.', alternates: { canonical: '/pages/contact' } }
@@ -15,7 +14,7 @@ export const metadata: Metadata = { title: 'Contact', description: 'Product ques
 type Detail = { icon: typeof Mail; title: string; text: string; href?: string }
 
 export default async function Page() {
-  const settings = await getStorefrontSettings()
+  const [settings, branches] = await Promise.all([getStorefrontSettings(), getLocations()])
   // Each detail appears once it is filled in under Sanity > Site settings.
   const details: Detail[] = []
   if (settings.supportEmail) details.push({ icon: Mail, title: 'Email', text: settings.supportEmail, href: `mailto:${settings.supportEmail}` })
@@ -55,7 +54,7 @@ export default async function Page() {
       </div>
       <ContactForm />
     </Container>
-    <section aria-labelledby="contact-locations-title" className="border-t border-line bg-parchment/40 py-16 md:py-24">
+    {branches.length > 0 && <section aria-labelledby="contact-locations-title" className="border-t border-line bg-parchment/40 py-16 md:py-24">
       <Container>
         <div className="mb-10 flex flex-col gap-5 md:mb-14 md:flex-row md:items-end md:justify-between">
           <div>
@@ -71,6 +70,6 @@ export default async function Page() {
           {branches.map(branch => <li key={branch.id}><BranchCard branch={branch} /></li>)}
         </ul>
       </Container>
-    </section>
+    </section>}
   </>
 }

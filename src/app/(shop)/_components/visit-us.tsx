@@ -3,15 +3,15 @@ import Link from 'next/link'
 
 import { Container, Section } from '@/components/ui/container'
 import { SectionHeading } from '@/components/ui/section-heading'
-import { branches } from '@/features/content/branches'
 import { BranchCard } from '@/features/content/components/branch-card'
+import { getLocations } from '@/features/content/server/queries'
 
-// The main address, the free home delivery point, and a west Delhi branch for spread.
-const featured = ['vishwas-nagar', 'shahdara', 'tri-nagar'] as const
-const picks = featured.flatMap(id => branches.filter(b => b.id === id))
-
-/** Three locations on the home page; swipeable below desktop, a three-column row above it. */
-export function VisitUs() {
+/** Up to three locations chosen in the Studio; swipeable below desktop, a three-column row above it. */
+export async function VisitUs() {
+  const branches = await getLocations()
+  if (!branches.length) return null
+  const featured = branches.filter(b => b.featured)
+  const picks = (featured.length ? featured : branches).slice(0, 3)
   return (
     <Section aria-labelledby="visit-us-title">
       <Container>

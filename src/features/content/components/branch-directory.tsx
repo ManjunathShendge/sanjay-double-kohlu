@@ -4,7 +4,7 @@ import { MapPin, Search, X } from 'lucide-react'
 import { useId, useState } from 'react'
 
 import { cn } from '@/lib/utils/format'
-import { branches } from '../branches'
+import type { Branch } from '../branches'
 import { BranchCard } from './branch-card'
 
 type Filter = 'all' | 'branches' | 'delivery'
@@ -14,7 +14,7 @@ const filters: { value: Filter; label: string }[] = [
   { value: 'delivery', label: 'Delivery point' },
 ]
 
-export function BranchDirectory() {
+export function BranchDirectory({ branches }: { branches: Branch[] }) {
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<Filter>('all')
   const searchId = useId()

@@ -113,6 +113,23 @@ export type ProductVariant = {
   isActive?: boolean;
 };
 
+export type Location = {
+  _id: string;
+  _type: "location";
+  _createdAt: string;
+  _updatedAt: string;
+  _rev: string;
+  name: string;
+  area?: string;
+  addresses: Array<string>;
+  pincode: string;
+  mapsUrl: string;
+  openingHours?: string;
+  deliveryPoint?: boolean;
+  featured?: boolean;
+  sortOrder?: number;
+};
+
 export type DeliverySettings = {
   _id: string;
   _type: "deliverySettings";
@@ -471,6 +488,7 @@ export type AllSanitySchemaTypes =
   | ProductReference
   | BundleItem
   | ProductVariant
+  | Location
   | DeliverySettings
   | SiteSettings
   | Review
@@ -814,6 +832,21 @@ export type STOREFRONT_SETTINGS_QUERY_RESULT = {
 };
 
 // Source: src/features/content/server/queries.ts
+// Variable: LOCATIONS_QUERY
+// Query: *[_type == "location" && defined(name) && defined(mapsUrl) && count(addresses) > 0] | order(sortOrder asc, name asc) {    "id": _id, name, "area": coalesce(area, ""), "pincode": coalesce(pincode, ""), addresses, mapsUrl,    "hours": coalesce(openingHours, *[_type == "siteSettings" && _id == "siteSettings"][0].businessHours),    "deliveryPoint": deliveryPoint == true, "featured": featured == true  }
+export type LOCATIONS_QUERY_RESULT = Array<{
+  id: string;
+  name: string;
+  area: string | "";
+  pincode: string;
+  addresses: Array<string>;
+  mapsUrl: string;
+  hours: string | null;
+  deliveryPoint: boolean | false;
+  featured: boolean | false;
+}>;
+
+// Source: src/features/content/server/queries.ts
 // Variable: POLICY_PAGE_QUERY
 // Query: *[_type == "page" && kind == "policy" && slug.current == $slug][0] {    _id, title, "slug": slug.current, body, seo, _updatedAt  }
 export type POLICY_PAGE_QUERY_RESULT = {
@@ -957,6 +990,7 @@ declare global {
     '\n  *[_type == "product" && defined(slug.current) && count(variants[sku in $skus]) > 0] {\n  _id, title, titleHindi, "slug": slug.current, shortDescription, intendedUse,\n  "collectionIds": coalesce(collections[]._ref, []),\n  "image": images[0]{alt, "url": asset->url}, seo{metaTitle, metaDescription, noIndex},\n  variants[]{sku, label, netQuantity, price, mrp, isActive}\n}\n': CART_PRODUCTS_QUERY_RESULT;
     '\n  *[_type == "siteSettings" && _id == "siteSettings"][0]\n': SITE_SETTINGS_QUERY_RESULT;
     '{\n  "settings": *[_type == "siteSettings" && _id == "siteSettings"][0] {\n    announcement, supportEmail, salesEmail, phoneNumbers, whatsappNumber, address, businessHours, fssaiLicence,\n    "socialLinks": socialLinks[defined(url)] { platform, url }\n  },\n  "policies": *[_type == "page" && kind == "policy" && defined(slug.current)] | order(title asc) {\n    title, "slug": slug.current\n  }\n}': STOREFRONT_SETTINGS_QUERY_RESULT;
+    '\n  *[_type == "location" && defined(name) && defined(mapsUrl) && count(addresses) > 0] | order(sortOrder asc, name asc) {\n    "id": _id, name, "area": coalesce(area, ""), "pincode": coalesce(pincode, ""), addresses, mapsUrl,\n    "hours": coalesce(openingHours, *[_type == "siteSettings" && _id == "siteSettings"][0].businessHours),\n    "deliveryPoint": deliveryPoint == true, "featured": featured == true\n  }\n': LOCATIONS_QUERY_RESULT;
     '\n  *[_type == "page" && kind == "policy" && slug.current == $slug][0] {\n    _id, title, "slug": slug.current, body, seo, _updatedAt\n  }\n': POLICY_PAGE_QUERY_RESULT;
     '\n  *[_type == "page" && slug.current == $slug][0] {\n    _id, title, "slug": slug.current, kind, body, seo\n  }\n': PAGE_QUERY_RESULT;
     '\n  *[_type == "page" && defined(slug.current)]{ "slug": slug.current, kind }\n': PAGE_SLUGS_QUERY_RESULT;

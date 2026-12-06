@@ -34,6 +34,7 @@
     "catalog:import-shopify-collections": "sanity exec scripts/import-shopify-collections.ts --with-user-token --",
     "catalog:remove-samples": "sanity exec scripts/remove-sample-catalog.ts --with-user-token --",
     "content:seed-pages": "sanity exec scripts/seed-store-pages.ts --with-user-token --",
+    "content:seed-locations": "sanity exec scripts/seed-locations.ts --with-user-token --",
     "content:seed-posts": "sanity exec scripts/seed-demo-posts.ts --with-user-token --"
   },
   "dependencies": {

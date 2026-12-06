@@ -3,16 +3,17 @@ import Link from 'next/link'
 import { ArrowDown, ArrowUpRight, ChevronRight, MapPin } from 'lucide-react'
 
 import { Container } from '@/components/ui/container'
-import { branches } from '@/features/content/branches'
 import { BranchDirectory } from '@/features/content/components/branch-directory'
+import { getLocations } from '@/features/content/server/queries'
 
 export const metadata: Metadata = {
   title: 'Our Locations',
-  description: 'Find Sanjay Double Kohlu branches across Delhi. Browse addresses and Google Maps directions for Vishwas Nagar, Seema Puri, Brahmpuri, Bawana, Mayur Vihar, Shahdara and Tri Nagar.',
+  description: 'Find Sanjay Double Kohlu branches across Delhi, with addresses, opening hours and Google Maps directions.',
   alternates: { canonical: '/pages/locations' },
 }
 
-export default function LocationsPage() {
+export default async function LocationsPage() {
+  const branches = await getLocations()
   return (
     <>
       <Container>
@@ -55,7 +56,7 @@ export default function LocationsPage() {
       </section>
 
       <section id="branches" aria-labelledby="directory-heading" className="scroll-mt-44 py-12 md:py-18">
-        <Container><BranchDirectory /></Container>
+        <Container><BranchDirectory branches={branches} /></Container>
       </section>
 
       <Container className="pb-16 md:pb-24">
