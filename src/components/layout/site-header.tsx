@@ -1,7 +1,7 @@
 'use client'
 
 import { AnimatePresence, motion, useMotionValueEvent, useScroll } from 'framer-motion'
-import { ChevronDown, ChevronRight, Info, LayoutGrid, Mail, Menu, Package, Search, ShoppingBag, User, X } from 'lucide-react'
+import { ChevronDown, ChevronRight, Info, LayoutGrid, Mail, MapPin, Menu, Package, Search, ShoppingBag, User, X } from 'lucide-react'
 import Link from 'next/link'
 import { useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -21,6 +21,7 @@ interface NavLink {
 
 const pageLinks: NavLink[] = [
   { label: 'About Us', href: '/pages/our-story' },
+  { label: 'Our Locations', href: '/pages/locations' },
   { label: 'Contact Us', href: '/pages/contact' },
 ]
 
@@ -370,6 +371,13 @@ function MobileMenu({
                   ))}
                 </ul>
               </nav>
+
+              <Link href="/pages/locations" onClick={onClose}
+                className="mt-5 flex min-h-13 items-center gap-3 rounded-btn border border-line bg-surface px-4 py-3 text-sm font-medium text-navy transition-colors hover:border-gold hover:bg-gold-soft">
+                <MapPin aria-hidden className="size-5 text-gold-ink" strokeWidth={1.5} />
+                Our Locations
+                <ChevronRight aria-hidden className="ml-auto size-4" />
+              </Link>
 
               <p className="mb-3 mt-8 text-micro font-medium uppercase tracking-[0.28em] text-gold-ink">Categories</p>
               <ul className="grid grid-cols-2 gap-2">

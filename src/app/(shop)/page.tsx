@@ -20,6 +20,7 @@ import { OurStory } from './_components/our-story'
 import { PromiseBand } from './_components/promise-band'
 import { PromoBento } from './_components/promo-bento'
 import { ShopByUse, type UseCard } from './_components/shop-by-use'
+import { VisitUs } from './_components/visit-us'
 import { WhyUs } from './_components/why-us'
 import { uses } from './_data/home'
 import { sampleReviews } from './_data/sample-reviews'
@@ -87,6 +88,7 @@ export default async function HomePage() {
     {/* Invented sample reviews preview the design under `next dev` only, until real ones exist. */}
     <Reviews reviews={reviews.length || process.env.NODE_ENV !== 'development' ? reviews : sampleReviews} sample={!reviews.length && process.env.NODE_ENV === 'development'} />
     <OurStory />
+    <VisitUs />
     <Journal posts={posts} />
     <HomeFaq phone={settings.phoneNumbers[0] ?? null} email={settings.supportEmail} />
   </>

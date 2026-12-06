@@ -13,10 +13,12 @@ const helpLinks = [
   { label: 'FAQ', href: '/pages/faqs' },
   { label: 'Contact', href: '/pages/contact' },
   { label: 'My orders', href: '/account' },
+  { label: 'Delete account', href: '/pages/delete-account' },
 ]
 
 const companyLinks = [
   { label: 'Our Story', href: '/pages/our-story' },
+  { label: 'Our Locations', href: '/pages/locations' },
   { label: 'Wholesale enquiries', href: '/pages/contact' },
 ]
 

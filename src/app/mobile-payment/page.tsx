@@ -1,24 +1,32 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 import { openRazorpayCheckout } from '@/features/payments/components/razorpay-checkout'
 import { confirmPaymentAction } from '@/features/checkout/actions'
 import type { StartCheckoutResult } from '@/features/checkout/server/mutations'
 
 type Payment = Extract<StartCheckoutResult, { ok: true }>['payment']
+type Payload = { orderNumber: string; payment: Payment }
+
+/** The app passes the order in the URL fragment, which never reaches the server. */
+function parse(hash: string): Payload | null {
+  try {
+    const data = JSON.parse(decodeURIComponent(hash.slice(1)))
+    if (!/^SDK-[A-HJ-NP-Z2-9]{8}$/.test(data.orderNumber) || typeof data.payment?.keyId !== 'string' || typeof data.payment?.razorpayOrderId !== 'string' || !Number.isSafeInteger(data.payment.amountMinor) || data.payment.amountMinor < 1) return null
+    return data
+  } catch { return null }
+}
+const subscribe = (onChange: () => void) => { window.addEventListener('hashchange', onChange); return () => window.removeEventListener('hashchange', onChange) }
+
 export default function MobilePayment() {
-  const [payload, setPayload] = useState<{ orderNumber: string; payment: Payment } | null>(null)
-  const [message, setMessage] = useState('Loading your payment…')
+  const hash = useSyncExternalStore(subscribe, () => window.location.hash, () => null)
+  const payload = hash === null ? null : parse(hash)
+  const [status, setMessage] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [complete, setComplete] = useState(false)
-  useEffect(() => {
-    try {
-      const data = JSON.parse(decodeURIComponent(window.location.hash.slice(1)))
-      window.history.replaceState(null, '', '/mobile-payment')
-      if (!/^SDK-[A-HJ-NP-Z2-9]{8}$/.test(data.orderNumber) || typeof data.payment?.keyId !== 'string' || typeof data.payment?.razorpayOrderId !== 'string' || !Number.isSafeInteger(data.payment.amountMinor) || data.payment.amountMinor < 1) throw new Error()
-      setPayload(data); setMessage('Continue to Razorpay to pay securely. You will return to the app to view your order.')
-    } catch { setMessage('Open payment from your cart in the app. This payment link is missing or expired.') }
-  }, [])
+  const message = status ?? (hash === null ? 'Loading your payment…' : payload
+    ? 'Continue to Razorpay to pay securely. You will return to the app to view your order.'
+    : 'Open payment from your cart in the app. This payment link is missing or expired.')
   async function pay() {
     if (!payload || busy) return
     setBusy(true)

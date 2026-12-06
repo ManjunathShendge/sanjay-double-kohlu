@@ -1,11 +1,14 @@
 import type { Metadata } from 'next'
-import { Clock, Mail, MapPin, MessageCircle, Phone } from 'lucide-react'
+import Link from 'next/link'
+import { ArrowRight, Clock, Mail, MapPin, MessageCircle, Phone } from 'lucide-react'
 
 import { Container } from '@/components/ui/container'
 import { ButtonLink } from '@/components/ui/button'
 import { PageIntro } from '@/features/content/components/page-intro'
 import { ContactForm } from '@/features/content/components/contact-form'
 import { getStorefrontSettings } from '@/features/content/server/queries'
+import { branches } from '@/features/content/branches'
+import { BranchCard } from '@/features/content/components/branch-card'
 
 export const metadata: Metadata = { title: 'Contact', description: 'Product questions, orders, gifting and wholesale enquiries for Sanjay Double Kohlu Brand.', alternates: { canonical: '/pages/contact' } }
 
@@ -52,5 +55,22 @@ export default async function Page() {
       </div>
       <ContactForm />
     </Container>
+    <section aria-labelledby="contact-locations-title" className="border-t border-line bg-parchment/40 py-16 md:py-24">
+      <Container>
+        <div className="mb-10 flex flex-col gap-5 md:mb-14 md:flex-row md:items-end md:justify-between">
+          <div>
+            <p className="text-xs uppercase tracking-[0.25em] text-gold-ink">Visit us in person</p>
+            <h2 id="contact-locations-title" className="mt-4 font-display text-4xl text-navy md:text-5xl">Our {branches.length} <em className="text-gold-ink">locations.</em></h2>
+            <p className="mt-4 max-w-lg text-sm leading-relaxed text-muted">Drop by any branch across Delhi, or use our Shahdara point for free home delivery.</p>
+          </div>
+          <Link href="/pages/locations" className="inline-flex min-h-12 shrink-0 items-center gap-3 self-start rounded-btn border border-navy px-6 py-3 text-sm font-medium text-navy transition-colors hover:bg-navy hover:text-white md:self-auto">
+            See them on the map<ArrowRight aria-hidden className="size-4" />
+          </Link>
+        </div>
+        <ul className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+          {branches.map(branch => <li key={branch.id}><BranchCard branch={branch} /></li>)}
+        </ul>
+      </Container>
+    </section>
   </>
 }

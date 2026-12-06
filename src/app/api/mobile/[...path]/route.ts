@@ -13,7 +13,8 @@ import { startCheckout } from '@/features/checkout/server/mutations'
 import { getViewableOrder } from '@/features/orders/server/queries'
 import { checkPincodeAction } from '@/features/shipping/actions'
 import { getSoldOutSkusAction } from '@/features/inventory/actions'
-import { getStorefrontSettings, getFaqs, getPage, getPosts, getPost } from '@/features/content/server/queries'
+import { getStorefrontSettings, getPage, getPosts, getPost } from '@/features/content/server/queries'
+import { faqGroups } from '@/features/content/faqs'
 import { publishedFetchOptions } from '@/sanity/lib/live'
 import { submitEnquiry } from '@/features/content/server/enquiries'
 import { readCustomerProfile, updateCustomerProfile, readProductReviews, saveProductReview } from '@/features/mobile/server/customer'
@@ -106,7 +107,8 @@ async function handle(request: Request, route: { params: Promise<{ path: string[
         } else if (key === 'cart') data = await cartQuote(url.searchParams.get('coupon') ?? '')
         else if (key === 'delivery') data = await checkPincodeAction(url.searchParams.get('pincode'))
         else if (key === 'settings') data = await getStorefrontSettings()
-        else if (key === 'faqs') data = await getFaqs(publishedFetchOptions)
+        // Same answers as the website's FAQ page.
+        else if (key === 'faqs') data = faqGroups.flatMap(g => g.items.map((faq, i) => ({ _id: `${g.id}-${i}`, ...faq })))
         else if (key === 'posts') data = await getPosts(publishedFetchOptions, Math.max(1, Math.min(10000, Number(url.searchParams.get('page')) || 1)))
         else if (path[0] === 'pages' && path.length === 2) data = await getPage(path[1], publishedFetchOptions)
         else if (path[0] === 'posts' && path.length === 2) data = await getPost(path[1], publishedFetchOptions)
