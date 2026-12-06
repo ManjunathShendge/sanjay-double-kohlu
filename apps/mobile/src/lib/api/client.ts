@@ -1,4 +1,5 @@
 import * as SecureStore from 'expo-secure-store';
+import * as WebBrowser from 'expo-web-browser';
 import { env } from '@/config/env';
 import { getSupabaseClient } from '@/lib/supabase/client';
 
@@ -8,6 +9,8 @@ export function apiOrigin() {
   if (!env.apiUrl) throw new Error('The store connection is unavailable. Please try again later.');
   return env.apiUrl;
 }
+/** Opens a page of the website in the in-app browser, for content designed only for the web. */
+export const openWebPage = (path: string) => WebBrowser.openBrowserAsync(`${apiOrigin()}${path}`);
 export async function shoppingKey(): Promise<string> {
   sessionPromise ??= (async () => {
     const stored = await SecureStore.getItemAsync('shopping-key');

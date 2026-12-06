@@ -12,7 +12,7 @@ import { useProfile, useSaveProfile } from '@/features/customer';
 import { ProductCard } from '@/features/catalog';
 import { clearOrderKeys } from '@/features/orders';
 import { getSupabaseClient } from '@/lib/supabase/client';
-import { api, resetShoppingSession } from '@/lib/api/client';
+import { api, openWebPage, resetShoppingSession } from '@/lib/api/client';
 import { type Product, type Customer, emptyCustomer } from '@/lib/api/types';
 import { validateCustomer, type Errors } from '@/lib/validation';
 
@@ -33,7 +33,7 @@ export function AccountScreen() {
     {session&&<View style={{gap:10}}><Section title="Your account"/>
       <RowLink icon="person-outline" title="Edit profile" onPress={()=>router.push('/profile')}/><RowLink icon="notifications-outline" title="Notifications" onPress={()=>router.push('/notifications')}/><RowLink icon="settings-outline" title="Account settings" onPress={()=>router.push('/settings')}/></View>}
     <View style={{gap:10}}><Section title="Help & information"/>
-      <RowLink icon="help-circle-outline" title="Help & FAQs" onPress={()=>router.push('/help')}/><RowLink icon="call-outline" title="Contact us" onPress={()=>router.push('/contact')}/><RowLink icon="leaf-outline" title="Our story" onPress={()=>router.push({pathname:'/pages/[slug]',params:{slug:'our-story'}})}/><RowLink icon="book-outline" title="Journal" onPress={()=>router.push('/blog')}/><RowLink icon="document-text-outline" title="Policies" onPress={()=>router.push('/policies')}/></View>
+      <RowLink icon="help-circle-outline" title="Help & FAQs" onPress={()=>router.push('/help')}/><RowLink icon="call-outline" title="Contact us" onPress={()=>router.push('/contact')}/><RowLink icon="leaf-outline" title="Our story" onPress={()=>void openWebPage('/pages/our-story')}/><RowLink icon="book-outline" title="Journal" onPress={()=>router.push('/blog')}/><RowLink icon="document-text-outline" title="Policies" onPress={()=>router.push('/policies')}/></View>
     {session&&<Action label="Sign out" icon="log-out-outline" secondary run={async()=>{const {error}=await getSupabaseClient().auth.signOut();if(error)throw error;await Promise.all([resetShoppingSession(),clearOrderKeys()]);client.clear();router.replace('/account');}}/>}
   </Page>;
 }

@@ -6,7 +6,7 @@ import { Alert, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensio
 import { Ionicons } from '@expo/vector-icons';
 import { Page, Heading, Section, Rail, Field, Chip, IconButton, RowLink, Stepper, State, Action, s } from '@/components/ui/shop';
 import { Button } from '@/components/ui/button';
-import { api } from '@/lib/api/client';
+import { api, openWebPage } from '@/lib/api/client';
 import { type Catalog, type Product, type Settings, type RichBlock, type Variant, money } from '@/lib/api/types';
 import { useHistory } from '@/lib/storage';
 import { digitsOnly } from '@/lib/validation';
@@ -81,7 +81,7 @@ export function HomeScreen() {
         <Text numberOfLines={2} style={[s.muted,{fontSize:12,lineHeight:16,textAlign:'center',color:c.text,fontFamily:f.medium}]}>{col.title}</Text>
       </Pressable>)}</Rail></>}
     {!!offers.length&&<><Section title="Offers for you" action="See all" onPress={()=>router.push('/shop')}/><Rail>{offers.slice(0,8).map(p=><ProductCard key={p.id} product={p} width={168}/>)}</Rail></>}
-    <Pressable onPress={()=>router.push({pathname:'/pages/[slug]',params:{slug:'our-story'}})} style={styles.promo}>
+    <Pressable onPress={()=>void openWebPage('/pages/our-story')} style={styles.promo}>
       <View style={{flex:1,gap:8,padding:20}}><Text style={[s.eyebrow,{color:c.goldLight}]}>Our craft</Text><Text style={[s.heading,{color:c.onPrimary}]}>Cold-pressed in the wooden kohlu</Text><Text style={[s.link,{color:c.goldLight}]}>Read our story →</Text></View>
       <Image source={require('../../../assets/brand/oil-pour.jpg')} contentFit="cover" style={{width:120}}/>
     </Pressable>

@@ -3,7 +3,7 @@
     "name": "Sanjay Double Kohlu",
     "slug": "sanjay-double-kohlu",
     "scheme": "sanjaykohlu",
-    "version": "0.1.0",
+    "version": "1.0.0",
     "orientation": "default",
     "platforms": [
       "ios",
@@ -14,7 +14,16 @@
       "expo-secure-store",
       "expo-web-browser",
       "expo-image",
-      "expo-font"
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 220,
+          "resizeMode": "contain",
+          "backgroundColor": "#F8F4EC"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true
@@ -27,7 +36,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#F8F4EC",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -37,6 +46,17 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "548911d9-60c6-4314-8cbb-25941053989f"
+      }
+    },
+    "owner": "manjutestseries"
   }
 }
