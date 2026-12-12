@@ -8,13 +8,11 @@ import Link from 'next/link'
 import { Ornament } from '@/components/ui/ornament'
 import { ProductVisual } from '@/features/catalog/components/product-visual'
 import type { CatalogImage } from '@/features/catalog/model'
-import { formatINR } from '@/lib/utils/format'
 
 export interface ShowcaseProduct {
   slug: string
   name: string
   image?: CatalogImage
-  price: number | null
 }
 
 const perks = [
@@ -79,7 +77,6 @@ export function LoginShowcase({ products, backdrop }: { products: ShowcaseProduc
                       <span className="absolute left-2 top-2 rounded-full bg-navy-ink/80 px-2 py-0.5 text-[0.65rem] font-medium uppercase tracking-[0.16em] text-gold-light backdrop-blur-sm">New</span>
                     </span>
                     <span className="mt-2.5 block truncate font-display text-lg leading-tight text-white transition-colors group-hover:text-gold-light">{product.name}</span>
-                    {product.price !== null && <span className="block text-xs text-white/60">from {formatINR(product.price)}</span>}
                   </Link>
                 </li>
               ))}

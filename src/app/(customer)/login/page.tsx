@@ -7,7 +7,6 @@ import { AuthPanel } from '@/features/auth/components/auth-panel'
 import { LoginShowcase } from '@/features/auth/components/login-showcase'
 import { authMode, loginErrorMessage, safeReturnTo } from '@/features/auth/model'
 import { getCurrentCustomer } from '@/features/auth/server/session'
-import { startingPrice } from '@/features/catalog/model'
 import { getNewestProducts } from '@/features/catalog/server/storefront'
 import { isGoogleSignInEnabled } from '@/lib/auth/providers'
 import { isCustomerAuthConfigured } from '@/lib/auth/server'
@@ -19,7 +18,7 @@ type Props = { searchParams: Promise<Record<string, string | string[] | undefine
 
 export default async function LoginPage(props: Props) {
   const newest = await getNewestProducts(3)
-  const products = newest.map((product) => ({ slug: product.slug, name: product.name, image: product.image, price: startingPrice(product) }))
+  const products = newest.map((product) => ({ slug: product.slug, name: product.name, image: product.image }))
 
   return (
     // Clip, not hidden: overflow-hidden would stop the sign-in card from sticking.
