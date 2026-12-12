@@ -1,19 +1,22 @@
 import type { Metadata } from 'next'
-import { ChevronRight, Search } from 'lucide-react'
+import { ChevronRight, Printer, Search } from 'lucide-react'
 import Link from 'next/link'
 import { Suspense } from 'react'
 
-import { FulfilmentBadge, PaymentBadge, ReviewBadge, formatAdminDate } from '@/features/admin/components/badges'
+import { DelayBadge, FulfilmentBadge, PaymentBadge, ReviewBadge, formatAdminDate } from '@/features/admin/components/badges'
 import { requireAdmin } from '@/features/admin/server/auth'
-import { getOrderSummary, listAdminOrders, orderView, type OrderView } from '@/features/admin/server/orders'
+import { PRINTABLE_VIEWS, getOrderSummary, listAdminOrders, orderView, type OrderView } from '@/features/admin/server/orders'
+import { deliveryOutlook, formatDeliveryDate } from '@/features/orders/model'
 import { formatINRMinor, cn } from '@/lib/utils/format'
 
 export const metadata: Metadata = { title: 'Orders' }
 
 const tabs: Array<{ view: OrderView; label: string; urgent?: boolean }> = [
-  { view: 'to-pack', label: 'To pack', urgent: true },
+  { view: 'new', label: 'New', urgent: true },
+  { view: 'packing', label: 'Packing' },
   { view: 'packed', label: 'Packed' },
-  { view: 'shipped', label: 'Shipped' },
+  { view: 'out-for-delivery', label: 'Out for delivery' },
+  { view: 'delayed', label: 'Delayed', urgent: true },
   { view: 'delivered', label: 'Delivered' },
   { view: 'review', label: 'Needs review', urgent: true },
   { view: 'unpaid', label: 'Awaiting payment' },
@@ -21,9 +24,11 @@ const tabs: Array<{ view: OrderView; label: string; urgent?: boolean }> = [
 ]
 
 const empty: Record<OrderView, string> = {
-  'to-pack': 'Nothing to pack. New paid orders appear here.',
-  packed: 'No packed orders are waiting to ship.',
-  shipped: 'No orders are on the way.',
+  new: 'No new orders. Paid orders appear here, ready to print and pack.',
+  packing: 'Nothing is being packed right now.',
+  packed: 'No packed orders are waiting to go out.',
+  'out-for-delivery': 'No orders are out for delivery.',
+  delayed: 'No orders are delayed or past their delivery date.',
   delivered: 'No delivered orders yet.',
   review: 'No payments need checking.',
   unpaid: 'No checkouts are waiting for payment.',
@@ -48,7 +53,7 @@ async function Orders({ searchParams }: Pick<PageProps<'/admin/orders'>, 'search
   const link = (next: Partial<{ view: OrderView; q: string; page: number }>) => {
     const search = new URLSearchParams()
     const nextView = next.view ?? view
-    if (nextView !== 'to-pack') search.set('view', nextView)
+    if (nextView !== 'new') search.set('view', nextView)
     const q = next.q ?? query
     if (q) search.set('q', q)
     if (next.page && next.page > 1) search.set('page', String(next.page))
@@ -61,10 +66,10 @@ async function Orders({ searchParams }: Pick<PageProps<'/admin/orders'>, 'search
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="font-display text-4xl text-navy sm:text-5xl">Orders</h1>
-          <p className="mt-1.5 text-sm text-muted">Pack, ship and track every order.</p>
+          <p className="mt-1.5 text-sm text-muted">Print, pack, deliver and track every order.</p>
         </div>
         <form action="/admin/orders" role="search" className="relative w-full max-w-sm">
-          {view !== 'to-pack' && <input type="hidden" name="view" value={view} />}
+          {view !== 'new' && <input type="hidden" name="view" value={view} />}
           <label htmlFor="order-search" className="sr-only">Search orders</label>
           <Search aria-hidden className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted" />
           <input id="order-search" name="q" defaultValue={query} placeholder="Order no., name, email or phone" className="h-12 w-full rounded-full border border-line bg-surface pl-11 pr-4 text-sm text-navy outline-none focus:border-gold" />
@@ -73,8 +78,8 @@ async function Orders({ searchParams }: Pick<PageProps<'/admin/orders'>, 'search
 
       <dl className="mt-8 grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[
-          { label: 'To pack now', value: String(counts['to-pack']), tone: counts['to-pack'] ? 'text-crimson' : 'text-navy' },
-          { label: 'Needs review', value: String(counts.review), tone: counts.review ? 'text-crimson' : 'text-navy' },
+          { label: 'New orders', value: String(counts.new), tone: counts.new ? 'text-crimson' : 'text-navy' },
+          { label: 'Delayed or overdue', value: String(counts.delayed), tone: counts.delayed ? 'text-crimson' : 'text-navy' },
           { label: `Today · ${sales.todayOrders} paid`, value: formatINRMinor(sales.todayMinor), tone: 'text-navy' },
           { label: `Last 7 days · ${sales.weekOrders} paid`, value: formatINRMinor(sales.weekMinor), tone: 'text-navy' },
         ].map((stat) => (
@@ -103,13 +108,25 @@ async function Orders({ searchParams }: Pick<PageProps<'/admin/orders'>, 'search
         <p className="mt-5 text-sm text-muted">Results for “{query}”. <Link href={link({ q: '', page: 1 })} className="text-gold-ink underline underline-offset-4">Clear search</Link></p>
       )}
 
+      {!query && PRINTABLE_VIEWS.includes(view) && counts[view] > 0 && (
+        <div className="mt-5 flex justify-end">
+          <a href={`/admin/orders/print?view=${view}`} target="_blank" rel="noreferrer"
+            className="inline-flex h-11 items-center gap-2 rounded-btn border border-navy px-4 text-xs font-medium uppercase tracking-[0.16em] text-navy transition-colors hover:bg-navy hover:text-white">
+            <Printer aria-hidden className="size-4" />Print {counts[view] === 1 ? 'slip' : `all ${Math.min(counts[view], 100)} slips`}
+          </a>
+        </div>
+      )}
+
       {orders.length === 0 ? (
         <p className="mt-6 rounded-card border border-dashed border-line bg-surface px-6 py-16 text-center text-muted">{query ? 'No orders match that search.' : empty[view]}</p>
       ) : (
         <ul className="mt-6 divide-y divide-line overflow-hidden rounded-card border border-line bg-surface">
-          {orders.map((order) => (
+          {orders.map((order) => {
+            const paid = order.status === 'paid'
+            const outlook = deliveryOutlook(order)
+            return (
             <li key={order.orderNumber}>
-              <Link href={`/admin/orders/${order.orderNumber}`} className="group grid gap-x-6 gap-y-2 px-5 py-4 transition-colors hover:bg-ivory md:grid-cols-[10rem_minmax(0,1fr)_7rem_8rem_8rem_1rem] md:items-center">
+              <Link href={`/admin/orders/${order.orderNumber}`} className="group grid gap-x-6 gap-y-2 px-5 py-4 transition-colors hover:bg-ivory md:grid-cols-[10rem_minmax(0,1fr)_7rem_8rem_11rem_1rem] md:items-center">
                 <span>
                   <span className="block font-mono text-sm font-medium text-navy">{order.orderNumber}</span>
                   <span className="block text-xs text-muted">{formatAdminDate(order.createdAt)}</span>
@@ -120,11 +137,16 @@ async function Orders({ searchParams }: Pick<PageProps<'/admin/orders'>, 'search
                 </span>
                 <span className="text-sm text-navy">{formatINRMinor(order.totalMinor)}<span className="block text-xs text-muted">{order.itemCount} {order.itemCount === 1 ? 'item' : 'items'}</span></span>
                 <span className="flex flex-wrap gap-1.5"><PaymentBadge status={order.status} />{order.needsReview && <ReviewBadge />}</span>
-                <span><FulfilmentBadge status={order.fulfilment} paid={order.status === 'paid'} /></span>
+                <span className="flex flex-col items-start gap-1">
+                  <span className="flex flex-wrap gap-1.5"><FulfilmentBadge status={order.fulfilment} paid={paid} />{paid && <DelayBadge outlook={outlook} />}</span>
+                  {paid && outlook.kind === 'expected' && <span className="text-xs text-muted">Due {formatDeliveryDate(outlook.date)}</span>}
+                  {paid && order.fulfilment === 'out_for_delivery' && order.deliveryPerson && <span className="text-xs text-muted">With {order.deliveryPerson}</span>}
+                </span>
                 <ChevronRight aria-hidden className="hidden size-4 text-muted transition-transform group-hover:translate-x-0.5 md:block" />
               </Link>
             </li>
-          ))}
+            )
+          })}
         </ul>
       )}
 

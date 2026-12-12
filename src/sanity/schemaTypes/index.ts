@@ -2,6 +2,7 @@ import type { SchemaTypeDefinition } from 'sanity'
 
 import { collection } from './documents/collection'
 import { deliverySettings } from './documents/deliverySettings'
+import { deliveryZone } from './documents/deliveryZone'
 import { faq } from './documents/faq'
 import { location } from './documents/location'
 import { page } from './documents/page'
@@ -25,6 +26,7 @@ export const schemaTypes: SchemaTypeDefinition[] = [
   review,
   siteSettings,
   deliverySettings,
+  deliveryZone,
   location,
   // Objects
   productVariant,

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 
-import { escapeHtml, newOrderAlertEmail, orderConfirmationEmail, orderShippedEmail, type EmailOrder } from '../src/features/notifications/templates'
+import { escapeHtml, newOrderAlertEmail, orderConfirmationEmail, orderDelayedEmail, orderDeliveredEmail, orderOutForDeliveryEmail, type EmailOrder } from '../src/features/notifications/templates'
 
 const order: EmailOrder = {
   orderNumber: 'SDK-7Q4M9XKP',
@@ -13,9 +13,9 @@ const order: EmailOrder = {
   subtotalMinor: 49800,
   shippingMinor: 0,
   totalMinor: 49800,
-  courier: 'Delhivery',
-  trackingNumber: 'AWB123',
-  trackingUrl: 'https://track.example/AWB123?a=1&b=2',
+  expectedOn: '2026-12-15',
+  deliveryPerson: 'Ramesh <b>',
+  deliveryPersonPhone: '9876543210',
 }
 const site = 'https://store.example'
 
@@ -28,13 +28,22 @@ assert.ok(confirmation.html.includes('12 MG Road &amp; &quot;Lane&quot;'))
 assert.ok(confirmation.html.includes('₹498'), 'totals are formatted in rupees')
 assert.ok(confirmation.text.includes('Kachi Ghani Mustard Oil (1 L) × 2'), 'plain-text version lists items')
 
-const shipped = orderShippedEmail(order, site)
-assert.ok(shipped.html.includes('AWB123'))
-assert.ok(shipped.html.includes('href="https://track.example/AWB123?a=1&amp;b=2"'), 'tracking link is escaped inside the attribute')
-assert.ok(!orderShippedEmail({ ...order, trackingUrl: null }, site).html.includes('Track your parcel'), 'no button without a link')
+assert.ok(confirmation.html.includes('Tuesday, 15 December'), 'the expected delivery date is shown')
+
+const out = orderOutForDeliveryEmail(order, site)
+assert.match(out.subject, /out for delivery/)
+assert.ok(out.html.includes('Ramesh &lt;b&gt;'), 'the delivery person is escaped')
+assert.ok(out.html.includes('tel:+919876543210'))
+assert.ok(out.html.includes('https://store.example/order-confirmation?order=SDK-7Q4M9XKP'), 'links to the order page')
+assert.ok(!orderOutForDeliveryEmail({ ...order, deliveryPerson: null }, site).html.includes('delivery person is'), 'no person line without a name')
+
+const delayed = orderDelayedEmail({ ...order, revisedOn: '2026-12-18' }, site)
+assert.ok(delayed.html.includes('Friday, 18 December') && delayed.text.includes('Friday, 18 December'), 'the revised date is shown')
+
+assert.match(orderDeliveredEmail(order, site).subject, /delivered/)
 
 const alert = newOrderAlertEmail(order, site)
 assert.ok(alert.html.includes('https://store.example/admin/orders/SDK-7Q4M9XKP'))
 assert.ok(alert.html.includes('Leave with &lt;b&gt;guard&lt;/b&gt;'), 'customer note is shown escaped to the owner')
 
-console.log('Order email checks passed: escaping, totals, tracking links and admin links.')
+console.log('Order email checks passed: escaping, totals, delivery dates, delivery person and admin links.')

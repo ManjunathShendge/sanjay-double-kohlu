@@ -10,7 +10,7 @@ import { OfferRows } from '@/features/promotions/components/coupon'
 import { formatINRMinor } from '@/lib/utils/format'
 
 const HEADINGS = {
-  paid: { eyebrow: 'Order confirmed', title: 'Thank you for your order', body: 'Your payment was received. We will contact you when your order is on its way.' },
+  paid: { eyebrow: 'Order confirmed', title: 'Thank you for your order', body: 'Your payment was received. Track each step of your delivery below.' },
   pending_payment: { eyebrow: 'Confirming payment', title: 'We are confirming your payment', body: 'This usually takes a few seconds. Refresh this page shortly. If money was debited, your order will be confirmed automatically.' },
   cancelled: { eyebrow: 'Payment not completed', title: 'This order was not paid', body: 'No payment was taken for this order. Your cart may still have your items.' },
   expired: { eyebrow: 'Payment not completed', title: 'This order was not paid', body: 'The payment window closed before a payment was received. Your cart may still have your items.' },
@@ -64,7 +64,7 @@ export async function OrderConfirmationPage({ orderNumber }: { orderNumber: unkn
           </div>
           <p className="text-xs text-muted sm:text-right">Status: {isPaid ? FULFILMENT_LABEL[order.fulfilment] : ORDER_STATUS_LABEL[order.status]}</p>
         </div>
-        {isPaid && <OrderTracker status={order.fulfilment} shipment={order.shipment} />}
+        {isPaid && <OrderTracker status={order.fulfilment} delivery={order.delivery} shipment={order.shipment} />}
 
         <div className="grid gap-8 pt-6 lg:grid-cols-[minmax(0,1fr)_16rem]">
           <section aria-labelledby="order-items">

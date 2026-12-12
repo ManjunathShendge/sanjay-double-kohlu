@@ -7,10 +7,24 @@ import { isOrderNumber, type FulfilmentStatus, type OrderStatus } from '../model
 import { readRecentOrderIds } from './orders'
 import { mobileContext } from '@/lib/mobile-context'
 
+/** What the customer sees about delivery. Delivery person details only while it is out. */
+export interface OrderDelivery {
+  /** YYYY-MM-DD, India time. */
+  expectedOn: string | null
+  /** Set while the order is delayed. */
+  revisedOn: string | null
+  deliveryPerson: string | null
+  deliveryPersonPhone: string | null
+  outForDeliveryAt: Date | null
+  deliveredAt: Date | null
+}
+
 export interface OrderSummary {
   orderNumber: string
   status: OrderStatus
   fulfilment: FulfilmentStatus
+  expectedOn: string | null
+  revisedOn: string | null
   totalMinor: number
   createdAt: Date
   itemCount: number
@@ -20,7 +34,9 @@ export interface OrderDetails {
   orderNumber: string
   status: OrderStatus
   fulfilment: FulfilmentStatus
+  /** Courier tracking from before own delivery; empty for newer orders. */
   shipment: { courier: string | null; trackingNumber: string | null; trackingUrl: string | null; shippedAt: Date | null; deliveredAt: Date | null }
+  delivery: OrderDelivery
   fullName: string
   email: string
   phone: string
@@ -72,6 +88,10 @@ export async function getViewableOrder(orderNumber: unknown): Promise<OrderDetai
     tracking_url: string | null
     shipped_at: Date | null
     delivered_at: Date | null
+    expected_on: string | null
+    revised_on: string | null
+    delivery_person: string | null
+    delivery_person_phone: string | null
     full_name: string
     email: string
     phone: string
@@ -84,7 +104,9 @@ export async function getViewableOrder(orderNumber: unknown): Promise<OrderDetai
     created_at: Date
     paid_at: Date | null
   }[]>`
-    SELECT id, order_number, status, fulfilment_status, courier, tracking_number, tracking_url, shipped_at, delivered_at, full_name, email, phone, shipping_address, delivery_note,
+    SELECT id, order_number, status, fulfilment_status, courier, tracking_number, tracking_url, shipped_at, delivered_at,
+      expected_delivery_on::text AS expected_on, revised_delivery_on::text AS revised_on, delivery_person, delivery_person_phone,
+      full_name, email, phone, shipping_address, delivery_note,
       subtotal_minor, shipping_minor, promotions, total_minor, created_at, paid_at
     FROM commerce_orders
     WHERE order_number = ${orderNumber}
@@ -103,6 +125,8 @@ export async function getViewableOrder(orderNumber: unknown): Promise<OrderDetai
   }[]>`
     SELECT sku, product_name, product_slug, variant_label, quantity, unit_price_minor, line_total_minor
     FROM commerce_order_items WHERE order_id = ${order.id} ORDER BY id`
+  // The delivery person's name and number are shared only while the parcel is with them.
+  const out = order.fulfilment_status === 'out_for_delivery'
 
   return {
     orderNumber: order.order_number,
@@ -113,6 +137,14 @@ export async function getViewableOrder(orderNumber: unknown): Promise<OrderDetai
       trackingNumber: order.tracking_number,
       trackingUrl: order.tracking_url,
       shippedAt: order.shipped_at,
+      deliveredAt: order.delivered_at,
+    },
+    delivery: {
+      expectedOn: order.expected_on,
+      revisedOn: order.revised_on,
+      deliveryPerson: out ? order.delivery_person : null,
+      deliveryPersonPhone: out ? order.delivery_person_phone : null,
+      outForDeliveryAt: order.shipped_at,
       deliveredAt: order.delivered_at,
     },
     fullName: order.full_name,
@@ -145,11 +177,14 @@ export async function listCustomerOrders(customerId: string): Promise<OrderSumma
     order_number: string
     status: OrderStatus
     fulfilment_status: FulfilmentStatus
+    expected_on: string | null
+    revised_on: string | null
     total_minor: string
     created_at: Date
     item_count: string
   }[]>`
-    SELECT o.order_number, o.status, o.fulfilment_status, o.total_minor, o.created_at,
+    SELECT o.order_number, o.status, o.fulfilment_status, o.expected_delivery_on::text AS expected_on,
+      o.revised_delivery_on::text AS revised_on, o.total_minor, o.created_at,
       COALESCE((SELECT SUM(quantity) FROM commerce_order_items i WHERE i.order_id = o.id), 0) AS item_count
     FROM commerce_orders o
     WHERE o.customer_id = ${customerId} AND o.status IN ('paid', 'pending_payment')
@@ -159,6 +194,8 @@ export async function listCustomerOrders(customerId: string): Promise<OrderSumma
     orderNumber: row.order_number,
     status: row.status,
     fulfilment: row.fulfilment_status,
+    expectedOn: row.expected_on,
+    revisedOn: row.revised_on,
     totalMinor: Number(row.total_minor),
     createdAt: row.created_at,
     itemCount: Number(row.item_count),

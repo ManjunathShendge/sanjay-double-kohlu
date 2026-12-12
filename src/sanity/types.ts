@@ -130,6 +130,18 @@ export type Location = {
   sortOrder?: number;
 };
 
+export type DeliveryZone = {
+  _id: string;
+  _type: "deliveryZone";
+  _createdAt: string;
+  _updatedAt: string;
+  _rev: string;
+  name: string;
+  pincodes: string;
+  days?: number;
+  estimate?: string;
+};
+
 export type DeliverySettings = {
   _id: string;
   _type: "deliverySettings";
@@ -137,14 +149,8 @@ export type DeliverySettings = {
   _updatedAt: string;
   _rev: string;
   coverage: "listed" | "everywhere";
-  zones?: Array<{
-    name: string;
-    pincodes: string;
-    estimate?: string;
-    _type: "deliveryZone";
-    _key: string;
-  }>;
   blockedPincodes?: string;
+  defaultDays?: number;
   defaultEstimate?: string;
   unavailableMessage?: string;
 };
@@ -291,6 +297,13 @@ export type CollectionReference = {
   [internalGroqTypeReferenceTo]?: "collection";
 };
 
+export type DeliveryZoneReference = {
+  _ref: string;
+  _type: "reference";
+  _weak?: boolean;
+  [internalGroqTypeReferenceTo]?: "deliveryZone";
+};
+
 export type Product = {
   _id: string;
   _type: "product";
@@ -322,6 +335,11 @@ export type Product = {
     {
       _key: string;
     } & ProductVariant
+  >;
+  deliveryZones?: Array<
+    {
+      _key: string;
+    } & DeliveryZoneReference
   >;
   bundleItems?: Array<
     {
@@ -489,6 +507,7 @@ export type AllSanitySchemaTypes =
   | BundleItem
   | ProductVariant
   | Location
+  | DeliveryZone
   | DeliverySettings
   | SiteSettings
   | Review
@@ -500,6 +519,7 @@ export type AllSanitySchemaTypes =
   | SanityImageHotspot
   | Collection
   | CollectionReference
+  | DeliveryZoneReference
   | Product
   | SanityReleaseMetadata
   | SystemRelease
@@ -964,18 +984,27 @@ export type FAQS_QUERY_RESULT = Array<{
 
 // Source: src/features/shipping/server/delivery.ts
 // Variable: DELIVERY_SETTINGS_QUERY
-// Query: *[_type == "deliverySettings" && _id == "deliverySettings"][0] {    coverage, blockedPincodes, defaultEstimate, unavailableMessage,    "zones": zones[] { name, pincodes, estimate }  }
+// Query: {  "settings": *[_type == "deliverySettings" && _id == "deliverySettings"][0] {    coverage, blockedPincodes, defaultDays, defaultEstimate, unavailableMessage  },  "zones": *[_type == "deliveryZone"] | order(name asc) { _id, name, pincodes, days, estimate },  "products": *[_type == "product" && count(deliveryZones) > 0] { "slug": slug.current, "zones": deliveryZones[]._ref }}
 export type DELIVERY_SETTINGS_QUERY_RESULT = {
-  coverage: "everywhere" | "listed";
-  blockedPincodes: string | null;
-  defaultEstimate: string | null;
-  unavailableMessage: string | null;
+  settings: {
+    coverage: "everywhere" | "listed";
+    blockedPincodes: string | null;
+    defaultDays: number | null;
+    defaultEstimate: string | null;
+    unavailableMessage: string | null;
+  } | null;
   zones: Array<{
+    _id: string;
     name: string;
     pincodes: string;
+    days: number | null;
     estimate: string | null;
-  }> | null;
-} | null;
+  }>;
+  products: Array<{
+    slug: string;
+    zones: Array<string> | null;
+  }>;
+};
 
 // Query TypeMap
 declare global {
@@ -999,7 +1028,7 @@ declare global {
     '\n  *[_type == "post" && defined(slug.current)]{ "slug": slug.current }\n': POST_SLUGS_QUERY_RESULT;
     '\n  *[_type == "review" && defined(quote) && defined(rating)] | order(reviewedAt desc) [0...12] {\n    _id, name, location, rating, quote, reviewedAt, "product": product->title\n  }\n': REVIEWS_QUERY_RESULT;
     '\n  *[_type == "faq"] | order(topic asc, sortOrder asc) { _id, question, answer, topic }\n': FAQS_QUERY_RESULT;
-    '\n  *[_type == "deliverySettings" && _id == "deliverySettings"][0] {\n    coverage, blockedPincodes, defaultEstimate, unavailableMessage,\n    "zones": zones[] { name, pincodes, estimate }\n  }\n': DELIVERY_SETTINGS_QUERY_RESULT;
+    '{\n  "settings": *[_type == "deliverySettings" && _id == "deliverySettings"][0] {\n    coverage, blockedPincodes, defaultDays, defaultEstimate, unavailableMessage\n  },\n  "zones": *[_type == "deliveryZone"] | order(name asc) { _id, name, pincodes, days, estimate },\n  "products": *[_type == "product" && count(deliveryZones) > 0] { "slug": slug.current, "zones": deliveryZones[]._ref }\n}': DELIVERY_SETTINGS_QUERY_RESULT;
   }
 }
 // Lets @sanity/client releases that predate the global registry read it too

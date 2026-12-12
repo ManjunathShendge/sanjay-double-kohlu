@@ -1,14 +1,14 @@
 import type { Metadata } from 'next'
-import { AlertTriangle, ArrowLeft, ExternalLink, Mail, Phone } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, ExternalLink, Mail, Phone, Printer } from 'lucide-react'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { Suspense } from 'react'
 
-import { FulfilmentBadge, PaymentBadge, formatAdminDate } from '@/features/admin/components/badges'
-import { FulfilmentPanel, ResolveReview, StaffNote } from '@/features/admin/components/order-actions'
+import { DelayBadge, FulfilmentBadge, PaymentBadge, formatAdminDate } from '@/features/admin/components/badges'
+import { DeliveryDatePanel, FulfilmentPanel, ResolveReview, StaffNote } from '@/features/admin/components/order-actions'
 import { requireAdmin } from '@/features/admin/server/auth'
-import { getAdminOrder, type AdminOrderDetails } from '@/features/admin/server/orders'
-import { FULFILMENT_ADMIN_LABEL, isFulfilmentStatus } from '@/features/orders/model'
+import { getAdminOrder, listDeliveryPeople, type AdminOrderDetails } from '@/features/admin/server/orders'
+import { FULFILMENT_ADMIN_LABEL, deliveryOutlook, formatDeliveryDate, isFulfilmentStatus } from '@/features/orders/model'
 import { OfferRows } from '@/features/promotions/components/coupon'
 import { formatINRMinor } from '@/lib/utils/format'
 
@@ -26,10 +26,19 @@ function describeEvent(event: AdminOrderDetails['events'][number]) {
   const detail = event.detail
   switch (event.kind) {
     case 'fulfilment': {
-      const to = isFulfilmentStatus(detail.to) ? FULFILMENT_ADMIN_LABEL[detail.to] : 'updated'
-      const tracking = typeof detail.trackingNumber === 'string' && detail.trackingNumber ? ` · ${detail.courier ? `${detail.courier} ` : ''}${detail.trackingNumber}` : ''
-      return `Marked ${to.toLowerCase()}${tracking}`
+      // Orders from before own delivery used "unfulfilled" and "shipped".
+      const legacy: Record<string, string> = { unfulfilled: 'New', shipped: 'Shipped' }
+      const to = isFulfilmentStatus(detail.to) ? FULFILMENT_ADMIN_LABEL[detail.to] : legacy[String(detail.to)] ?? 'updated'
+      const text = (key: string) => (typeof detail[key] === 'string' && detail[key] ? String(detail[key]) : '')
+      const extra = text('deliveryPerson') ? ` · with ${text('deliveryPerson')}${text('deliveryPersonPhone') ? ` (${text('deliveryPersonPhone')})` : ''}`
+        : text('receivedBy') ? ` · received by ${text('receivedBy')}`
+          : text('trackingNumber') ? ` · ${text('courier') ? `${text('courier')} ` : ''}${text('trackingNumber')}` : ''
+      return `Marked ${to.toLowerCase()}${extra}`
     }
+    case 'expected-date': return typeof detail.to === 'string' ? `Set the expected date to ${formatDeliveryDate(detail.to)}` : 'Set the expected date'
+    case 'delayed': return `Marked delayed to ${typeof detail.date === 'string' ? formatDeliveryDate(detail.date) : 'a new date'}${typeof detail.reason === 'string' ? ` · ${detail.reason}` : ''}`
+    case 'delay-cleared': return 'Removed the delay'
+    case 'slip-printed': return 'Printed the delivery slip'
     case 'note': return detail.note ? 'Updated the staff note' : 'Cleared the staff note'
     case 'review-resolved': return 'Marked the payment as reviewed'
     default: return event.kind
@@ -39,9 +48,10 @@ function describeEvent(event: AdminOrderDetails['events'][number]) {
 async function OrderContent({ params }: Pick<PageProps<'/admin/orders/[orderNumber]'>, 'params'>) {
   await requireAdmin()
   const { orderNumber } = await params
-  const order = await getAdminOrder(orderNumber)
+  const [order, people] = await Promise.all([getAdminOrder(orderNumber), listDeliveryPeople()])
   if (!order) notFound()
   const paid = order.status === 'paid'
+  const outlook = deliveryOutlook({ fulfilment: order.fulfilment, expectedOn: order.expectedOn, revisedOn: order.revisedOn })
   const address = order.address
   const copyableAddress = [order.fullName, address.addressLine1, address.addressLine2, `${address.city}, ${address.state} ${address.postalCode}`, address.country, order.phone].filter(Boolean).join('\n')
 
@@ -52,8 +62,18 @@ async function OrderContent({ params }: Pick<PageProps<'/admin/orders/[orderNumb
         <h1 className="font-mono text-3xl font-medium text-navy sm:text-4xl">{order.orderNumber}</h1>
         <PaymentBadge status={order.status} />
         <FulfilmentBadge status={order.fulfilment} paid={paid} />
+        {paid && <DelayBadge outlook={outlook} />}
+        {paid && (
+          <a href={`/admin/orders/${order.orderNumber}/print`} target="_blank" rel="noreferrer"
+            className="ml-auto inline-flex h-11 items-center gap-2 rounded-btn border border-navy px-4 text-xs font-medium uppercase tracking-[0.16em] text-navy transition-colors hover:bg-navy hover:text-white">
+            <Printer aria-hidden className="size-4" />Print slip
+          </a>
+        )}
       </div>
-      <p className="mt-2 text-sm text-muted">Placed {formatAdminDate(order.createdAt)}{order.paidAt && <> · paid {formatAdminDate(order.paidAt)}</>} · {order.signedIn ? 'signed-in customer' : 'guest checkout'}</p>
+      <p className="mt-2 text-sm text-muted">
+        Placed {formatAdminDate(order.createdAt)}{order.paidAt && <> · paid {formatAdminDate(order.paidAt)}</>} · {order.signedIn ? 'signed-in customer' : 'guest checkout'}
+        {paid && <> · {order.slipPrintedAt ? `slip printed ${formatAdminDate(order.slipPrintedAt)}` : 'slip not printed'}</>}
+      </p>
 
       {order.needsReview && (
         <div role="alert" className="mt-6 flex flex-wrap items-start justify-between gap-4 rounded-card bg-crimson px-5 py-4 text-white">
@@ -75,7 +95,10 @@ async function OrderContent({ params }: Pick<PageProps<'/admin/orders/[orderNumb
             orderNumber={order.orderNumber}
             status={order.fulfilment}
             paid={paid}
-            shipment={{ courier: order.courier ?? '', trackingNumber: order.trackingNumber ?? '', trackingUrl: order.trackingUrl ?? '' }}
+            deliveryPerson={order.deliveryPerson}
+            deliveryPersonPhone={order.deliveryPersonPhone}
+            receivedBy={order.receivedBy}
+            people={people}
           />
 
           <section aria-labelledby="items-heading" className="rounded-card border border-line bg-surface p-6">
@@ -132,6 +155,17 @@ async function OrderContent({ params }: Pick<PageProps<'/admin/orders/[orderNumb
               <p className="mt-2 text-navy">{order.courier && <>{order.courier} · </>}<span className="font-mono">{order.trackingNumber}</span></p>
               {order.trackingUrl && <a href={order.trackingUrl} target="_blank" rel="noreferrer" className="mt-2 inline-flex min-h-10 items-center gap-1.5 text-gold-ink hover:underline">Open tracking <ExternalLink aria-hidden className="size-3.5" /></a>}
             </section>
+          )}
+
+          {paid && (
+            <DeliveryDatePanel
+              key={`${order.expectedOn}-${order.revisedOn}`}
+              orderNumber={order.orderNumber}
+              delivered={order.fulfilment === 'delivered'}
+              expectedOn={order.expectedOn}
+              revisedOn={order.revisedOn}
+              delayReason={order.delayReason}
+            />
           )}
 
           <StaffNote key={order.staffNote ?? ''} orderNumber={order.orderNumber} note={order.staffNote ?? ''} />

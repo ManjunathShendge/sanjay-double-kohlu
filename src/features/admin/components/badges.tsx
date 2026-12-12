@@ -1,4 +1,4 @@
-import { FULFILMENT_ADMIN_LABEL, ORDER_STATUS_LABEL, type FulfilmentStatus, type OrderStatus } from '@/features/orders/model'
+import { FULFILMENT_ADMIN_LABEL, ORDER_STATUS_LABEL, formatDeliveryDate, type DeliveryOutlook, type FulfilmentStatus, type OrderStatus } from '@/features/orders/model'
 import type { PromotionState } from '@/features/promotions/model'
 import { cn } from '@/lib/utils/format'
 
@@ -12,9 +12,10 @@ const paymentTone: Record<OrderStatus, string> = {
 }
 
 const fulfilmentTone: Record<FulfilmentStatus, string> = {
-  unfulfilled: 'border-crimson/25 bg-crimson/5 text-crimson',
+  ordered: 'border-crimson/25 bg-crimson/5 text-crimson',
+  packing: 'border-gold/40 bg-gold-soft text-gold-ink',
   packed: 'border-gold/40 bg-gold-soft text-gold-ink',
-  shipped: 'border-navy/20 bg-navy-soft text-navy',
+  out_for_delivery: 'border-navy/20 bg-navy-soft text-navy',
   delivered: 'border-navy bg-navy text-white',
 }
 
@@ -43,6 +44,13 @@ const promotionTone: Record<PromotionState, string> = {
 
 export function PromotionBadge({ state }: { state: PromotionState }) {
   return <span className={cn(pill, 'capitalize', promotionTone[state])}>{state}</span>
+}
+
+/** Delayed (with the revised date) or overdue, for orders not yet delivered. */
+export function DelayBadge({ outlook }: { outlook: DeliveryOutlook }) {
+  if (outlook.kind === 'delayed') return <span className={cn(pill, 'border-crimson/30 bg-crimson/5 text-crimson')}>Delayed · {formatDeliveryDate(outlook.date)}</span>
+  if (outlook.kind === 'overdue') return <span className={cn(pill, 'border-crimson/30 bg-crimson text-white')}>Overdue · was {formatDeliveryDate(outlook.date)}</span>
+  return null
 }
 
 export function ReviewBadge() {

@@ -26,7 +26,7 @@ import {
 import { verifyCheckoutSignature } from '@/features/payments/signature'
 import { normalizeCode, promotionLine, type PromotionLine } from '@/features/promotions/model'
 import { priceOrderOffers } from '@/features/promotions/server/promotions'
-import { checkDelivery } from '@/features/shipping/server/delivery'
+import { checkCartDelivery } from '@/features/shipping/server/delivery'
 import { sendOrderPlacedEmails } from '@/features/notifications/server/order-emails'
 import { reportError } from '@/lib/monitoring'
 import {
@@ -79,13 +79,6 @@ export async function startCheckout(
   const errors = validateCustomer(customer)
   if (Object.keys(errors).length) return { ok: false, message: 'Please review the highlighted fields.', errors }
 
-  // Only addresses inside the delivery areas set in the Studio can be paid for.
-  const delivery = await checkDelivery(customer.postalCode)
-  if (delivery.status !== 'available') {
-    const message = customer.country.toLowerCase() === 'india' ? delivery.message : 'We currently deliver within India only.'
-    return { ok: false, message, errors: { postalCode: message } }
-  }
-
   const lines = parseLines(rawLines)
   if (!lines) return { ok: false, message: 'The cart is empty or invalid. Review it and try again.' }
 
@@ -117,6 +110,14 @@ export async function startCheckout(
     })
     offerLines.push(promotionLine(match.product, match.variant, line.quantity))
   }
+  // Only addresses inside the delivery areas set in the Studio can be paid for, and
+  // only for products that are delivered there.
+  const delivery = await checkCartDelivery(customer.postalCode, items.map((item) => ({ slug: item.productSlug, name: item.productName })))
+  if (!delivery.ok) {
+    const message = customer.country.toLowerCase() === 'india' ? delivery.message : 'We currently deliver within India only.'
+    return { ok: false, message, errors: delivery.productName ? undefined : { postalCode: message } }
+  }
+
   const subtotalMinor = items.reduce((total, item) => total + item.lineTotalMinor, 0)
   const couponCode = normalizeCode(offers.couponCode)
 
@@ -162,7 +163,8 @@ export async function startCheckout(
       await tx`
         INSERT INTO commerce_orders (
           id, order_number, cart_id, customer_id, full_name, email, phone, shipping_address,
-          delivery_note, subtotal_minor, shipping_minor, discount_minor, coupon_code, promotions, total_minor, expires_at
+          delivery_note, subtotal_minor, shipping_minor, discount_minor, coupon_code, promotions, total_minor, expires_at,
+          delivery_days
         ) VALUES (
           ${orderId}, ${orderNumber}, ${cart.id}, ${viewer?.id ?? null}, ${customer.fullName}, ${customer.email},
           ${customer.phone},
@@ -177,7 +179,8 @@ export async function startCheckout(
           ${customer.deliveryNote || null}, ${subtotalMinor}, ${SHIPPING_FLAT_MINOR}, ${discountMinor},
           ${priced.deductions.some((deduction) => deduction.code === couponCode) ? couponCode : null},
           ${tx.json(priced.deductions)}, ${orderTotalMinor},
-          now() + ${`${PAYMENT_WINDOW_MINUTES} minutes`}::interval
+          now() + ${`${PAYMENT_WINDOW_MINUTES} minutes`}::interval,
+          ${delivery.days}
         )`
       // Each use is held while the shopper pays, and released with the order if they do not.
       for (const deduction of priced.deductions) {

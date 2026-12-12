@@ -14,9 +14,11 @@ export interface EmailOrder {
   /** Offers applied when the order was placed. */
   offers?: Array<{ name: string; code: string | null; amountMinor: number }>
   totalMinor: number
-  courier?: string | null
-  trackingNumber?: string | null
-  trackingUrl?: string | null
+  /** Expected delivery date (YYYY-MM-DD), and the revised one while delayed. */
+  expectedOn?: string | null
+  revisedOn?: string | null
+  deliveryPerson?: string | null
+  deliveryPersonPhone?: string | null
 }
 
 const BRAND = 'Sanjay Double Kohlu Brand'
@@ -24,6 +26,10 @@ const BRAND = 'Sanjay Double Kohlu Brand'
 export function escapeHtml(value: string) {
   return value.replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]!)
 }
+
+const deliveryDay = new Intl.DateTimeFormat('en-IN', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })
+/** "Tuesday, 15 December" for a YYYY-MM-DD date. */
+const longDate = (date: string) => deliveryDay.format(new Date(`${date}T00:00:00Z`))
 
 const inr = (minor: number) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 }).format(minor / 100)
 
@@ -71,39 +77,76 @@ function addressBlock(order: EmailOrder) {
 const orderBadge = (orderNumber: string) =>
   `<p style="margin:0 0 20px"><span style="display:inline-block;background:#f3e8cc;color:#85641a;font-size:13px;padding:6px 12px;letter-spacing:1px">Order ${escapeHtml(orderNumber)}</span></p>`
 
+const button = (href: string, label: string) =>
+  `<p style="margin:20px 0 0"><a href="${escapeHtml(href)}" style="display:inline-block;background:#13205a;color:#ffffff;text-decoration:none;font-size:13px;letter-spacing:2px;text-transform:uppercase;padding:14px 24px">${escapeHtml(label)}</a></p>`
+
+const orderLink = (order: EmailOrder, siteUrl: string) => `${siteUrl}/order-confirmation?order=${encodeURIComponent(order.orderNumber)}`
+
+const firstNameOf = (order: EmailOrder) => order.fullName.split(' ')[0] || order.fullName
+
 const textItems = (order: EmailOrder) => order.items.map((item) => `- ${item.productName} (${item.variantLabel}) × ${item.quantity}: ${inr(item.lineTotalMinor)}`).join('\n')
 
 export function orderConfirmationEmail(order: EmailOrder, siteUrl: string) {
-  const firstName = order.fullName.split(' ')[0] || order.fullName
+  const firstName = firstNameOf(order)
+  const expected = order.expectedOn ? ` Expected delivery: <strong>${longDate(order.expectedOn)}</strong>.` : ''
   return {
     subject: `Order confirmed: ${order.orderNumber}`,
     html: layout({
       preheader: `Thank you, ${firstName}. We are preparing your order.`,
       heading: 'Thank you for your order',
-      intro: `Namaste ${escapeHtml(firstName)}, your payment was received and we are preparing your order. We will email you again with tracking details as soon as it ships.`,
+      intro: `Namaste ${escapeHtml(firstName)}, your payment was received and we are preparing your order.${expected} We will email you again when it is out for delivery.`,
       body: orderBadge(order.orderNumber) + itemsTable(order) + addressBlock(order),
       siteUrl,
     }),
-    text: `Thank you for your order, ${firstName}.\n\nOrder ${order.orderNumber}\n${textItems(order)}\nTotal paid: ${inr(order.totalMinor)}\n\nDelivering to:\n${addressLines(order).join('\n')}\n\nWe will email you tracking details when it ships.\n${siteUrl}`,
+    text: `Thank you for your order, ${firstName}.\n\nOrder ${order.orderNumber}\n${textItems(order)}\nTotal paid: ${inr(order.totalMinor)}\n${order.expectedOn ? `Expected delivery: ${longDate(order.expectedOn)}\n` : ''}\nDelivering to:\n${addressLines(order).join('\n')}\n\nWe will email you again when it is out for delivery.\n${siteUrl}`,
   }
 }
 
-export function orderShippedEmail(order: EmailOrder, siteUrl: string) {
-  const firstName = order.fullName.split(' ')[0] || order.fullName
-  const tracking = `${order.courier ? `${escapeHtml(order.courier)} · ` : ''}Tracking number <strong style="font-family:monospace">${escapeHtml(order.trackingNumber ?? '')}</strong>`
-  const button = order.trackingUrl
-    ? `<p style="margin:20px 0 0"><a href="${escapeHtml(order.trackingUrl)}" style="display:inline-block;background:#13205a;color:#ffffff;text-decoration:none;font-size:13px;letter-spacing:2px;text-transform:uppercase;padding:14px 24px">Track your parcel</a></p>`
+export function orderOutForDeliveryEmail(order: EmailOrder, siteUrl: string) {
+  const firstName = firstNameOf(order)
+  const person = order.deliveryPerson
+    ? `<p style="font-size:15px;line-height:1.6;color:#13205a;margin:0">Your delivery person is <strong>${escapeHtml(order.deliveryPerson)}</strong>${order.deliveryPersonPhone ? `, <a href="tel:+91${escapeHtml(order.deliveryPersonPhone)}" style="color:#85641a">${escapeHtml(order.deliveryPersonPhone)}</a>` : ''}.</p>`
     : ''
   return {
-    subject: `Your order ${order.orderNumber} is on its way`,
+    subject: `Your order ${order.orderNumber} is out for delivery`,
     html: layout({
-      preheader: 'Your order has shipped.',
-      heading: 'Your order is on its way',
-      intro: `Good news, ${escapeHtml(firstName)}: your order has left our kohlu and is on its way to you.`,
-      body: orderBadge(order.orderNumber) + `<p style="font-size:15px;color:#13205a;margin:0">${tracking}</p>${button}` + addressBlock(order),
+      preheader: 'Your order is out for delivery.',
+      heading: 'Out for delivery',
+      intro: `Good news, ${escapeHtml(firstName)}: your order has left our kohlu and will reach you soon. Please keep your phone handy.`,
+      body: orderBadge(order.orderNumber) + person + button(orderLink(order, siteUrl), 'Track your order') + addressBlock(order),
       siteUrl,
     }),
-    text: `Your order ${order.orderNumber} is on its way.\n\n${order.courier ? `${order.courier} · ` : ''}Tracking number: ${order.trackingNumber ?? ''}\n${order.trackingUrl ?? ''}\n\nDelivering to:\n${addressLines(order).join('\n')}\n${siteUrl}`,
+    text: `Your order ${order.orderNumber} is out for delivery.\n${order.deliveryPerson ? `Delivery person: ${order.deliveryPerson}${order.deliveryPersonPhone ? `, ${order.deliveryPersonPhone}` : ''}\n` : ''}\nDelivering to:\n${addressLines(order).join('\n')}\n\nTrack your order: ${orderLink(order, siteUrl)}`,
+  }
+}
+
+export function orderDelayedEmail(order: EmailOrder & { revisedOn: string }, siteUrl: string) {
+  const firstName = firstNameOf(order)
+  return {
+    subject: `Delivery update for order ${order.orderNumber}`,
+    html: layout({
+      preheader: `Your order is now expected on ${longDate(order.revisedOn)}.`,
+      heading: 'Your delivery is delayed',
+      intro: `Sorry, ${escapeHtml(firstName)}: your order is taking longer than we promised. It is now expected on <strong>${longDate(order.revisedOn)}</strong>.`,
+      body: orderBadge(order.orderNumber) + button(orderLink(order, siteUrl), 'Track your order') + addressBlock(order),
+      siteUrl,
+    }),
+    text: `Sorry, ${firstName}: your order ${order.orderNumber} is delayed. It is now expected on ${longDate(order.revisedOn)}.\n\nTrack your order: ${orderLink(order, siteUrl)}`,
+  }
+}
+
+export function orderDeliveredEmail(order: EmailOrder, siteUrl: string) {
+  const firstName = firstNameOf(order)
+  return {
+    subject: `Order ${order.orderNumber} delivered`,
+    html: layout({
+      preheader: 'Your order has been delivered.',
+      heading: 'Delivered',
+      intro: `Your order has been delivered, ${escapeHtml(firstName)}. Thank you for choosing us. If anything is not right, just reply to this email.`,
+      body: orderBadge(order.orderNumber) + itemsTable(order),
+      siteUrl,
+    }),
+    text: `Your order ${order.orderNumber} has been delivered. Thank you for choosing us.\nIf anything is not right, just reply to this email.\n${siteUrl}`,
   }
 }
 

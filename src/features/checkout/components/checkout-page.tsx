@@ -166,7 +166,7 @@ export function CheckoutPage() {
       {name === 'postalCode' && !fieldError(name) && deliveryHere?.status === 'available' && (
         <p role="status" className="mt-2 flex items-center gap-1.5 text-xs text-navy">
           <Truck aria-hidden className="size-3.5 text-gold-ink" />
-          We deliver to {deliveryHere.pincode}{deliveryHere.estimate ? ` in ${deliveryHere.estimate}` : ''}.
+          We deliver to {deliveryHere.pincode}.{deliveryHere.estimate ? ` Delivery time: ${deliveryHere.estimate}.` : ''}
         </p>
       )}
     </div>

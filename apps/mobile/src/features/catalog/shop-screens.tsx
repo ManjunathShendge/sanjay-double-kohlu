@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Image } from 'expo-image';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Alert, Linking, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Page, Heading, Section, Rail, Field, Chip, IconButton, RowLink, Stepper, State, Action, s } from '@/components/ui/shop';
 import { Button } from '@/components/ui/button';
@@ -120,7 +120,7 @@ export function ShopScreen({search=false}:{search?:boolean}) {
 }
 interface ProductResponse {product:Product;detail:{description?:RichBlock[];images?:{asset?:{_ref?:string};alt?:string}[];ingredients?:string;storageInstructions?:string;usageInstructions?:string;highlights?:string[]}|null;soldOut:string[];related:Product[]}
 export function ProductScreen() {
-  const {slug}=useLocalSearchParams<{slug:string}>(); const [sku,setSku]=useState('');const [quantity,setQuantity]=useState(1);const [pincode,setPincode]=useState('');const [delivery,setDelivery]=useState('');const [added,setAdded]=useState(false);
+  const {slug}=useLocalSearchParams<{slug:string}>(); const [sku,setSku]=useState('');const [quantity,setQuantity]=useState(1);const [pincode,setPincode]=useState('');const [delivery,setDelivery]=useState<{message:string;whatsapp:string|null}|null>(null);const [added,setAdded]=useState(false);
   const query=useQuery({queryKey:['product',slug],queryFn:({signal})=>api<ProductResponse>(`products/${encodeURIComponent(slug)}`,undefined,{signal})});
   const profile=useProfile();const save=useSaveProfile();const {session}=useAuth();const cart=useCartChange();const recent=useHistory('recent-products');
   const {width}=useWindowDimensions();const imageWidth=Math.min(width,780)-40;const [shot,setShot]=useState(0);
@@ -155,10 +155,13 @@ export function ProductScreen() {
     {!!variants.length&&<View style={{gap:12}}><Section title="Select pack size"/><View style={s.wrap}>{variants.map(v=><Chip key={v.sku} text={`${v.label}${query.data?.soldOut.includes(v.sku)?' · Sold out':''}`} selected={v.sku===variant?.sku} onPress={()=>{setSku(v.sku);setAdded(false);}}/>)}</View></View>}
     <View style={s.row}><Text style={s.strong}>Quantity</Text><Stepper value={quantity} onChange={setQuantity}/></View>
     {added&&<RowLink icon="checkmark-circle" title="Added to your cart" detail="View cart and checkout" onPress={()=>router.push('/cart')}/>}
-    <View style={s.card}><Text style={s.strong}>Check delivery</Text><View style={[s.row,{alignItems:'flex-end'}]}><View style={{flex:1}}><Field label="Enter pincode" icon="location-outline" value={pincode} onChangeText={v=>{setPincode(digitsOnly(v));setDelivery('');}} keyboardType="number-pad" maxLength={6}/></View>
+    <View style={s.card}><Text style={s.strong}>Check delivery</Text><View style={[s.row,{alignItems:'flex-end'}]}><View style={{flex:1}}><Field label="Enter pincode" icon="location-outline" value={pincode} onChangeText={v=>{setPincode(digitsOnly(v));setDelivery(null);}} keyboardType="number-pad" maxLength={6}/></View>
       <View style={{width:110}}><Action label="Check" secondary disabled={pincode.length!==6} run={async()=>{
-        const data=await api<{status:string;message?:string;estimate?:string}>(`delivery?pincode=${encodeURIComponent(pincode)}`);setDelivery(data.status==='available'?`Delivery available${data.estimate?` · ${data.estimate}`:''}`:data.message??'Delivery unavailable');
-      }}/></View></View>{delivery&&<Text accessibilityLiveRegion="polite" style={s.text}>{delivery}</Text>}</View>
+        // Checks this product, since some products go to fewer areas than others.
+        const data=await api<{status:string;message?:string;estimate?:string|null;whatsapp?:string|null}>(`delivery?pincode=${encodeURIComponent(pincode)}&product=${encodeURIComponent(slug)}`);
+        setDelivery(data.status==='available'?{message:`Delivery available${data.estimate?` · ${data.estimate}`:''}`,whatsapp:null}:{message:data.message??'Delivery unavailable',whatsapp:data.status==='unavailable'?data.whatsapp??null:null});
+      }}/></View></View>{delivery&&<Text accessibilityLiveRegion="polite" style={s.text}>{delivery.message}</Text>}
+      {delivery?.whatsapp&&<Action label="Contact us on WhatsApp" run={()=>Linking.openURL(`https://wa.me/${delivery.whatsapp}?text=${encodeURIComponent(`Hello, I would like to order ${product?.name??'this product'}. Can you deliver it to pincode ${pincode}?`)}`)}/>}</View>
     {!!query.data?.detail?.highlights?.length&&<View style={{gap:10}}>{query.data.detail.highlights.map(v=><View key={v} style={[s.row,{justifyContent:'flex-start',alignItems:'flex-start'}]}><Ionicons name="checkmark-circle" size={20} color={c.gold}/><Text style={[s.text,{flex:1}]}>{v}</Text></View>)}</View>}
     <RichText blocks={query.data?.detail?.description}/>
     {(['ingredients','usageInstructions','storageInstructions'] as const).map(key=>query.data?.detail?.[key]?<View key={key} style={s.card}><Text style={s.heading}>{{ingredients:'Ingredients',usageInstructions:'How to use',storageInstructions:'Storage'}[key]}</Text><Text style={s.text}>{query.data.detail[key]}</Text></View>:null)}

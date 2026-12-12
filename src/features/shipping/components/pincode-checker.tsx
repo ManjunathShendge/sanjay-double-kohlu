@@ -1,6 +1,6 @@
 'use client'
 
-import { CircleAlert, CircleCheck, MapPin } from 'lucide-react'
+import { CircleAlert, CircleCheck, MapPin, MessageCircle } from 'lucide-react'
 import { useId, useState, useSyncExternalStore, useTransition, type FormEvent } from 'react'
 
 import { cn } from '@/lib/utils/format'
@@ -11,8 +11,19 @@ import { readSavedPincode, savePincode } from '../saved-pincode'
 
 const subscribeToNothing = () => () => {}
 
-/** Lets a shopper check whether we deliver to their pincode before adding to cart. */
-export function PincodeChecker({ className }: { className?: string }) {
+/** WhatsApp chat link with a ready-written question about delivering a product to a pincode. */
+function whatsappLink(number: string, pincode: string, productName?: string) {
+  const text = productName
+    ? `Hello, I would like to order ${productName}. Can you deliver it to pincode ${pincode}?`
+    : `Hello, can you deliver to pincode ${pincode}?`
+  return `https://wa.me/${number}?text=${encodeURIComponent(text)}`
+}
+
+/**
+ * Lets a shopper check whether we deliver to their pincode before adding to cart. Given a
+ * product, it checks that product, since some products go to fewer areas than others.
+ */
+export function PincodeChecker({ className, productSlug, productName }: { className?: string; productSlug?: string; productName?: string }) {
   const id = useId()
   // Starts from the last pincode checked in this browser; empty on the server.
   const saved = useSyncExternalStore(subscribeToNothing, readSavedPincode, () => '')
@@ -25,7 +36,7 @@ export function PincodeChecker({ className }: { className?: string }) {
     event.preventDefault()
     startTransition(async () => {
       try {
-        const next = await checkPincodeAction(pincode)
+        const next = await checkPincodeAction(pincode, productSlug)
         setResult(next)
         if (next.status !== 'invalid') savePincode(next.pincode)
       } catch {
@@ -73,10 +84,20 @@ export function PincodeChecker({ className }: { className?: string }) {
               : <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />}
             <span>
               {result.status === 'available'
-                ? <>We deliver to <strong className="font-medium">{result.pincode}</strong>{result.estimate ? <> in <strong className="font-medium">{result.estimate}</strong></> : null}.</>
+                ? <>We deliver to <strong className="font-medium">{result.pincode}</strong>.{result.estimate ? <> Delivery time: <strong className="font-medium">{result.estimate}</strong>.</> : null}</>
                 : result.message}
             </span>
           </p>
+        )}
+        {result?.status === 'unavailable' && result.whatsapp && (
+          <a
+            href={whatsappLink(result.whatsapp, result.pincode, productName)}
+            target="_blank"
+            rel="noreferrer"
+            className="mt-3 inline-flex h-11 items-center gap-2 rounded-btn bg-navy px-5 text-label font-medium uppercase tracking-[0.16em] text-white transition-colors hover:bg-navy-deep"
+          >
+            <MessageCircle aria-hidden className="size-4" />Contact us on WhatsApp
+          </a>
         )}
       </div>
     </form>

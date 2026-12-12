@@ -94,7 +94,7 @@ export async function getDashboard(range: DashboardRange): Promise<DashboardData
           'p_customers', count(DISTINCT lower(email)) FILTER (WHERE status = 'paid' AND paid_at >= b.prev_at AND paid_at < b.start_at),
           'awaiting', count(*) FILTER (WHERE status = 'pending_payment'),
           'review', count(*) FILTER (WHERE needs_review),
-          'to_pack', count(*) FILTER (WHERE status = 'paid' AND fulfilment_status = 'unfulfilled'))
+          'to_pack', count(*) FILTER (WHERE status = 'paid' AND fulfilment_status = 'ordered'))
           FROM commerce_orders, b),
         -- Group the period's orders by day once, then fill in the empty days.
         'daily', (SELECT json_agg(json_build_object('day', to_char(d.day, 'YYYY-MM-DD'),
@@ -152,7 +152,7 @@ export async function getDashboard(range: DashboardRange): Promise<DashboardData
   const images = new Map(visible.map((row) => [row.sku, row.image]))
 
   const { t, c, k } = raw
-  const fulfilment: Record<FulfilmentStatus, number> = { unfulfilled: 0, packed: 0, shipped: 0, delivered: 0 }
+  const fulfilment: Record<FulfilmentStatus, number> = { ordered: 0, packing: 0, packed: 0, out_for_delivery: 0, delivered: 0 }
   for (const row of raw.fulfilment ?? []) fulfilment[row.status] = row.count
 
   return {

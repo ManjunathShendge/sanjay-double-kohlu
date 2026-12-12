@@ -31,11 +31,12 @@ const RANGES: Array<{ value: DashboardRange; label: string }> = [
 ]
 
 // Fulfilment runs in order, so it reads as one navy scale from light to dark,
-// with "To pack" in gold because it is the step that needs someone.
+// with "New" in gold because it is the step that needs someone.
 const STAGE_COLOR: Record<FulfilmentStatus, string> = {
-  unfulfilled: '#b8831a',
+  ordered: '#b8831a',
+  packing: '#a9b5e6',
   packed: '#8696d8',
-  shipped: '#4a5ca8',
+  out_for_delivery: '#4a5ca8',
   delivered: '#13205a',
 }
 

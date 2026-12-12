@@ -105,7 +105,7 @@ async function handle(request: Request, route: { params: Promise<{ path: string[
           data = { product, detail, soldOut: await getSoldOutSkusAction(product.variants.map(v => v.sku)),
             related: products.filter(p => p.id !== product.id && p.collectionIds.some(id => product.collectionIds.includes(id))).slice(0,4) }
         } else if (key === 'cart') data = await cartQuote(url.searchParams.get('coupon') ?? '')
-        else if (key === 'delivery') data = await checkPincodeAction(url.searchParams.get('pincode'))
+        else if (key === 'delivery') data = await checkPincodeAction(url.searchParams.get('pincode'), url.searchParams.get('product') ?? undefined)
         else if (key === 'settings') data = await getStorefrontSettings()
         // Same answers as the website's FAQ page.
         else if (key === 'faqs') data = faqGroups.flatMap(g => g.items.map((faq, i) => ({ _id: `${g.id}-${i}`, ...faq })))
@@ -118,7 +118,8 @@ async function handle(request: Request, route: { params: Promise<{ path: string[
           const customer = requireCustomer()
           const page = Math.max(1, Math.min(10000, Number(url.searchParams.get('page')) || 1))
           data = await getDatabase()`SELECT order_number AS "orderNumber", status, fulfilment_status AS fulfilment,
-            total_minor::float8 AS "totalMinor", created_at AS "createdAt", updated_at AS "updatedAt"
+            total_minor::float8 AS "totalMinor", created_at AS "createdAt", updated_at AS "updatedAt",
+            expected_delivery_on::text AS "expectedOn", revised_delivery_on::text AS "revisedOn"
             FROM commerce_orders WHERE customer_id = ${customer.id} ORDER BY created_at DESC LIMIT 20 OFFSET ${(page-1)*20}`
         } else if (path[0] === 'orders' && path.length === 2) {
           data = await getViewableOrder(path[1])

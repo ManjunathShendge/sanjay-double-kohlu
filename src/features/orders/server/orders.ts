@@ -155,6 +155,9 @@ export async function markOrderPaid(input: {
         status = 'paid',
         razorpay_payment_id = ${input.razorpayPaymentId},
         paid_at = now(),
+        -- The delivery zone's days count from the day of payment, India time.
+        expected_delivery_on = CASE WHEN delivery_days IS NULL THEN NULL
+          ELSE (now() AT TIME ZONE 'Asia/Kolkata')::date + delivery_days END,
         needs_review = ${reasons.length > 0},
         review_reason = ${reasons.length ? reasons.join('; ') : null},
         updated_at = now()

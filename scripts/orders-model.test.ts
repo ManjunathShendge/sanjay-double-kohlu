@@ -52,23 +52,44 @@ assert.equal(isOrderNumber("SDK-ABCDEFGH' OR 1=1"), false)
 
 console.log('Order and payment model checks passed: signatures, customer validation and order numbers.')
 
-// Fulfilment steps
+// Delivery steps
 {
-  const { validateFulfilmentChange, parseStockCount } = await import('../src/features/orders/model')
-  const paid = { orderStatus: 'paid' as const, from: 'unfulfilled' as const }
-  assert.equal(validateFulfilmentChange({ ...paid, to: 'packed' }).ok, true)
-  assert.equal(validateFulfilmentChange({ ...paid, orderStatus: 'pending_payment', to: 'packed' }).ok, false, 'unpaid orders cannot be packed')
+  const { validateFulfilmentChange, parseStockCount, validateDeliveryDate, deliveryOutlook, normalizeIndianPhone } = await import('../src/features/orders/model')
+  const paid = { orderStatus: 'paid' as const, from: 'ordered' as const }
+  assert.equal(validateFulfilmentChange({ ...paid, to: 'packing' }).ok, true)
+  assert.equal(validateFulfilmentChange({ ...paid, to: 'packed' }).ok, true, 'packing can be skipped')
+  assert.equal(validateFulfilmentChange({ ...paid, orderStatus: 'pending_payment', to: 'packing' }).ok, false, 'unpaid orders cannot be packed')
   assert.equal(validateFulfilmentChange({ ...paid, to: 'delivered' }).ok, false, 'cannot skip to delivered')
-  assert.equal(validateFulfilmentChange({ ...paid, to: 'shipped' }).ok, false, 'shipping needs a tracking number')
-  assert.equal(validateFulfilmentChange({ ...paid, to: 'shipped', shipment: { trackingNumber: ' AWB123 ' } }).ok, true, 'packing can be skipped')
-  assert.equal(validateFulfilmentChange({ ...paid, from: 'shipped', to: 'packed' }).ok, true, 'one step back corrects a mistake')
-  const back = validateFulfilmentChange({ ...paid, from: 'delivered', to: 'shipped' })
-  assert.ok(back.ok && !back.recordsShipment, 'stepping back to shipped keeps the existing tracking')
-  assert.equal(validateFulfilmentChange({ ...paid, to: 'unfulfilled' }).ok, false)
-  assert.equal(validateFulfilmentChange({ ...paid, to: 'lost' }).ok, false)
-  assert.equal(validateFulfilmentChange({ ...paid, to: 'shipped', shipment: { trackingNumber: 'A1', trackingUrl: 'javascript:alert(1)' } }).ok, false, 'tracking links must be https')
-  const shipped = validateFulfilmentChange({ ...paid, to: 'shipped', shipment: { courier: ' Delhivery ', trackingNumber: ' AWB123 ', trackingUrl: 'https://track.example/AWB123' } })
-  assert.ok(shipped.ok && shipped.shipment.courier === 'Delhivery' && shipped.shipment.trackingNumber === 'AWB123')
+  assert.equal(validateFulfilmentChange({ ...paid, from: 'packed', to: 'delivered' }).ok, false, 'delivered only after going out for delivery')
+  assert.equal(validateFulfilmentChange({ ...paid, from: 'packed', to: 'out_for_delivery' }).ok, false, 'going out needs a delivery person')
+  const out = validateFulfilmentChange({ ...paid, from: 'packed', to: 'out_for_delivery', dispatch: { deliveryPerson: '  Ramesh   Kumar ', deliveryPersonPhone: '+91 98765-43210' } })
+  assert.ok(out.ok && out.dispatch.deliveryPerson === 'Ramesh Kumar' && out.dispatch.deliveryPersonPhone === '9876543210', 'names and numbers are tidied')
+  assert.equal(validateFulfilmentChange({ ...paid, from: 'packed', to: 'out_for_delivery', dispatch: { deliveryPerson: 'Ramesh', deliveryPersonPhone: '12345' } }).ok, false, 'a bad number is refused')
+  assert.equal(validateFulfilmentChange({ ...paid, from: 'packed', to: 'out_for_delivery', dispatch: { deliveryPerson: 'Ramesh' } }).ok, true, 'the number is optional')
+  const delivered = validateFulfilmentChange({ ...paid, from: 'out_for_delivery', to: 'delivered', dispatch: { receivedBy: ' Guard ' } })
+  assert.ok(delivered.ok && delivered.forward && delivered.dispatch.receivedBy === 'Guard')
+  const back = validateFulfilmentChange({ ...paid, from: 'delivered', to: 'out_for_delivery' })
+  assert.ok(back.ok && !back.forward, 'one step back corrects a mistake, without a new delivery person')
+  assert.equal(validateFulfilmentChange({ ...paid, from: 'out_for_delivery', to: 'packing' }).ok, false, 'only one step back')
+  assert.equal(validateFulfilmentChange({ ...paid, to: 'ordered' }).ok, false)
+  assert.equal(validateFulfilmentChange({ ...paid, to: 'shipped' }).ok, false, 'old courier steps are gone')
+
+  assert.equal(normalizeIndianPhone('09876543210'), '9876543210')
+  assert.equal(normalizeIndianPhone('5876543210'), null, 'Indian mobiles start with 6 to 9')
+
+  const today = '2026-12-12'
+  assert.deepEqual(validateDeliveryDate('2026-12-15', today), { ok: true, date: '2026-12-15' })
+  assert.equal(validateDeliveryDate('2026-12-12', today).ok, true, 'today is allowed')
+  assert.equal(validateDeliveryDate('2026-12-11', today).ok, false, 'past dates are refused')
+  assert.equal(validateDeliveryDate('2027-03-01', today).ok, false, 'more than 60 days ahead is refused')
+  assert.equal(validateDeliveryDate('2026-02-30', today).ok, false, 'impossible dates are refused')
+  assert.equal(validateDeliveryDate('15/12/2026', today).ok, false)
+
+  assert.deepEqual(deliveryOutlook({ fulfilment: 'packed', expectedOn: '2026-12-15', revisedOn: null }, today), { kind: 'expected', date: '2026-12-15' })
+  assert.deepEqual(deliveryOutlook({ fulfilment: 'packed', expectedOn: '2026-12-10', revisedOn: null }, today), { kind: 'overdue', date: '2026-12-10' })
+  assert.deepEqual(deliveryOutlook({ fulfilment: 'packed', expectedOn: '2026-12-10', revisedOn: '2026-12-14' }, today), { kind: 'delayed', date: '2026-12-14' })
+  assert.deepEqual(deliveryOutlook({ fulfilment: 'delivered', expectedOn: '2026-12-10', revisedOn: '2026-12-14' }, today), { kind: 'delivered' })
+  assert.deepEqual(deliveryOutlook({ fulfilment: 'ordered', expectedOn: null, revisedOn: null }, today), { kind: 'unknown' })
 
   assert.deepEqual(parseStockCount('25', 0), { ok: true, count: 25 })
   assert.equal(parseStockCount('3', 5).ok, false, 'stock cannot drop below held units')
@@ -76,4 +97,4 @@ console.log('Order and payment model checks passed: signatures, customer validat
   assert.equal(parseStockCount('2.5', 0).ok, false)
   assert.equal(parseStockCount('', 0).ok, false)
 }
-console.log('Fulfilment and stock checks passed.')
+console.log('Delivery steps, delivery dates and stock checks passed.')

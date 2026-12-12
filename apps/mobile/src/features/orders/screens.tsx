@@ -5,7 +5,7 @@ import { Linking, Text, View } from 'react-native';
 import { Page, Heading, State, RowLink, Action, s } from '@/components/ui/shop';
 import { Button } from '@/components/ui/button';
 import { api } from '@/lib/api/client';
-import { type Order, type OrderDetail, money, label } from '@/lib/api/types';
+import { DELIVERY_STEPS, type Order, type OrderDetail, deliveryDate, money, label } from '@/lib/api/types';
 import { useAuth } from '@/features/auth';
 import { useCartChange } from '@/features/cart';
 import { useProfile, useSaveProfile } from '@/features/customer';
@@ -20,7 +20,7 @@ export function OrdersScreen({notifications=false}:{notifications?:boolean}) {
       <State loading={query.isPending} error={query.error} retry={()=>void query.refetch()}/>
       {notifications&&!!query.data?.length&&<Action label="Mark updates as read" secondary run={()=>save.mutateAsync({markNotificationsRead:true})}/>}
       {query.data?.map(order=><RowLink key={order.orderNumber} title={`${notifications&&new Date(order.updatedAt??order.createdAt).getTime()>new Date(profile.data?.notificationsReadAt??0).getTime()?'New · ':''}${order.orderNumber}`}
-        detail={`${label(order.status==='paid'?order.fulfilment:order.status)} · ${money(order.totalMinor)} · ${new Date(order.createdAt).toLocaleDateString('en-IN')}`} onPress={()=>router.push({pathname:'/orders/[number]',params:{number:order.orderNumber}})}/>)}
+        detail={`${order.status!=='paid'?label(order.status):order.revisedOn&&order.fulfilment!=='delivered'?`Delayed, now ${deliveryDate(order.revisedOn)}`:label(order.fulfilment)} · ${money(order.totalMinor)} · ${new Date(order.createdAt).toLocaleDateString('en-IN')}`} onPress={()=>router.push({pathname:'/orders/[number]',params:{number:order.orderNumber}})}/>)}
       {query.data&&!query.data.length&&<State empty={notifications?'No updates yet. Your order updates will appear here.':'No orders on this page.'}/>}
       <View style={s.row}><Button label="Previous" disabled={page===1} onPress={()=>setPage(p=>p-1)} /><Button label="Next" disabled={!query.data||query.data.length<20} onPress={()=>setPage(p=>p+1)}/></View>
     </>}
@@ -36,7 +36,7 @@ export function OrderScreen() {
       {order.status==='pending_payment'&&<Text style={s.text}>If you have paid, confirmation may take a moment. We will update this screen automatically. Do not pay again until you have checked the status.</Text>}
       <Button label="Refresh status" variant="secondary" onPress={()=>{void query.refetch();void client.invalidateQueries({queryKey:['cart']});}}/>
     </View>
-    {order.status==='paid'&&<View style={s.card}><Text style={s.heading}>Delivery progress</Text>{['unfulfilled','packed','shipped','delivered'].map(step=><Text key={step} style={s.text}>{step===order.fulfilment?'●':'○'} {label(step)}</Text>)}</View>}
+    {order.status==='paid'&&<DeliveryProgress order={order}/>}
     {!!order.shipment.trackingNumber&&<View style={s.card}><Text style={s.heading}>{order.shipment.courier??'Shipment tracking'}</Text><Text selectable style={s.text}>{order.shipment.trackingNumber}</Text>{order.shipment.trackingUrl?.startsWith('https://')&&<Action label="Track shipment" run={()=>Linking.openURL(order.shipment.trackingUrl!)}/>}</View>}
     <Text style={s.heading}>Items</Text>{order.items.map(item=><View key={item.sku} style={s.card}><Text style={s.text}>{item.productName}</Text><Text style={s.muted}>{item.variantLabel} · Quantity {item.quantity}</Text><Text style={s.text}>{money(item.lineTotalMinor)}</Text>
       <Action label="Buy this again" secondary run={async()=>{await cart.mutateAsync({action:'add',sku:item.sku,quantity:item.quantity});router.push('/cart');}}/>
@@ -46,4 +46,16 @@ export function OrderScreen() {
     <View style={s.card}><View style={s.row}><Text style={s.text}>Subtotal</Text><Text style={s.text}>{money(order.subtotalMinor)}</Text></View><View style={s.row}><Text style={s.text}>Delivery</Text><Text style={s.text}>{money(order.shippingMinor)}</Text></View>{order.offers.map((offer,i)=><View key={i} style={s.row}><Text style={s.muted}>{offer.name}</Text><Text style={s.text}>−{money(offer.amountMinor)}</Text></View>)}<View style={s.row}><Text style={s.heading}>Total</Text><Text style={s.heading}>{money(order.totalMinor)}</Text></View></View>
     <RowLink title="Help with this order / return enquiry" onPress={()=>router.push({pathname:'/contact',params:{topic:'Order help',order:number}})}/><RowLink title="Continue shopping" onPress={()=>router.replace('/shop')}/>
   </>}</Page>;
+}
+
+/** Ordered, Packing, Packed, Out for delivery, Delivered, with the expected or revised date. */
+function DeliveryProgress({order}:{order:OrderDetail}) {
+  const current=DELIVERY_STEPS.indexOf(order.fulfilment as typeof DELIVERY_STEPS[number]);const d=order.delivery;const delivered=order.fulfilment==='delivered';
+  return <View style={s.card}><Text style={s.heading}>Delivery progress</Text>
+    {!delivered&&d?.revisedOn&&<Text accessibilityRole="alert" style={s.strong}>Delivery delayed. Now expected on {deliveryDate(d.revisedOn)}.</Text>}
+    {!delivered&&!d?.revisedOn&&d?.expectedOn&&<Text style={s.text}>Expected delivery: {deliveryDate(d.expectedOn)}</Text>}
+    {DELIVERY_STEPS.map((step,i)=><Text key={step} style={i===current?s.strong:s.text}>{i<=current?'●':'○'} {label(step)}</Text>)}
+    {order.fulfilment==='out_for_delivery'&&d?.deliveryPerson&&<Text style={s.text}>With {d.deliveryPerson}</Text>}
+    {order.fulfilment==='out_for_delivery'&&d?.deliveryPersonPhone&&<Action label={`Call ${d.deliveryPersonPhone}`} secondary run={()=>Linking.openURL(`tel:+91${d.deliveryPersonPhone}`)}/>}
+  </View>;
 }

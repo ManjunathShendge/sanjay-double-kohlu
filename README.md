@@ -275,25 +275,32 @@ Sanity continues to manage public catalog content.
 
 ## Delivery areas (serviceable pincodes)
 
-Open **Studio → Delivery areas** to decide where orders can be delivered:
+Two places in Studio decide where orders can be delivered:
 
-- **Where do you deliver?** Either only to the pincodes listed in delivery zones, or everywhere in India except blocked pincodes.
-- **Delivery zones:** paste pincodes separated by commas, spaces or new lines. Use a dash for a range, such as `411001-411062`. Each zone can show its own delivery time, such as "1–2 days".
-- **Blocked pincodes:** these are never delivered to, even if they fall inside a zone.
+- **Studio → Delivery zones:** each zone is a list of pincodes, separated by commas, spaces or new lines. Use a dash for a range, such as `110001-110099`. Set **Delivered within (days)** to give every order an expected delivery date, and optionally the wording customers see, such as "Same day". Add more pincodes or zones at any time.
+- **Studio → Delivery areas:** choose whether you deliver only to the pincodes in your zones, or everywhere in India. Pincodes listed under **Blocked pincodes** are never delivered to, even inside a zone.
+- **Per product:** a product's **Deliver only to these zones** field (under *Sizes & prices*) limits that product to some zones, for example heavy tins to nearby areas. Leave it empty to deliver the product wherever the store delivers.
 
-Shoppers can check their pincode on every product page. Checkout checks it again on the server and refuses payment for pincodes outside your delivery areas. Until this document is published, every valid Indian pincode is accepted. Run `npm run shipping:test` to check the rules.
+Shoppers check their pincode on every product page, for that product. If it cannot be delivered there, they see a **Contact us on WhatsApp** button (the number comes from Studio → Site settings → WhatsApp number). Checkout checks every item again on the server and refuses payment for pincodes outside the delivery areas. With no zones and no settings published, every valid Indian pincode is accepted.
+
+The Delhi NCR pincodes the store supplied (236 unique pincodes) are imported with `npm run content:seed-delivery-zones -- --apply`, which never overwrites existing documents. Run `npm run shipping:test` to check the rules.
 
 ## Owner admin: orders and stock (/admin)
 
 Staff manage orders and stock at **/admin**. Products, prices and pages stay in Studio (/studio).
 
 1. Put staff email addresses in `ADMIN_EMAILS` (comma separated). Each person signs in at /login with that email (it must be confirmed). Anyone else who opens /admin gets a "not found" page.
-2. **Orders:** the queues are To pack → Packed → Shipped → Delivered, plus Needs review (payment problems) and Awaiting payment. Marking an order shipped needs a tracking number. Any step can be undone one step at a time. Every change is logged with who made it. Customers see the progress and the tracking link on their order page.
+2. **Orders:** the store delivers with its own staff. Each paid order moves New (ordered) → Packing → Packed → Out for delivery → Delivered:
+   - **Print the slip** from the order page, or print every order in a queue at once. The slip has the customer, phone, address, items to tick off, the deliver-by date and a handover box. Every order is prepaid, and the slip says not to collect money.
+   - **Out for delivery** needs the delivery person's name (the mobile number is optional and is shown to the customer while the parcel is out).
+   - **Delivered** can only be marked from "Out for delivery", after the delivery person confirms the handover. Staff can note who received it.
+   - **Delivery dates:** each order gets an expected date from its zone's delivery days. Staff can set it by hand, and **Mark delayed** with a revised date (optionally emailing the customer). Customers then see "Delivery delayed" with the new date. The **Delayed** queue lists delayed orders and any order past its expected date.
+   - Any step can be undone one step at a time, and every change is logged with who made it. Needs review (payment problems) and Awaiting payment have their own queues.
 3. **Stock:** packs are not tracked by default and sell without a limit. Enter a count to start tracking. A tracked pack shows "Sold out" on the product page at 0, and stock is held for 30 minutes while a customer pays.
 
 ## Order emails (Resend)
 
-When a payment is confirmed, the customer gets an order confirmation and the owner gets a "new order" alert. When an order is first marked shipped in /admin, the customer gets the tracking details.
+When a payment is confirmed, the customer gets an order confirmation (with the expected delivery date) and the owner gets a "new order" alert. The customer is also emailed when the order first goes out for delivery, when it is delivered, and when staff mark it delayed with "Email the customer" ticked.
 
 1. In Resend, add and verify the store's domain (it gives you DNS records to add), then create an API key.
 2. Set `RESEND_API_KEY`, `EMAIL_FROM` (for example `Sanjay Double Kohlu <orders@your-domain.in>`) and, optionally, `ORDER_ALERT_EMAILS` (defaults to `ADMIN_EMAILS`).

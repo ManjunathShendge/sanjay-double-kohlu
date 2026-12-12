@@ -15,6 +15,7 @@ export const structure: StructureResolver = (S) =>
         .title('Delivery areas')
         .id('deliverySettings')
         .child(S.document().schemaType('deliverySettings').documentId('deliverySettings')),
+      S.documentTypeListItem('deliveryZone').title('Delivery zones'),
       S.documentTypeListItem('location').title('Locations'),
       S.divider(),
       S.documentTypeListItem('product').title('Products'),

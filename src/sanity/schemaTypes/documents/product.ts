@@ -128,6 +128,15 @@ export const product = defineType({
       validation: (rule) => rule.required().min(1),
     }),
     defineField({
+      name: 'deliveryZones',
+      title: 'Deliver only to these zones',
+      type: 'array',
+      group: 'variants',
+      description: 'Leave empty to deliver this product wherever the store delivers. Add zones to limit it, for example heavy tins to nearby areas.',
+      of: [defineArrayMember({ type: 'reference', to: [{ type: 'deliveryZone' }] })],
+      validation: (rule) => rule.unique(),
+    }),
+    defineField({
       name: 'bundleItems',
       title: 'Bundle contents',
       type: 'array',

@@ -15,8 +15,8 @@ export const metadata: Metadata = {
 // this layout only shows who is signed in.
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-full flex-1 bg-ivory">
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r border-line bg-surface lg:flex">
+    <div className="flex min-h-full flex-1 bg-ivory print:bg-white">
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r border-line bg-surface lg:flex print:hidden">
         <div className="flex h-18 shrink-0 items-center border-b border-line px-6">
           <AdminBrand />
         </div>
@@ -41,8 +41,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         </div>
       </aside>
 
-      <div className="flex min-w-0 flex-1 flex-col lg:pl-64">
-        <header className="sticky top-0 z-30 border-b border-line bg-surface/85 backdrop-blur-xl">
+      <div className="flex min-w-0 flex-1 flex-col lg:pl-64 print:pl-0">
+        <header className="sticky top-0 z-30 border-b border-line bg-surface/85 backdrop-blur-xl print:hidden">
           <div className="mx-auto flex h-18 max-w-360 items-center gap-3 px-5 sm:gap-4 sm:px-8 lg:px-10">
             <Suspense fallback={<div className="size-10 rounded-lg border border-line lg:hidden" />}>
               <AdminMobileNav />
@@ -72,7 +72,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             </div>
           </div>
         </header>
-        <main id="admin-main" className="mx-auto w-full max-w-360 flex-1 px-5 py-8 sm:px-8 lg:px-10 lg:py-10">{children}</main>
+        <main id="admin-main" className="mx-auto w-full max-w-360 flex-1 px-5 py-8 sm:px-8 lg:px-10 lg:py-10 print:max-w-none print:p-0">{children}</main>
       </div>
     </div>
   )

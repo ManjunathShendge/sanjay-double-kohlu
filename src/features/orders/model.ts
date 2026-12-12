@@ -34,23 +34,28 @@ export const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
   expired: 'Payment window expired',
 }
 
-/** What happens after payment. Only paid orders move through these steps. */
-export type FulfilmentStatus = 'unfulfilled' | 'packed' | 'shipped' | 'delivered'
+/**
+ * What happens after payment. The store delivers with its own staff: an order slip is
+ * printed, the parcel is handed to a delivery person, and staff record each step.
+ */
+export type FulfilmentStatus = 'ordered' | 'packing' | 'packed' | 'out_for_delivery' | 'delivered'
 
-export const FULFILMENT_STEPS: FulfilmentStatus[] = ['unfulfilled', 'packed', 'shipped', 'delivered']
+export const FULFILMENT_STEPS: FulfilmentStatus[] = ['ordered', 'packing', 'packed', 'out_for_delivery', 'delivered']
 
 export const FULFILMENT_LABEL: Record<FulfilmentStatus, string> = {
-  unfulfilled: 'Preparing your order',
+  ordered: 'Ordered',
+  packing: 'Packing',
   packed: 'Packed',
-  shipped: 'Shipped',
+  out_for_delivery: 'Out for delivery',
   delivered: 'Delivered',
 }
 
-/** Shorter labels for the owner's order screen. */
+/** Labels for the owner's order screens, where "Ordered" means waiting to be packed. */
 export const FULFILMENT_ADMIN_LABEL: Record<FulfilmentStatus, string> = {
-  unfulfilled: 'To pack',
+  ordered: 'New',
+  packing: 'Packing',
   packed: 'Packed',
-  shipped: 'Shipped',
+  out_for_delivery: 'Out for delivery',
   delivered: 'Delivered',
 }
 
@@ -58,42 +63,101 @@ export function isFulfilmentStatus(value: unknown): value is FulfilmentStatus {
   return typeof value === 'string' && (FULFILMENT_STEPS as string[]).includes(value)
 }
 
-export interface ShipmentInput {
-  courier: string
-  trackingNumber: string
-  trackingUrl: string
+export interface DispatchInput {
+  deliveryPerson: string
+  deliveryPersonPhone: string
+  receivedBy: string
+}
+
+const text = (value: unknown, max: number) => (typeof value === 'string' ? value.trim().replace(/\s+/g, ' ').slice(0, max) : '')
+
+/** Accepts a 10-digit Indian mobile number, with or without +91 or a leading 0. */
+export function normalizeIndianPhone(value: string): string | null {
+  const digits = value.replace(/\D/g, '').replace(/^(91|0)(?=\d{10}$)/, '')
+  return /^[6-9]\d{9}$/.test(digits) ? digits : null
 }
 
 /**
- * Checks a staff fulfilment update. Steps can move forward or back one at a time
- * (to correct a mistake), only on paid orders, and shipping needs a tracking number.
+ * Checks a staff update to an order's delivery step. Packing steps can be skipped,
+ * but an order goes out for delivery with a named delivery person, and is delivered
+ * only from "out for delivery", once that person reports the handover. Any step can
+ * go back one, to correct a mistake.
  */
 export function validateFulfilmentChange(input: {
   orderStatus: OrderStatus
   from: FulfilmentStatus
   to: unknown
-  shipment?: Partial<Record<keyof ShipmentInput, unknown>>
-}): { ok: true; to: FulfilmentStatus; shipment: ShipmentInput; recordsShipment: boolean } | { ok: false; message: string } {
-  if (input.orderStatus !== 'paid') return { ok: false, message: 'Only paid orders can be packed or shipped.' }
+  dispatch?: Partial<Record<keyof DispatchInput, unknown>>
+}): { ok: true; to: FulfilmentStatus; dispatch: DispatchInput; forward: boolean } | { ok: false; message: string } {
+  if (input.orderStatus !== 'paid') return { ok: false, message: 'Only paid orders can be packed or delivered.' }
   if (!isFulfilmentStatus(input.to)) return { ok: false, message: 'Choose a valid status.' }
   const distance = FULFILMENT_STEPS.indexOf(input.to) - FULFILMENT_STEPS.indexOf(input.from)
   if (distance === 0) return { ok: false, message: 'The order already has this status.' }
-  if (Math.abs(distance) > 1 && !(input.from === 'unfulfilled' && input.to === 'shipped')) {
-    return { ok: false, message: 'Move the order one step at a time.' }
+  if (distance < -1) return { ok: false, message: 'Go back one step at a time.' }
+  if (input.to === 'delivered' && input.from !== 'out_for_delivery') {
+    return { ok: false, message: 'Send the order out for delivery first. It is marked delivered once the delivery person confirms the handover.' }
   }
-  const text = (value: unknown, max: number) => (typeof value === 'string' ? value.trim().slice(0, max) : '')
-  const shipment = {
-    courier: text(input.shipment?.courier, 80),
-    trackingNumber: text(input.shipment?.trackingNumber, 80),
-    trackingUrl: text(input.shipment?.trackingUrl, 500),
+  const dispatch = {
+    deliveryPerson: text(input.dispatch?.deliveryPerson, 80),
+    deliveryPersonPhone: text(input.dispatch?.deliveryPersonPhone, 20),
+    receivedBy: text(input.dispatch?.receivedBy, 80),
   }
-  // Moving forward to shipped records the shipment; stepping back from delivered keeps it.
-  const recordsShipment = input.to === 'shipped' && distance > 0
-  if (recordsShipment && !shipment.trackingNumber) return { ok: false, message: 'Add the tracking number before marking the order shipped.' }
-  if (shipment.trackingUrl && !/^https:\/\/[^\s]+$/i.test(shipment.trackingUrl)) {
-    return { ok: false, message: 'The tracking link must start with https://' }
+  if (input.to === 'out_for_delivery' && distance > 0) {
+    if (dispatch.deliveryPerson.length < 2) return { ok: false, message: 'Enter the name of the delivery person taking this order.' }
+    if (dispatch.deliveryPersonPhone) {
+      const phone = normalizeIndianPhone(dispatch.deliveryPersonPhone)
+      if (!phone) return { ok: false, message: 'Enter a valid 10-digit mobile number for the delivery person, or leave it empty.' }
+      dispatch.deliveryPersonPhone = phone
+    }
   }
-  return { ok: true, to: input.to, shipment, recordsShipment }
+  return { ok: true, to: input.to, dispatch, forward: distance > 0 }
+}
+
+/** Today's date in India as YYYY-MM-DD. */
+export function indiaToday(now = new Date()): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now)
+}
+
+const DAY_MS = 86_400_000
+const isoDate = /^\d{4}-\d{2}-\d{2}$/
+const toDayNumber = (date: string) => Date.parse(`${date}T00:00:00Z`) / DAY_MS
+
+/**
+ * Checks a delivery date typed by staff: a real date from today up to 60 days ahead.
+ * Used for both the expected date and the revised date of a delayed order.
+ */
+export function validateDeliveryDate(value: unknown, today = indiaToday()): { ok: true; date: string } | { ok: false; message: string } {
+  const date = typeof value === 'string' ? value.trim() : ''
+  if (!isoDate.test(date) || Number.isNaN(toDayNumber(date)) || new Date(`${date}T00:00:00Z`).toISOString().slice(0, 10) !== date) {
+    return { ok: false, message: 'Choose a valid date.' }
+  }
+  const ahead = toDayNumber(date) - toDayNumber(today)
+  if (ahead < 0) return { ok: false, message: 'The date cannot be in the past.' }
+  if (ahead > 60) return { ok: false, message: 'Choose a date within the next 60 days.' }
+  return { ok: true, date }
+}
+
+export type DeliveryOutlook =
+  | { kind: 'delivered' }
+  | { kind: 'delayed'; date: string }
+  | { kind: 'expected'; date: string }
+  /** Past the expected date with no delay recorded. Staff should mark the delay. */
+  | { kind: 'overdue'; date: string }
+  | { kind: 'unknown' }
+
+/** Where a paid order stands against its delivery date. */
+export function deliveryOutlook(order: { fulfilment: FulfilmentStatus; expectedOn: string | null; revisedOn: string | null }, today = indiaToday()): DeliveryOutlook {
+  if (order.fulfilment === 'delivered') return { kind: 'delivered' }
+  if (order.revisedOn) return { kind: 'delayed', date: order.revisedOn }
+  if (!order.expectedOn) return { kind: 'unknown' }
+  return order.expectedOn < today ? { kind: 'overdue', date: order.expectedOn } : { kind: 'expected', date: order.expectedOn }
+}
+
+const deliveryDay = new Intl.DateTimeFormat('en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
+
+/** "Tue, 15 Dec" for a YYYY-MM-DD delivery date. */
+export function formatDeliveryDate(date: string): string {
+  return deliveryDay.format(new Date(`${date}T00:00:00Z`))
 }
 
 /** Parses an on-hand stock count typed by staff. Never below what is held for unpaid orders. */

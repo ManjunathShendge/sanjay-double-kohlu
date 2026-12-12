@@ -4,10 +4,11 @@ import { getDatabase, hasDatabaseConfig } from '@/lib/database/postgres'
 import { getStorefrontSettings } from '@/features/content/server/queries'
 import { reportError } from '@/lib/monitoring'
 
-import { newOrderAlertEmail, orderConfirmationEmail, orderShippedEmail, type EmailOrder } from '../templates'
+import { newOrderAlertEmail, orderConfirmationEmail, orderDelayedEmail, orderDeliveredEmail, orderOutForDeliveryEmail, type EmailOrder } from '../templates'
 import { hasEmailConfig, sendEmail } from './resend'
 
-type EmailColumn = 'confirmation_email_sent_at' | 'shipped_email_sent_at'
+/** shipped_email_sent_at records the out-for-delivery email. */
+type EmailColumn = 'confirmation_email_sent_at' | 'shipped_email_sent_at' | 'delivered_email_sent_at'
 
 function siteUrl() {
   return (process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000').replace(/\/$/, '')
@@ -18,24 +19,17 @@ function alertRecipients() {
   return (process.env.ORDER_ALERT_EMAILS || process.env.ADMIN_EMAILS || '').split(',').map((email) => email.trim()).filter(Boolean)
 }
 
-/**
- * Marks the email as sent before sending, so a second caller (the webhook racing the
- * checkout callback) stops here. Returns the order only to the caller that won.
- */
-async function claim(orderNumber: string, column: EmailColumn): Promise<(EmailOrder & { id: string }) | null> {
-  const sql = getDatabase()
-  const [order] = await sql<{
-    id: string; order_number: string; full_name: string; email: string; phone: string
-    shipping_address: EmailOrder['address']; delivery_note: string | null
-    subtotal_minor: string; shipping_minor: string; total_minor: string; promotions: EmailOrder['offers']
-    courier: string | null; tracking_number: string | null; tracking_url: string | null
-  }[]>`
-    UPDATE commerce_orders SET ${sql(column)} = now()
-    WHERE order_number = ${orderNumber} AND status = 'paid' AND ${sql(column)} IS NULL
-    RETURNING id, order_number, full_name, email, phone, shipping_address, delivery_note,
-      subtotal_minor, shipping_minor, promotions, total_minor, courier, tracking_number, tracking_url`
-  if (!order) return null
-  const items = await sql<{ product_name: string; variant_label: string; quantity: number; line_total_minor: string }[]>`
+type OrderRow = {
+  id: string; order_number: string; full_name: string; email: string; phone: string
+  shipping_address: EmailOrder['address']; delivery_note: string | null
+  subtotal_minor: string; shipping_minor: string; total_minor: string; promotions: EmailOrder['offers']
+  expected_on: string | null; revised_on: string | null; delivery_person: string | null; delivery_person_phone: string | null
+}
+
+const RETURNING = 'id, order_number, full_name, email, phone, shipping_address, delivery_note, subtotal_minor, shipping_minor, promotions, total_minor, expected_delivery_on::text AS expected_on, revised_delivery_on::text AS revised_on, delivery_person, delivery_person_phone'
+
+async function withItems(order: OrderRow): Promise<EmailOrder & { id: string }> {
+  const items = await getDatabase()<{ product_name: string; variant_label: string; quantity: number; line_total_minor: string }[]>`
     SELECT product_name, variant_label, quantity, line_total_minor FROM commerce_order_items WHERE order_id = ${order.id} ORDER BY id`
   return {
     id: order.id,
@@ -49,11 +43,25 @@ async function claim(orderNumber: string, column: EmailColumn): Promise<(EmailOr
     shippingMinor: Number(order.shipping_minor),
     offers: order.promotions,
     totalMinor: Number(order.total_minor),
-    courier: order.courier,
-    trackingNumber: order.tracking_number,
-    trackingUrl: order.tracking_url,
+    expectedOn: order.expected_on,
+    revisedOn: order.revised_on,
+    deliveryPerson: order.delivery_person,
+    deliveryPersonPhone: order.delivery_person_phone,
     items: items.map((item) => ({ productName: item.product_name, variantLabel: item.variant_label, quantity: item.quantity, lineTotalMinor: Number(item.line_total_minor) })),
   }
+}
+
+/**
+ * Marks the email as sent before sending, so a second caller (the webhook racing the
+ * checkout callback) stops here. Returns the order only to the caller that won.
+ */
+async function claim(orderNumber: string, column: EmailColumn): Promise<(EmailOrder & { id: string }) | null> {
+  const sql = getDatabase()
+  const [order] = await sql<OrderRow[]>`
+    UPDATE commerce_orders SET ${sql(column)} = now()
+    WHERE order_number = ${orderNumber} AND status = 'paid' AND ${sql(column)} IS NULL
+    RETURNING ${sql.unsafe(RETURNING)}`
+  return order ? withItems(order) : null
 }
 
 /** Releases the claim after a failed send, so the next payment confirmation can retry. */
@@ -95,16 +103,45 @@ export async function sendOrderPlacedEmails(orderNumber: string) {
   }
 }
 
-/** Tells the customer their parcel is on the way, the first time the order is marked shipped. */
-export async function sendOrderShippedEmail(orderNumber: string) {
+/** Sends a one-off customer email, releasing the claim if it fails so it can be retried. */
+async function sendClaimed(orderNumber: string, column: EmailColumn, kind: string, build: (order: EmailOrder) => { subject: string; html: string; text: string }) {
   if (!hasEmailConfig() || !hasDatabaseConfig()) return
-  const order = await claim(orderNumber, 'shipped_email_sent_at')
+  const order = await claim(orderNumber, column)
   if (!order) return
   try {
-    const shipped = orderShippedEmail(order, siteUrl())
-    await sendEmail({ to: [order.email], ...shipped, replyTo: await replyTo(), idempotencyKey: `order-shipped/${order.id}` })
+    await sendEmail({ to: [order.email], ...build(order), replyTo: await replyTo(), idempotencyKey: `${kind}/${order.id}` })
   } catch (error) {
-    await release(order.id, 'shipped_email_sent_at')
-    reportError(error, { area: 'email', email: 'order-shipped', orderNumber })
+    await release(order.id, column)
+    reportError(error, { area: 'email', email: kind, orderNumber })
+  }
+}
+
+/** Tells the customer their order is out for delivery, the first time it goes out. */
+export async function sendOutForDeliveryEmail(orderNumber: string) {
+  await sendClaimed(orderNumber, 'shipped_email_sent_at', 'order-out-for-delivery', (order) => orderOutForDeliveryEmail(order, siteUrl()))
+}
+
+/** Tells the customer their order was delivered, the first time it is marked delivered. */
+export async function sendDeliveredEmail(orderNumber: string) {
+  await sendClaimed(orderNumber, 'delivered_email_sent_at', 'order-delivered', (order) => orderDeliveredEmail(order, siteUrl()))
+}
+
+/** Tells the customer about a delay. Sent once for each new revised date. */
+export async function sendDelayedEmail(orderNumber: string) {
+  if (!hasEmailConfig() || !hasDatabaseConfig()) return
+  const sql = getDatabase()
+  const [row] = await sql<OrderRow[]>`
+    UPDATE commerce_orders SET delayed_email_sent_for = revised_delivery_on
+    WHERE order_number = ${orderNumber} AND status = 'paid' AND fulfilment_status <> 'delivered'
+      AND revised_delivery_on IS NOT NULL AND delayed_email_sent_for IS DISTINCT FROM revised_delivery_on
+    RETURNING ${sql.unsafe(RETURNING)}`
+  if (!row?.revised_on) return
+  const order = await withItems(row)
+  try {
+    const email = orderDelayedEmail({ ...order, revisedOn: row.revised_on }, siteUrl())
+    await sendEmail({ to: [order.email], ...email, replyTo: await replyTo(), idempotencyKey: `order-delayed/${order.id}/${row.revised_on}` })
+  } catch (error) {
+    await sql`UPDATE commerce_orders SET delayed_email_sent_for = NULL WHERE id = ${order.id}`
+    reportError(error, { area: 'email', email: 'order-delayed', orderNumber })
   }
 }
