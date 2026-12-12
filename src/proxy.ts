@@ -23,4 +23,5 @@ export async function proxy(request: NextRequest) {
   await supabase.auth.getClaims()
   return response
 }
-export const config = { matcher: ['/login', '/reset-password', '/account/:path*', '/auth/:path*'] }
+// Admin and Studio are included so a staff session stays fresh while they work.
+export const config = { matcher: ['/login', '/reset-password', '/account/:path*', '/auth/:path*', '/admin/:path*', '/studio/:path*'] }

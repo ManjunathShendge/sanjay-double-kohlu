@@ -19,7 +19,7 @@ export default function PrintOrderPage({ params }: PageProps<'/admin/orders/[ord
 }
 
 async function Slip({ params }: Pick<PageProps<'/admin/orders/[orderNumber]/print'>, 'params'>) {
-  await requireAdmin()
+  await requireAdmin('Print delivery slip')
   const { orderNumber } = await params
   const [orders, settings] = await Promise.all([getPrintableOrders({ orderNumber }), getStorefrontSettings()])
   if (!orders.length) notFound()

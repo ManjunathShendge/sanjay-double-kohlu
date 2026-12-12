@@ -32,6 +32,6 @@ export default function AdminPromotionsPage() {
 }
 
 async function Promotions() {
-  await requireAdmin()
+  await requireAdmin('Offers & coupons')
   return <PromotionList promotions={await listPromotions()} now={new Date()} />
 }

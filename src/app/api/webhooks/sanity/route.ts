@@ -2,6 +2,7 @@ import { revalidateTag } from 'next/cache'
 import type { NextRequest } from 'next/server'
 import { parseBody } from 'next-sanity/webhook'
 
+import { recordActivity } from '@/features/activity/server/record'
 import { SANITY_CONTENT_TAG } from '@/sanity/lib/live'
 
 /**
@@ -17,7 +18,7 @@ export async function POST(request: NextRequest) {
 
   try {
     // Verifies the signature and waits until the change is readable from the API.
-    const { isValidSignature, body } = await parseBody<{ _type?: string }>(request, secret, true)
+    const { isValidSignature, body } = await parseBody<{ _type?: string; _id?: string; title?: string; name?: string }>(request, secret, true)
 
     if (!isValidSignature) {
       return Response.json({ message: 'Invalid signature.' }, { status: 401 })
@@ -27,6 +28,11 @@ export async function POST(request: NextRequest) {
     }
 
     revalidateTag(SANITY_CONTENT_TAG, 'max')
+    const label = body.title ?? body.name ?? body._id ?? ''
+    await recordActivity({
+      category: 'content', action: 'content.changed', actorType: 'admin', targetType: body._type, targetId: body._id ?? null,
+      summary: `Studio content changed: ${body._type}${label ? ` "${label}"` : ''}`, source: 'webhook',
+    }, request)
     return Response.json({ revalidated: true, type: body._type })
   } catch (error) {
     console.error(error)

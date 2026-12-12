@@ -20,7 +20,7 @@ export default function PrintQueuePage({ searchParams }: PageProps<'/admin/order
 }
 
 async function Slips({ searchParams }: Pick<PageProps<'/admin/orders/print'>, 'searchParams'>) {
-  await requireAdmin()
+  await requireAdmin('Print delivery slips')
   const view = orderView((await searchParams).view)
   const [orders, settings] = await Promise.all([getPrintableOrders({ view }), getStorefrontSettings()])
   if (!orders.length) {

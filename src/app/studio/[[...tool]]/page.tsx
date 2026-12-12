@@ -1,6 +1,9 @@
-// Embedded Sanity Studio. Editors sign in with their Sanity account.
+// Embedded Sanity Studio. Only store staff (ADMIN_EMAILS) can load it, and editors
+// then sign in with their Sanity account, so two locks guard the content.
 import { NextStudio } from 'next-sanity/studio'
+import { Suspense } from 'react'
 
+import { requireAdmin } from '@/features/admin/server/auth'
 import { isSanityConfigured } from '@/sanity/env'
 
 import config from '../../../../sanity.config'
@@ -17,5 +20,14 @@ export default function StudioPage() {
       </main>
     )
   }
+  return (
+    <Suspense fallback={<main className="grid min-h-svh place-items-center p-6 text-center text-muted">Checking access…</main>}>
+      <StaffOnlyStudio />
+    </Suspense>
+  )
+}
+
+async function StaffOnlyStudio() {
+  await requireAdmin('Studio', '/studio')
   return <NextStudio config={config} />
 }

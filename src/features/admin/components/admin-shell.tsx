@@ -1,7 +1,7 @@
 'use client'
 
 import { AnimatePresence, motion } from 'framer-motion'
-import { ArrowUpRight, Boxes, ChevronDown, LayoutDashboard, LogOut, Menu, PackageOpen, PenLine, Store, TicketPercent, X } from 'lucide-react'
+import { ArrowUpRight, Boxes, ChevronDown, LayoutDashboard, LogOut, Menu, PackageOpen, PenLine, ScrollText, Store, TicketPercent, Users, X } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
@@ -19,6 +19,8 @@ const workspace = [
   { href: '/admin/orders', label: 'Orders', icon: PackageOpen, match: (path: string) => path.startsWith('/admin/orders') },
   { href: '/admin/stock', label: 'Stock', icon: Boxes, match: (path: string) => path.startsWith('/admin/stock') },
   { href: '/admin/promotions', label: 'Offers & coupons', icon: TicketPercent, match: (path: string) => path.startsWith('/admin/promotions') },
+  { href: '/admin/users', label: 'Users', icon: Users, match: (path: string) => path.startsWith('/admin/users') },
+  { href: '/admin/logs', label: 'Logs', icon: ScrollText, match: (path: string) => path.startsWith('/admin/logs') },
 ]
 
 // `fullLoad` links open with a real page load. The Studio's CSS resets every margin

@@ -23,6 +23,6 @@ export default function AdminStockPage() {
 }
 
 async function StockList() {
-  await requireAdmin()
+  await requireAdmin('Stock')
   return <StockEditor rows={await listStock()} />
 }

@@ -46,7 +46,7 @@ function describeEvent(event: AdminOrderDetails['events'][number]) {
 }
 
 async function OrderContent({ params }: Pick<PageProps<'/admin/orders/[orderNumber]'>, 'params'>) {
-  await requireAdmin()
+  await requireAdmin('Order details')
   const { orderNumber } = await params
   const [order, people] = await Promise.all([getAdminOrder(orderNumber), listDeliveryPeople()])
   if (!order) notFound()

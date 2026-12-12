@@ -11,7 +11,7 @@ import { PromotionForm } from './promotion-form'
 
 /** Loads what the offer form needs: the offer, the published catalog, and the other live offers. */
 export async function PromotionEditor({ id }: { id?: string }) {
-  await requireAdmin()
+  await requireAdmin('Offer editor')
   const [promotion, catalog, live] = await Promise.all([id ? getPromotion(id) : null, getStorefrontCatalog(), getActivePromotions()])
   if (id && !promotion) notFound()
   return (

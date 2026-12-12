@@ -44,7 +44,7 @@ export default function AdminOrdersPage({ searchParams }: PageProps<'/admin/orde
 }
 
 async function Orders({ searchParams }: Pick<PageProps<'/admin/orders'>, 'searchParams'>) {
-  await requireAdmin()
+  await requireAdmin('Orders')
   const params = await searchParams
   const view = orderView(params.view)
   const query = typeof params.q === 'string' ? params.q : ''

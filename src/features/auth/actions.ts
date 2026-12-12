@@ -2,6 +2,7 @@
 
 import { headers } from 'next/headers'
 
+import { recordActivity } from '@/features/activity/server/record'
 import { getServerAuth, isCustomerAuthConfigured } from '@/lib/auth/server'
 
 import {
@@ -16,6 +17,14 @@ import {
 export type AuthResult =
   | { ok: true; redirectTo?: string }
   | { ok: false; message: string; errors?: AuthFieldErrors; unconfirmed?: boolean }
+
+/** Failed attempts go to the activity log (successful sign-ins are logged by the database). */
+function logAuthFailure(action: string, summary: string, email: string | null, error: { code?: string; status?: number }) {
+  return recordActivity({
+    category: 'security', action, actorType: 'guest', actorEmail: email,
+    targetType: 'user', targetId: email, summary, detail: { code: error.code ?? null, status: error.status ?? null },
+  })
+}
 
 const UNAVAILABLE = { ok: false, message: 'Account sign-in is temporarily unavailable. You can still shop and check out.' } as const
 
@@ -51,6 +60,7 @@ export async function signInWithPasswordAction(input: { email: unknown; password
   const { values, errors } = validateSignIn(input)
   if (Object.keys(errors).length) return { ok: false, message: 'Please check the highlighted fields.', errors }
   const { error } = await (await getServerAuth()).auth.signInWithPassword(values)
+  if (error) await logAuthFailure('auth.sign_in_failed', `Failed sign-in for ${values.email} (${error.code ?? 'error'})`, values.email, error)
   if (error) return { ok: false, message: friendly(error), unconfirmed: error.code === 'email_not_confirmed' }
   return { ok: true, redirectTo: safeReturnTo(input.returnTo) }
 }
@@ -67,7 +77,10 @@ export async function signUpAction(input: { fullName: unknown; email: unknown; p
       emailRedirectTo: await callbackUrl('signup', safeReturnTo(input.returnTo)),
     },
   })
-  if (error) return { ok: false, message: friendly(error) }
+  if (error) {
+    await logAuthFailure('auth.sign_up_failed', `Failed sign-up for ${values.email} (${error.code ?? 'error'})`, values.email, error)
+    return { ok: false, message: friendly(error) }
+  }
   // With email confirmation switched off, Supabase signs the customer in straight away.
   if (data.session) return { ok: true, redirectTo: safeReturnTo(input.returnTo) }
   return { ok: true }
@@ -91,6 +104,7 @@ export async function requestPasswordResetAction(input: { email: unknown }): Pro
   const { email, error: emailError } = validateEmailOnly(input.email)
   if (emailError) return { ok: false, message: emailError, errors: { email: emailError } }
   const { error } = await (await getServerAuth()).auth.resetPasswordForEmail(email, { redirectTo: await callbackUrl('recovery') })
+  await recordActivity({ category: 'security', action: 'auth.password_reset_requested', actorType: 'guest', actorEmail: email, targetType: 'user', targetId: email, summary: `Password reset requested for ${email}` })
   // Unknown emails get the same answer, so the form cannot be used to find accounts.
   if (error && (error.status === 429 || error.code?.startsWith('over_'))) return { ok: false, message: friendly(error) }
   return { ok: true }
@@ -120,6 +134,9 @@ export async function signInWithGoogleTokenAction(input: { idToken: unknown; acc
   }
   const accessToken = typeof input.accessToken === 'string' && input.accessToken.length <= 8192 ? input.accessToken : undefined
   const { error } = await (await getServerAuth()).auth.signInWithIdToken({ provider: 'google', token: input.idToken, access_token: accessToken })
-  if (error) return { ok: false, message: error.status === 429 ? friendly(error) : 'Google sign-in could not be completed. Please try again or use email.' }
+  if (error) {
+    await logAuthFailure('auth.google_sign_in_failed', `Failed Google sign-in (${error.code ?? 'error'})`, null, error)
+    return { ok: false, message: error.status === 429 ? friendly(error) : 'Google sign-in could not be completed. Please try again or use email.' }
+  }
   return { ok: true, redirectTo: safeReturnTo(input.returnTo) }
 }

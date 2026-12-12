@@ -16,7 +16,7 @@ export default function AdminOverviewPage({ searchParams }: PageProps<'/admin'>)
 }
 
 async function Overview({ searchParams }: Pick<PageProps<'/admin'>, 'searchParams'>) {
-  const admin = await requireAdmin()
+  const admin = await requireAdmin('Overview')
   const { range } = await searchParams
   const data = await getDashboard(dashboardRange(range))
   return <DashboardView data={data} adminName={admin.name} now={new Date()} />
