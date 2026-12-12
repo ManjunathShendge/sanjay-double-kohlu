@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { ArrowRight, Clock, Mail, MessageCircle, Phone } from 'lucide-react'
+import { ArrowRight, Clock, Mail, Phone } from 'lucide-react'
 
 import { Container } from '@/components/ui/container'
 import { ButtonLink } from '@/components/ui/button'
@@ -24,7 +24,10 @@ export default async function Page() {
   if (settings.supportEmail) details.push({ icon: Mail, title: 'Email', text: settings.supportEmail, href: `mailto:${settings.supportEmail}` })
   if (settings.salesEmail && settings.salesEmail !== settings.supportEmail) details.push({ icon: Mail, title: 'Bulk & wholesale', text: settings.salesEmail, href: `mailto:${settings.salesEmail}` })
   const hours: Detail[] = settings.businessHours ? [{ icon: Clock, title: 'Opening hours', text: settings.businessHours }] : []
-  const hasNumbers = settings.phoneNumbers.length > 0 || Boolean(settings.whatsappNumber)
+  const hasNumbers = settings.phoneNumbers.length > 0
+  // WhatsApp sits with the social icons, first, since it is the quickest way to reach the store.
+  const whatsapp = settings.whatsappNumber?.replace(/\D/g, '')
+  const social = [...(whatsapp ? [{ platform: 'WhatsApp', url: `https://wa.me/${whatsapp}` }] : []), ...settings.socialLinks]
   const row = ({ icon: Icon, title, text, href }: Detail) => (
     <div key={`${title}-${text}`} className="flex gap-4 py-6">
       <Icon aria-hidden strokeWidth={1.25} className="size-6 shrink-0 text-gold-ink" />
@@ -44,14 +47,14 @@ export default async function Page() {
         <p className="text-xs uppercase tracking-[0.25em] text-gold-ink">Here to help</p>
         <h2 className="mt-4 font-display text-4xl text-navy md:text-5xl">Good questions.<br /><em>Thoughtful answers.</em></h2>
         <p className="mt-5 text-sm leading-relaxed text-muted">For an order, include your order number (it starts with SDK-) so we can help quickly.</p>
-        {(details.length > 0 || hasNumbers || hours.length > 0 || settings.socialLinks.length > 0) && (
+        {(details.length > 0 || hasNumbers || hours.length > 0 || social.length > 0) && (
           <div className="mt-8 divide-y divide-line border-y border-line">
             {details.map(row)}
             {hasNumbers && (
               <div className="flex gap-4 py-6">
                 <Phone aria-hidden strokeWidth={1.25} className="size-6 shrink-0 text-gold-ink" />
                 <div className="min-w-0">
-                  <h3 className="text-sm font-medium text-navy">Call or WhatsApp</h3>
+                  <h3 className="text-sm font-medium text-navy">Call us</h3>
                   <ul className="mt-3 flex flex-wrap gap-2">
                     {settings.phoneNumbers.map((phone) => (
                       <li key={phone}>
@@ -60,23 +63,16 @@ export default async function Page() {
                         </a>
                       </li>
                     ))}
-                    {settings.whatsappNumber && (
-                      <li>
-                        <a href={`https://wa.me/${settings.whatsappNumber.replace(/\D/g, '')}`} target="_blank" rel="noopener noreferrer" className={chip}>
-                          <MessageCircle aria-hidden className="size-3.5" />WhatsApp
-                        </a>
-                      </li>
-                    )}
                   </ul>
                 </div>
               </div>
             )}
             {hours.map(row)}
-            {settings.socialLinks.length > 0 && (
+            {social.length > 0 && (
               <div className="py-6">
-                <h3 className="text-sm font-medium text-navy">Follow us</h3>
-                <ul aria-label="Follow us" className="mt-3 flex flex-wrap gap-3">
-                  {settings.socialLinks.map((link) => (
+                <h3 className="text-sm font-medium text-navy">Chat or follow us</h3>
+                <ul aria-label="Chat or follow us" className="mt-4 flex flex-wrap gap-3">
+                  {social.map((link) => (
                     <li key={link.url}>
                       <a
                         href={link.url}
@@ -86,7 +82,7 @@ export default async function Page() {
                         title={link.platform}
                         className="group grid size-11 place-items-center rounded-full border border-navy/25 bg-surface text-navy transition-[transform,background-color,border-color,color] duration-500 ease-luxe hover:-translate-y-1 hover:border-gold hover:bg-gold hover:text-navy-ink focus-visible:-translate-y-1 focus-visible:border-gold"
                       >
-                        <SocialIcon platform={link.platform} className="size-4.5transition-transform duration-500 ease-luxe group-hover:scale-110" />
+                        <SocialIcon platform={link.platform} className="size-5 transition-transform duration-500 ease-luxe group-hover:scale-110" />
                       </a>
                     </li>
                   ))}
