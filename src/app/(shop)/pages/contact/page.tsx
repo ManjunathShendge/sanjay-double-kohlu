@@ -11,7 +11,7 @@ import { BranchCard } from '@/features/content/components/branch-card'
 import { SocialIcon } from '@/components/layout/social-icon'
 import { brand } from '@/lib/config/brand'
 
-export const metadata: Metadata = { title: 'Contact', description: 'Product questions, orders, gifting and wholesale enquiries for Sanjay Double Kohlu Brand.', alternates: { canonical: '/pages/contact' } }
+export const metadata: Metadata = { title: 'Contact', description: 'Product questions, orders, gifting and wholesale enquiries for Sanjay Kohlu Wale India Private Limited.', alternates: { canonical: '/pages/contact' } }
 
 type Detail = { icon: typeof Mail; title: string; text: string; href?: string }
 

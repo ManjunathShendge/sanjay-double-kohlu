@@ -5,7 +5,7 @@ Graphics in this folder: `play-icon-512.png` (app icon) and `feature-graphic-102
 ## Main store listing
 
 **App name** (30 characters max)
-Sanjay Double Kohlu
+Sanjay Kohlu Wale India Private Limited
 
 **Short description** (80 characters max)
 Kachi ghani oils & pure desi ghee from Delhi, delivered fresh to your door.
@@ -14,7 +14,7 @@ Kachi ghani oils & pure desi ghee from Delhi, delivered fresh to your door.
 
 Pure oils. Traditional roots.
 
-Sanjay Double Kohlu brings you cold-pressed kachi ghani oils and pure desi ghee, pressed the traditional way in the wooden kohlu, from our family in Delhi to your kitchen.
+Sanjay Kohlu Wale India Private Limited brings you cold-pressed kachi ghani oils and pure desi ghee, pressed the traditional way in the wooden kohlu, from our family in Delhi to your kitchen.
 
 WHAT YOU CAN DO IN THE APP
 • Shop our full range of mustard, sesame, groundnut, coconut, almond and other oils, desi ghee, gift hampers and bulk tins
@@ -29,7 +29,7 @@ WHAT YOU CAN DO IN THE APP
 • Find our branches across Delhi with directions
 • Chat with us on WhatsApp, call or send an enquiry for bulk, wholesale and gifting orders
 
-WHY SANJAY DOUBLE KOHLU
+WHY SANJAY KOHLU WALE INDIA PRIVATE LIMITED
 • Kachi ghani: pressed slowly at low temperature to keep natural aroma and nutrients
 • Free delivery on every order
 • Freshness promise: every product arrives with plenty of shelf life left

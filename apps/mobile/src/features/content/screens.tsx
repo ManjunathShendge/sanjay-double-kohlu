@@ -47,7 +47,7 @@ export function ContactScreen() {
         <Ionicons name="arrow-forward-circle-outline" size={22} color={theme.colors.accent}/></Pressable>)}
     </View></View>}
     {address&&<View style={styles.group}><Section title="Visit us"/><View style={[s.card,{gap:18,padding:18}]}>
-      <View style={styles.infoRow}><InfoIcon icon="location-outline"/><View style={{flex:1,gap:2}}><Text style={s.strong}>Sanjay Double Kohlu</Text><Text style={s.text}>{address}</Text></View></View>
+      <View style={styles.infoRow}><InfoIcon icon="location-outline"/><View style={{flex:1,gap:2}}><Text style={s.strong}>Sanjay Kohlu Wale India Private Limited</Text><Text style={s.text}>{address}</Text></View></View>
       {info?.businessHours&&<View style={styles.infoRow}><InfoIcon icon="time-outline"/><View style={{flex:1,gap:2}}><Text style={s.strong}>Business hours</Text><Text style={s.text}>{info.businessHours}</Text></View></View>}
       <Button label="Get directions" variant="outline" icon="navigate-outline" onPress={()=>open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`)}/>
     </View></View>}

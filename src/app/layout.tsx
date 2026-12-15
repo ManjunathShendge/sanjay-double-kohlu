@@ -22,7 +22,7 @@ const jost = Jost({
 
 const title = `${brand.name} | Kachi Ghani Mustard Oil & Desi Ghee`
 const description =
-  'Shop kachi ghani mustard oil, cold-pressed oils and pure desi ghee from Sanjay Double Kohlu Brand. Slow-pressed in a traditional kohlu.'
+  'Shop kachi ghani mustard oil, cold-pressed oils and pure desi ghee from Sanjay Kohlu Wale India Private Limited. Slow-pressed in a traditional kohlu.'
 
 export const metadata: Metadata = {
   // Makes the share image and canonical URLs absolute.

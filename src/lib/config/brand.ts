@@ -7,8 +7,8 @@
  * links and the announcement bar are edited in Sanity > Site settings.
  */
 export const brand = {
-  name: 'Sanjay Double Kohlu Brand',
-  legalName: 'Sanjay Double Kohlu Brand India Pvt. Ltd.',
+  name: 'Sanjay Kohlu Wale India Private Limited',
+  legalName: 'Sanjay Kohlu Wale India Private Limited',
   tagline: 'Pure Oils & Desi Ghee',
   description:
     'Kachi ghani mustard oil, cold-pressed oils and pure desi ghee, pressed the traditional way in a kohlu.',

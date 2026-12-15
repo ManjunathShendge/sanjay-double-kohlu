@@ -51,7 +51,7 @@ export function AuthScreen({ mode='login' }: { mode?: 'login'|'register'|'forgot
   }
   const swap=(text:string,link:string,go:()=>void)=><Text style={[s.muted,{textAlign:'center'}]}>{text} <Text style={s.link} onPress={go}>{link}</Text></Text>;
   return <Page>
-    <Image source={require('../../../assets/brand/logo.png')} accessibilityLabel="Sanjay Double Kohlu" contentFit="contain" style={{width:72,height:72}}/>
+    <Image source={require('../../../assets/brand/logo.png')} accessibilityLabel="Sanjay Kohlu Wale India Private Limited" contentFit="contain" style={{width:72,height:72}}/>
     <Heading title={title} subtitle={mode==='forgot'?'Enter your email and we will send you a reset link.':'Your favourites, orders and everyday essentials, together.'}/>
     {!env.supabase?<State error={new Error('Sign in is currently unavailable. You can continue shopping as a guest.')}/>:<>
       <View style={{gap:14}}>

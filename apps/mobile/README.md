@@ -1,7 +1,7 @@
 # Mobile app
 
 React Native + Expo SDK 58 + TypeScript + Expo Router. This is the mobile
-foundation for Sanjay Double Kohlu, alongside the existing Next.js storefront.
+foundation for Sanjay Kohlu Wale India Private Limited, alongside the existing Next.js storefront.
 
 ## Run
 

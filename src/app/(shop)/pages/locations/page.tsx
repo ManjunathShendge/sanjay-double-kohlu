@@ -8,7 +8,7 @@ import { getLocations } from '@/features/content/server/queries'
 
 export const metadata: Metadata = {
   title: 'Our Locations',
-  description: 'Find Sanjay Double Kohlu branches across Delhi, with addresses, opening hours and Google Maps directions.',
+  description: 'Find Sanjay Kohlu Wale India Private Limited branches across Delhi, with addresses, opening hours and Google Maps directions.',
   alternates: { canonical: '/pages/locations' },
 }
 
@@ -33,7 +33,7 @@ export default async function LocationsPage() {
               A little closer<br />to <em className="text-gold-ink">home.</em>
             </h1>
             <p className="mt-6 max-w-md text-base leading-relaxed text-muted">
-              Your everyday favourites, right in your neighbourhood. Find a Sanjay Double Kohlu location and come say hello.
+              Your everyday favourites, right in your neighbourhood. Find a Sanjay Kohlu Wale India Private Limited location and come say hello.
             </p>
             <a href="#branches" className="mt-7 inline-flex min-h-12 items-center gap-5 rounded-btn bg-navy px-6 py-3 text-sm font-medium text-white transition-colors hover:bg-navy-deep">
               Explore our locations<ArrowDown aria-hidden className="size-4" />
@@ -50,7 +50,7 @@ export default async function LocationsPage() {
             <p className="relative text-xs uppercase tracking-[0.25em] text-gold-light">From our neighbourhood to yours</p>
             <StorefrontIllustration />
             <p className="relative mt-1 font-display text-3xl text-ivory sm:text-4xl">Come for the purity.<br /><em className="text-gold-light">Stay for the tradition.</em></p>
-            <p className="relative mt-4 text-xs uppercase tracking-[0.2em] text-white/70">Sanjay Double Kohlu · Delhi</p>
+            <p className="relative mt-4 text-xs uppercase tracking-[0.2em] text-white/70">Sanjay Kohlu Wale India Private Limited · Delhi</p>
           </div>
         </Container>
       </section>
@@ -87,6 +87,6 @@ function StorefrontIllustration() {
       <path d="M373 209V173M373 194Q354 181 357 169Q378 174 373 194M373 184Q393 180 395 164Q373 163 373 184M363 209L359 194H387L383 209Z" opacity=".7" />
       <path d="M202 43H238M211 37H229M220 29V45M46 93H62M54 85V101M379 58H391M385 52V64" opacity=".5" />
     </g>
-    <text x="220" y="76" textAnchor="middle" fill="currentColor" className="font-sans" fontSize="10" letterSpacing="2.5">SANJAY DOUBLE KOHLU</text>
+    <text x="220" y="76" textAnchor="middle" fill="currentColor" className="font-sans" fontSize="10" letterSpacing="2.5">SANJAY KOHLU WALE INDIA PRIVATE LIMITED</text>
   </svg>
 }

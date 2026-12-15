@@ -21,8 +21,8 @@ export function Logo({ className, withName }: { tone?: 'dark' | 'light'; classNa
           aria-hidden
           className="min-w-0 font-display text-[clamp(0.625rem,2.9vw,0.8125rem)] font-semibold uppercase leading-tight tracking-[0.02em] text-navy md:text-sm md:tracking-[0.04em] lg:text-[clamp(0.75rem,0.9vw,1.125rem)]"
         >
-          <span className="block whitespace-nowrap md:inline">Sanjay Double Kohlu </span>
-          <span className="block whitespace-nowrap md:inline">Brand India Pvt. Ltd.</span>
+          <span className="block whitespace-nowrap md:inline">Sanjay Kohlu Wale </span>
+          <span className="block whitespace-nowrap md:inline">India Private Limited</span>
         </span>
       ) : null}
     </Link>

@@ -312,7 +312,7 @@ Staff manage orders and stock at **/admin**. Products, prices and pages stay in 
 When a payment is confirmed, the customer gets an order confirmation (with the expected delivery date) and the owner gets a "new order" alert. The customer is also emailed when the order first goes out for delivery, when it is delivered, and when staff mark it delayed with "Email the customer" ticked.
 
 1. In Resend, add and verify the store's domain (it gives you DNS records to add), then create an API key.
-2. Set `RESEND_API_KEY`, `EMAIL_FROM` (for example `Sanjay Double Kohlu <orders@your-domain.in>`) and, optionally, `ORDER_ALERT_EMAILS` (defaults to `ADMIN_EMAILS`).
+2. Set `RESEND_API_KEY`, `EMAIL_FROM` (for example `Sanjay Kohlu Wale India Private Limited <orders@your-domain.in>`) and, optionally, `ORDER_ALERT_EMAILS` (defaults to `ADMIN_EMAILS`).
 3. Replies go to the support email set in Studio → Site settings.
 4. The same Resend account can send sign-up and password-reset emails: in Supabase → Authentication → Emails → SMTP, use host `smtp.resend.com`, port `465`, username `resend` and the API key as the password.
 

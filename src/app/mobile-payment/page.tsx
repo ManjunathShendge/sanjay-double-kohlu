@@ -33,7 +33,7 @@ export default function MobilePayment() {
     try {
       const p = payload.payment
       const outcome = await openRazorpayCheckout({ key: p.keyId, order_id: p.razorpayOrderId, amount: p.amountMinor,
-        currency: 'INR', name: 'Sanjay Double Kohlu', timeout: p.timeoutSeconds, prefill: p.prefill, theme: { color: '#13205a' } }, setMessage)
+        currency: 'INR', name: 'Sanjay Kohlu Wale India Private Limited', timeout: p.timeoutSeconds, prefill: p.prefill, theme: { color: '#13205a' } }, setMessage)
       if (outcome.status === 'dismissed') { setMessage('Payment was closed. Return to the app to check your order or try again.'); return }
       const result = await confirmPaymentAction({ razorpayOrderId: outcome.response.razorpay_order_id,
         razorpayPaymentId: outcome.response.razorpay_payment_id, signature: outcome.response.razorpay_signature })
@@ -44,7 +44,7 @@ export default function MobilePayment() {
     finally { setBusy(false) }
   }
   return <main className="mx-auto flex min-h-screen max-w-lg flex-col justify-center gap-6 px-6 py-12">
-    <p className="text-sm uppercase tracking-widest text-gold-ink">Sanjay Double Kohlu</p><h1 className="font-display text-4xl text-navy">Secure payment</h1>
+    <p className="text-sm uppercase tracking-widest text-gold-ink">Sanjay Kohlu Wale India Private Limited</p><h1 className="font-display text-4xl text-navy">Secure payment</h1>
     <p role="status" className="text-muted">{message}</p>
     {payload && <><p className="text-sm text-muted">Order {payload.orderNumber}</p>{!complete && <button disabled={busy} onClick={pay} className="min-h-12 rounded bg-navy px-6 py-4 text-white disabled:opacity-50">{busy ? 'Processing…' : 'Continue to payment'}</button>}
       <a className="py-4 text-center text-navy underline" href={`sanjaykohlu://payment-return?number=${encodeURIComponent(payload.orderNumber)}`}>Return to app</a></>}

@@ -1,4 +1,4 @@
-import { Clock, Mail, MapPin, Phone } from 'lucide-react'
+import { Clock, Mail, Phone } from 'lucide-react'
 import Link from 'next/link'
 
 import { Ornament } from '@/components/ui/ornament'
@@ -99,12 +99,6 @@ export function SiteFooter({ collections, settings }: { collections: CatalogColl
                 <li className="flex items-start gap-2.5">
                   <Phone aria-hidden strokeWidth={1.5} className="mt-0.5 size-4 shrink-0 text-gold" />
                   <a href={`tel:${phone.replace(/[^\d+]/g, '')}`} className="hover:text-gold-light">{phone}</a>
-                </li>
-              )}
-              {settings.address && (
-                <li className="flex items-start gap-2.5">
-                  <MapPin aria-hidden strokeWidth={1.5} className="mt-0.5 size-4 shrink-0 text-gold" />
-                  <span className="whitespace-pre-line">{settings.address}</span>
                 </li>
               )}
               {settings.businessHours && (

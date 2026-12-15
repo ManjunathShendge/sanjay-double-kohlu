@@ -33,7 +33,7 @@ const store = [
 
 export function AdminBrand() {
   return (
-    <Link href="/admin" aria-label="Sanjay Double Kohlu Brand admin, overview" className="flex items-center">
+    <Link href="/admin" aria-label="Sanjay Kohlu Wale India Private Limited admin, overview" className="flex items-center">
       <Image src={logoMark} alt="" className="h-14 w-auto shrink-0" sizes="64px" />
     </Link>
   )
