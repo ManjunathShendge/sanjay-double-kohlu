@@ -46,28 +46,31 @@ export function SiteHeader({ navLinks, categories }: { navLinks: NavLink[]; cate
         scrolled ? 'border-line shadow-[0_10px_30px_-20px_rgb(11_20_56/0.35)]' : 'border-transparent',
       )}
     >
-      {/* Phones and tablets: menu and search on the left, logo centred, cart on the right.
-          Desktop: logo, a full-width search bar, then the account actions. */}
+      {/* Both rows run the full width of the screen with the same side padding.
+          Phones and tablets: menu, logo and company name on the left; search and cart on the right.
+          Desktop: logo and company name, a search bar (an icon below 1280px), then the account actions. */}
       <div
         className={cn(
-          'mx-auto grid max-w-340 grid-cols-[1fr_auto_1fr] items-center gap-2 px-5 transition-[padding] duration-500 sm:px-8 lg:flex lg:gap-8 lg:px-14',
+          'flex items-center gap-2 px-5 transition-[padding] duration-500 sm:px-8 lg:gap-8 lg:px-8 xl:px-14 2xl:px-20',
           scrolled ? 'py-2' : 'py-3 lg:py-4',
         )}
       >
-        <div className="-ml-2 flex items-center lg:hidden">
+        <div className="-ml-2 shrink-0 lg:hidden">
           <IconButton label="Open menu" expanded={menuOpen} onClick={() => setMenuOpen(true)}>
             <Menu aria-hidden className="size-5.5" />
           </IconButton>
-          <IconButton label={searchOpen ? 'Close search' : 'Search'} expanded={searchOpen} onClick={() => setSearchOpen((o) => !o)}>
-            {searchOpen ? <X aria-hidden className="size-5" /> : <Search aria-hidden className="size-5" />}
-          </IconButton>
         </div>
 
-        <Logo className="justify-self-center lg:shrink-0" />
+        <Logo withName className="min-w-0 lg:shrink-0" />
 
-        <SearchForm className="hidden min-w-0 max-w-xl flex-1 lg:mx-auto lg:flex" />
+        <SearchForm className="hidden min-w-0 max-w-sm flex-1 xl:mx-auto xl:flex" />
 
-        <nav aria-label="Account" className="-mr-2 flex items-center justify-self-end lg:mr-0 lg:shrink-0">
+        <nav aria-label="Account" className="-mr-2 ml-auto flex shrink-0 items-center lg:mr-0">
+          <span className="xl:hidden lg:mr-2">
+            <IconButton label={searchOpen ? 'Close search' : 'Search'} expanded={searchOpen} onClick={() => setSearchOpen((o) => !o)}>
+              {searchOpen ? <X aria-hidden className="size-5" /> : <Search aria-hidden className="size-5" />}
+            </IconButton>
+          </span>
           <ul className="mr-3 hidden items-center gap-6 lg:flex xl:mr-4 xl:gap-7">
             {pageLinks.map((link) => (
               <li key={link.href}>
@@ -94,18 +97,19 @@ export function SiteHeader({ navLinks, categories }: { navLinks: NavLink[]; cate
             animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.25 }}
-            className="overflow-hidden lg:hidden"
+            className="overflow-hidden xl:hidden"
           >
-            <SearchForm className="flex px-4 pb-4 sm:px-6" autoFocus />
+            <SearchForm className="flex px-4 pb-4 sm:px-6 lg:mx-auto lg:max-w-xl" autoFocus />
           </motion.div>
         ) : null}
       </AnimatePresence>
 
       <div className="hidden border-t border-line/70 lg:block">
-        <div className="mx-auto flex max-w-340 items-center gap-8 px-14">
+        {/* Full width: the links spread evenly from the categories button to the right edge. */}
+        <div className="flex items-center gap-8 px-8 xl:gap-12 xl:px-14 2xl:px-20">
           <CategoriesMenu categories={categories} />
-          <nav aria-label="Main" className="no-scrollbar min-w-0 overflow-x-auto">
-            <ul className="flex items-center gap-5 text-eyebrow font-medium uppercase tracking-[0.18em] text-ink xl:gap-7 xl:text-eyebrow xl:tracking-[0.2em]">
+          <nav aria-label="Main" className="no-scrollbar min-w-0 flex-1 overflow-x-auto">
+            <ul className="flex items-center justify-between gap-5 text-eyebrow font-medium uppercase tracking-[0.18em] text-ink xl:gap-7 xl:text-eyebrow xl:tracking-[0.2em]">
               {navLinks.map((link, i) => (
                 // The last few links wait for wide screens; they stay in the drawer and footer.
                 <li key={link.label} className={cn('shrink-0', i >= 6 && 'hidden xl:block')}>
