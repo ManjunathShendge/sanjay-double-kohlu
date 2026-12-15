@@ -15,6 +15,7 @@ import { useAuth } from '@/features/auth';
 import { useCart, useCartChange } from '@/features/cart';
 import { RichText, sanityImage } from '@/components/ui/rich-text';
 import { theme } from '@/theme/tokens';
+import { PRODUCT_PLACEHOLDER } from './placeholder';
 
 const { colors: c, font: f } = theme;
 const percentOff = (v?: Variant) => v?.mrp && v.mrp > v.price ? Math.round((1 - v.price / v.mrp) * 100) : 0;
@@ -25,7 +26,7 @@ export function ProductCard({product, width}: {product:Product; width?:number}) 
   const open=()=>router.push({pathname:'/products/[slug]',params:{slug:product.slug}});
   return <Pressable accessibilityRole="button" accessibilityLabel={`View ${product.name}`} onPress={open} style={({pressed})=>[styles.card,width?{width}:styles.gridCard,pressed&&{opacity:.85}]}>
     <View style={styles.media}>
-      {product.image?<Image source={product.image.src} accessibilityLabel={product.image.alt} contentFit="cover" transition={200} style={StyleSheet.absoluteFill}/>:<Ionicons name="leaf-outline" size={40} color={c.accent}/>}
+      <Image source={product.image?.src??PRODUCT_PLACEHOLDER} accessibilityLabel={product.image?.alt??product.name} contentFit="cover" transition={200} style={StyleSheet.absoluteFill}/>
       {off>0&&<Text style={s.badge}>{off}% OFF</Text>}
     </View>
     <View style={{padding:12,gap:4,flex:1}}>
@@ -56,8 +57,8 @@ export function HomeScreen() {
   const products=query.data?.products??[]; const offers=products.filter(p=>percentOff(cheapest(p))>0);
   return <Page tab>
     <View style={s.row}>
-      <Image source={require('../../../assets/brand/logo.png')} accessibilityLabel="Sanjay Double Kohlu" contentFit="contain" style={{width:46,height:46}}/>
-      <View style={{flex:1}}><Text style={s.eyebrow}>Sanjay Double Kohlu</Text><Text style={[s.heading,{fontSize:20}]}>Pure Oils & Desi Ghee</Text></View>
+      <Image source={require('../../../assets/brand/logo.png')} accessibilityLabel="Sanjay Kohlu Wale India Private Limited" contentFit="contain" style={{width:46,height:46}}/>
+      <View style={{flex:1}}><Text style={s.eyebrow}>Sanjay Kohlu Wale India Private Limited</Text><Text style={[s.heading,{fontSize:20}]}>Pure Oils & Desi Ghee</Text></View>
       <IconButton icon="bag-handle-outline" label="Cart" badge={cart.data?.items.length} onPress={()=>router.push('/cart')}/>
     </View>
     <Pressable accessibilityRole="search" onPress={()=>router.push('/search')} style={styles.search}><Ionicons name="search" size={19} color={c.muted}/><Text style={s.muted}>Search mustard oil, ghee…</Text></Pressable>
@@ -141,6 +142,7 @@ export function ProductScreen() {
         run={async()=>{if(variant){await cart.mutateAsync({action:'add',sku:variant.sku,quantity});setAdded(true);}}}/>
     </View>}>
     <State loading={query.isPending} error={query.error} retry={()=>void query.refetch()}/>{product&&<>
+    {!images.length&&<Image source={PRODUCT_PLACEHOLDER} accessibilityLabel={product.name} contentFit="cover" style={{width:imageWidth,aspectRatio:1,borderRadius:24,backgroundColor:c.parchment}}/>}
     {!!images.length&&<View style={{gap:10}}>
       <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} onMomentumScrollEnd={e=>setShot(Math.round(e.nativeEvent.contentOffset.x/imageWidth))}>
         {images.map((uri,i)=><Image key={uri} source={uri} accessibilityLabel={i?product.name:product.image?.alt} contentFit="cover" transition={200} style={{width:imageWidth,aspectRatio:1,borderRadius:24,backgroundColor:c.parchment}}/>)}
@@ -152,7 +154,7 @@ export function ProductScreen() {
       {variant&&<View style={[s.row,{justifyContent:'flex-start'}]}><Text style={[s.price,{fontSize:26}]}>{money(variant.price*100)}</Text>{off>0&&<><Text style={[styles.mrp,{fontSize:16}]}>{money(variant.mrp!*100)}</Text><Text style={[s.badge,{position:'relative',top:0,left:0}]}>{off}% OFF</Text></>}</View>}
       <Text style={s.muted}>Inclusive of all taxes. Delivery charges shown at checkout.</Text>
     </View>
-    {!!variants.length&&<View style={{gap:12}}><Section title="Select pack size"/><View style={s.wrap}>{variants.map(v=><Chip key={v.sku} text={`${v.label}${query.data?.soldOut.includes(v.sku)?' · Sold out':''}`} selected={v.sku===variant?.sku} onPress={()=>{setSku(v.sku);setAdded(false);}}/>)}</View></View>}
+    {variants.length>1&&<View style={{gap:12}}><Section title="Select pack size"/><View style={s.wrap}>{variants.map(v=><Chip key={v.sku} text={`${v.label}${query.data?.soldOut.includes(v.sku)?' · Sold out':''}`} selected={v.sku===variant?.sku} onPress={()=>{setSku(v.sku);setAdded(false);}}/>)}</View></View>}
     <View style={s.row}><Text style={s.strong}>Quantity</Text><Stepper value={quantity} onChange={setQuantity}/></View>
     {added&&<RowLink icon="checkmark-circle" title="Added to your cart" detail="View cart and checkout" onPress={()=>router.push('/cart')}/>}
     <View style={s.card}><Text style={s.strong}>Check delivery</Text><View style={[s.row,{alignItems:'flex-end'}]}><View style={{flex:1}}><Field label="Enter pincode" icon="location-outline" value={pincode} onChangeText={v=>{setPincode(digitsOnly(v));setDelivery(null);}} keyboardType="number-pad" maxLength={6}/></View>

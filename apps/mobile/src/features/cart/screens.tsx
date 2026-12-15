@@ -2,11 +2,11 @@ import { useState } from 'react';
 import { router } from 'expo-router';
 import { Image } from 'expo-image';
 import { Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
 import { Page, Heading, State, Field, IconButton, RowLink, Stepper, s } from '@/components/ui/shop';
 import { Button } from '@/components/ui/button';
 import { money, type Cart } from '@/lib/api/types';
 import { theme } from '@/theme/tokens';
+import { PRODUCT_PLACEHOLDER } from '@/features/catalog';
 import { useCart, useCartChange } from './hooks';
 
 const line = (label: string, value: string, strong = false) =>
@@ -32,7 +32,7 @@ export function CartScreen() {
     {cart&&!cart.items.length&&<><State icon="bag-handle-outline" empty="Your cart is empty. Fill it with something good for your kitchen."/><Button label="Explore products" onPress={()=>router.push('/shop')}/></>}
     {cart?.items.map(item=><View key={item.sku} style={[s.card,{flexDirection:'row',gap:14}]}>
       <View style={{width:88,height:88,borderRadius:14,overflow:'hidden',backgroundColor:theme.colors.parchment,alignItems:'center',justifyContent:'center'}}>
-        {item.product?.image?<Image source={item.product.image.src} accessibilityLabel={item.product.image.alt} contentFit="cover" style={{width:'100%',height:'100%'}}/>:<Ionicons name="leaf-outline" size={28} color={theme.colors.accent}/>}
+        <Image source={item.product?.image?.src??PRODUCT_PLACEHOLDER} accessibilityLabel={item.product?.image?.alt??item.product?.name} contentFit="cover" style={{width:'100%',height:'100%'}}/>
       </View>
       <View style={{flex:1,gap:4}}>
         <View style={[s.row,{alignItems:'flex-start'}]}><Text numberOfLines={2} style={[s.strong,{flex:1}]}>{item.product?.name??'Unavailable product'}</Text>

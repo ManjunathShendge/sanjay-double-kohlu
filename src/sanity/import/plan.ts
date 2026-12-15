@@ -511,7 +511,8 @@ function planProduct(
   }
   if (variants.length) doc.variants = variants
 
-  const missing = productMissing(doc, pendingImages.length, existing.defaults)
+  const missing = productMissing(doc, existing.defaults)
+  if (!images.length && !pendingImages.length) warnings.push('No photo yet, so the store shows the "Photo coming soon" image until one is added.')
   if (doc.intendedUse === 'food' && !compliance.fssaiLicenseNumber && !existing.storeFssai) {
     warnings.push('Food products need an FSSAI licence number. Add the store number in Site settings.')
   }
@@ -521,11 +522,10 @@ function planProduct(
 
 const productColumnsByKey = new Map(sheetColumns.product.map((column) => [column.key, column]))
 
-/** Mirrors the product schema's required fields, so "publish" never bypasses them. */
-function productMissing(doc: SanityDoc, pendingImages: number, defaults: ExistingData['defaults']) {
+/** Mirrors the product schema's required fields, so "publish" never bypasses them. Photos are optional. */
+function productMissing(doc: SanityDoc, defaults: ExistingData['defaults']) {
   const missing: string[] = []
   if (!doc.title) missing.push('Name')
-  if (!(doc.images as unknown[] | undefined)?.length && !pendingImages) missing.push('Image URLs')
   if (!doc.shortDescription) missing.push('Short description')
   if (!doc.intendedUse || doc.intendedUse === 'unconfirmed') missing.push('Intended use')
   missing.push(...missingDeclarations(doc.compliance as Record<string, unknown> | undefined, defaults)

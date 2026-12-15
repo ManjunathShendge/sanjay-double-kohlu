@@ -12,14 +12,14 @@ import { apiVersion } from '../src/sanity/env'
  * created if missing, so the client's own contact details are never overwritten.
  */
 
-const LEGAL_NAME = 'Sanjay Double Kohlu Brand India Pvt. Ltd.'
-const STORE = 'Sanjay Double Kohlu Brand'
+const LEGAL_NAME = 'Sanjay Kohlu Wale India Private Limited'
+const STORE = 'Sanjay Kohlu Wale India Private Limited'
 const PLACEHOLDER_EMAIL = 'support@example.com'
 const PLACEHOLDER_PHONE = '+91 00000 00000'
 // Shown in the policies. Update these and re-run the script if they change.
 const SUPPORT_EMAIL = 'sanjaykolhuwaleindiapvtltd@gmail.com'
 const SUPPORT_PHONE = '+91 93105 41317'
-const REGISTERED_OFFICE = '2650, Mahavir Block, Main Pandav Road, Bholanath Nagar, Shahdara, Delhi-110032'
+const REGISTERED_OFFICE = '4/1750, Mahabir Block, Bhola Nath Nagar, Shahdara, Delhi-110032'
 const GRIEVANCE_OFFICER = 'To be confirmed'
 
 let counter = 0
@@ -138,7 +138,7 @@ const policies = [
     slug: 'privacy-policy',
     title: 'Privacy Policy',
     body: [
-      p(`This policy explains how ${LEGAL_NAME} ("${STORE}", "we", "us") collects, uses and protects your personal data when you use our website or our mobile app. We are the Data Fiduciary for this data under the Digital Personal Data Protection Act, 2023.`),
+      p(`This policy explains how ${LEGAL_NAME} ("we", "us") collects, uses and protects your personal data when you use our website or our mobile app. We are the Data Fiduciary for this data under the Digital Personal Data Protection Act, 2023.`),
       h2('In short'),
       li('We collect only what we need to run the store and deliver your orders.'),
       li('We never sell your personal data, and we do not use advertising or tracking cookies.'),
@@ -200,7 +200,7 @@ const policies = [
     slug: 'terms-of-service',
     title: 'Terms of Service',
     body: [
-      p(`These terms apply when you use our website or our mobile app, or buy from ${LEGAL_NAME} ("${STORE}", "we", "us"). By using our website or app, or by placing an order, you agree to these terms. Please also read our `, privacyLink, ', ', shippingLink, ' and ', refundLink, ', which form part of these terms.'),
+      p(`These terms apply when you use our website or our mobile app, or buy from ${LEGAL_NAME} ("we", "us"). By using our website or app, or by placing an order, you agree to these terms. Please also read our `, privacyLink, ', ', shippingLink, ' and ', refundLink, ', which form part of these terms.'),
       h2('About us'),
       p(`${LEGAL_NAME} is a company registered in India with its registered office at ${REGISTERED_OFFICE}. You can reach us at `, email, ` or ${SUPPORT_PHONE}.`),
       h2('Who can buy'),

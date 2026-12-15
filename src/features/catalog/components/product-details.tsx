@@ -2,13 +2,14 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { ArrowUpRight, Check, Minus, Plus } from 'lucide-react'
+import { ArrowUpRight, Minus, Plus } from 'lucide-react'
 import { activeVariants, type CatalogProduct, type CatalogCollection } from '../model'
 import { ProductVisual } from './product-visual'
 import { AddToCartButton } from './add-to-cart-button'
+import { PackPicker } from './pack-picker'
 import { getSoldOutSkusAction } from '@/features/inventory/actions'
 import { PincodeChecker } from '@/features/shipping/components/pincode-checker'
-import { cn, formatINR } from '@/lib/utils/format'
+import { discountPercent, formatINR } from '@/lib/utils/format'
 
 export function ProductDetails({ product, collections }: { product: CatalogProduct; collections: CatalogCollection[] }) {
   const variants = activeVariants(product)
@@ -17,6 +18,7 @@ export function ProductDetails({ product, collections }: { product: CatalogProdu
   const [soldOut, setSoldOut] = useState<string[]>([])
   const chosen = variants.find((v) => v.sku === sku)
   const chosenSoldOut = Boolean(chosen && soldOut.includes(chosen.sku))
+  const discount = chosen?.mrp ? discountPercent(chosen.price, chosen.mrp) : 0
 
   // The page is cached, so live stock is checked once it loads. If the first pack has
   // run out, move the selection to one that can still be bought.
@@ -35,7 +37,7 @@ export function ProductDetails({ product, collections }: { product: CatalogProdu
       <div className="relative aspect-4/5 overflow-hidden rounded-card bg-parchment">
         <ProductVisual product={{ image: chosen?.image ?? product.image }} sizes="(min-width: 768px) 50vw, 100vw" />
         {product.badge && <span className="absolute left-5 top-5 border border-white/40 bg-navy-ink/80 px-4 py-2 text-xs uppercase tracking-[0.18em] text-white">{product.badge}</span>}
-        <div className="absolute inset-x-0 bottom-0 bg-linear-to-t from-navy-ink/80 to-transparent px-7 pb-7 pt-20 text-white"><span className="text-xs uppercase tracking-[0.25em] text-gold-light">Sanjay Double Kohlu Brand</span><p className="mt-2 font-display text-3xl italic">A tradition of care.</p></div>
+        <div className="absolute inset-x-0 bottom-0 bg-linear-to-t from-navy-ink/80 to-transparent px-7 pb-7 pt-20 text-white"><span className="text-xs uppercase tracking-[0.25em] text-gold-light">Sanjay Kohlu Wale India Private Limited</span><p className="mt-2 font-display text-3xl italic">A tradition of care.</p></div>
       </div>
 
     </div>
@@ -45,11 +47,9 @@ export function ProductDetails({ product, collections }: { product: CatalogProdu
       {product.hindiName && <p lang="hi" className="mt-4 text-lg text-muted">{product.hindiName}</p>}
       {product.note && <p className="mt-6 max-w-lg text-base font-light leading-relaxed text-muted">{product.note}</p>}
       <div aria-live="polite" aria-atomic="true" className="my-7 border-y border-line py-6">
-        {chosen ? <><p className="flex flex-wrap items-baseline gap-3"><span className="font-display text-4xl text-navy">{formatINR(chosen.price)}</span><span className="text-sm text-muted">/ {chosen.label}</span></p>{chosen.caption && <p className="mt-2 text-xs text-muted">{chosen.caption}</p>}</> : <p className="text-lg text-muted">Currently unavailable</p>}
+        {chosen ? <><p className="flex flex-wrap items-baseline gap-3"><span className="font-display text-4xl text-navy">{formatINR(chosen.price)}</span><span className="text-sm text-muted">/ {chosen.label}</span>{discount > 0 && <><s className="text-base text-muted">MRP {formatINR(chosen.mrp!)}</s><span className="bg-crimson px-2 py-1 text-micro font-medium uppercase tracking-[0.14em] text-white">Save {discount}%</span></>}</p><p className="mt-2 text-xs text-muted">Inclusive of all taxes</p>{chosen.caption && <p className="mt-2 text-xs text-muted">{chosen.caption}</p>}</> : <p className="text-lg text-muted">Currently unavailable</p>}
       </div>
-      {variants.length > 0 && <fieldset><legend className="mb-3 text-xs font-medium uppercase tracking-[0.16em] text-navy">Choose your pack</legend><div className="grid grid-cols-2 gap-3">
-        {variants.map((v) => <button key={v.sku} type="button" aria-pressed={sku === v.sku} onClick={() => setSku(v.sku)} className={cn('min-h-20 cursor-pointer border p-4 text-left transition-colors',sku === v.sku ? 'border-navy bg-navy text-white' : 'border-line bg-surface text-navy hover:border-navy')}><span className="flex items-center justify-between gap-2 text-sm">{v.label}{sku === v.sku && <Check aria-hidden className="size-4 shrink-0" />}</span><span className="mt-2 block text-sm">{formatINR(v.price)}{soldOut.includes(v.sku) && <span className={cn('ml-2 text-xs uppercase tracking-[0.14em]', sku === v.sku ? 'text-gold-light' : 'text-crimson')}>Sold out</span>}</span></button>)}
-      </div></fieldset>}
+      <PackPicker variants={variants} sku={sku} soldOut={soldOut} onChange={setSku} />
       {chosen && <div className="mt-7">
         <p id="quantity-label" className="mb-3 text-xs uppercase tracking-[0.16em] text-navy">Quantity</p>
         <div className="flex flex-wrap items-center gap-4">
@@ -67,7 +67,7 @@ export function ProductDetails({ product, collections }: { product: CatalogProdu
         <PincodeChecker className="mt-6" productSlug={product.slug} productName={product.name} />
       </div>}
       <div className="mt-9 border-t border-line">
-        <details open className="border-b border-line py-4"><summary className="min-h-11 cursor-pointer content-center text-sm font-medium text-navy">Product details</summary><dl className="space-y-3 pb-3 pt-2 text-sm"><div className="flex justify-between gap-5"><dt className="text-muted">Product</dt><dd className="text-right text-navy">{product.name}</dd></div>{chosen && <><div className="flex justify-between gap-5"><dt className="text-muted">Selected pack</dt><dd className="text-navy">{chosen.label}</dd></div><div className="flex justify-between gap-5"><dt className="text-muted">SKU</dt><dd className="break-all text-right text-navy">{chosen.sku}</dd></div></>}</dl></details>
+        <details open className="border-b border-line py-4"><summary className="min-h-11 cursor-pointer content-center text-sm font-medium text-navy">Product details</summary><dl className="space-y-3 pb-3 pt-2 text-sm"><div className="flex justify-between gap-5"><dt className="text-muted">Product</dt><dd className="text-right text-navy">{product.name}</dd></div>{chosen && <><div className="flex justify-between gap-5"><dt className="text-muted">Selected pack</dt><dd className="text-navy">{chosen.label}</dd></div>{chosen.packType && <div className="flex justify-between gap-5"><dt className="text-muted">Packaging</dt><dd className="capitalize text-navy">{chosen.packType}</dd></div>}<div className="flex justify-between gap-5"><dt className="text-muted">SKU</dt><dd className="break-all text-right text-navy">{chosen.sku}</dd></div></>}</dl></details>
         <details className="border-b border-line py-4"><summary className="min-h-11 cursor-pointer content-center text-sm font-medium text-navy">Choosing your pack</summary><p className="pb-3 pt-2 text-sm leading-relaxed text-muted">Each pack has its own listed price. Compare the labels above before choosing. Weight and volume are different measures; use the selected pack label as your reference.</p></details>
         <details className="border-b border-line py-4"><summary className="min-h-11 cursor-pointer content-center text-sm font-medium text-navy">Use & storage</summary><p className="pb-3 pt-2 text-sm leading-relaxed text-muted">Check the product label for intended use, ingredients, storage instructions and best-before information.</p></details>
       </div>

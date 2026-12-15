@@ -10,7 +10,7 @@ const fields = `
   _id, title, titleHindi, "slug": slug.current, shortDescription, intendedUse,
   "collectionIds": coalesce(collections[]._ref, []),
   "image": images[0]{alt, "url": asset->url}, seo{metaTitle, metaDescription, noIndex},
-  variants[]{sku, label, netQuantity, price, mrp, isActive}
+  variants[]{sku, label, netQuantity, packType, price, mrp, isActive}
 `
 
 // Fail explicitly rather than silently truncate a catalog that outgrows this storefront.

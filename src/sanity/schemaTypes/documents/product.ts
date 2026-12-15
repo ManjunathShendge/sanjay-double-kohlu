@@ -118,7 +118,8 @@ export const product = defineType({
           ],
         }),
       ],
-      validation: (rule) => rule.required().min(1),
+      // Not required: until a photo is added the store shows the placeholder image.
+      validation: (rule) => rule.min(1).warning('Add at least one photo. Until then the store shows a "Photo coming soon" image.'),
     }),
     defineField({
       name: 'shortDescription',

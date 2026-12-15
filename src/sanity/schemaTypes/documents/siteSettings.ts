@@ -109,7 +109,7 @@ export const siteSettings = defineType({
           rows: 3,
           description: 'Name, address, phone and email for complaints.',
         }),
-        defineField({ name: 'hsnCode', title: 'HSN code', type: 'string', description: 'Printed on GST invoices, for example 1515 for most edible oils.' }),
+        defineField({ name: 'hsnCode', title: 'HSN code', type: 'string', description: 'Optional. Printed on GST invoices, for example 1515 for most edible oils. Products can go live without one.' }),
         defineField({ name: 'gstRatePercent', title: 'GST rate (%)', type: 'number', options: { list: [0, 5, 12, 18, 28] } }),
         defineField({
           name: 'shelfLifeMonths',

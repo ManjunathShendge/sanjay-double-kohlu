@@ -39,8 +39,8 @@ export const productColumns: SheetColumn[] = [
     help: 'Collection slugs or names separated by |. Added to the product, never removed. Collections must exist first.' },
   { key: 'shortDescription', header: 'Short description', required: 'new', level: 'product', inTemplate: true, example: 'Wood-pressed white sesame oil for cooking and tempering.', help: 'Up to 300 characters.' },
   { key: 'ingredients', header: 'Ingredients', level: 'product', inTemplate: true, example: '100% white sesame seeds', help: 'Required by FSSAI for food products.' },
-  { key: 'imageUrls', header: 'Image URLs', required: 'new', level: 'product', inTemplate: true, example: 'https://example.com/sesame-front.jpg | https://example.com/sesame-label.jpg',
-    help: 'Direct public links to JPG, PNG or WebP files, separated by |. The first becomes the main image for a new product. Added to existing images, never removed. Google Drive share links do not work.' },
+  { key: 'imageUrls', header: 'Image URLs', level: 'product', inTemplate: true, example: 'https://example.com/sesame-front.jpg | https://example.com/sesame-label.jpg',
+    help: 'Optional. Direct public links to JPG, PNG or WebP files, separated by |. Without one the store shows a "Photo coming soon" image. The first becomes the main image for a new product. Added to existing images, never removed. Google Drive share links do not work.' },
 
   // Optional: add any of these columns only when needed.
   { key: 'slug', header: 'Product slug', level: 'product', example: 'white-sesame-oil',

@@ -66,7 +66,8 @@ test('a new product is a draft until complete, and publish mode never overwrites
   assert.equal(created.slug, 'neem-oil')
   assert.equal(created.action, 'create')
   assert.equal(created.target, 'draft')
-  assert.ok(created.missing.includes('Image URLs'))
+  assert.ok(!created.missing.includes('Image URLs'))
+  assert.ok(created.warnings.some((w) => w.startsWith('No photo yet')))
   assert.ok(created.missing.includes('OIL-NEEM-1L: Net quantity, Unit, Pack type, MRP, Shipping weight (g)'))
 
   const update = [headers(['slug', 'sku', 'price']), ['white-sesame-oil', 'OIL-WSES-1L', '490']]
@@ -112,11 +113,12 @@ test('store defaults cover the shared legal declarations, so new products only n
     ['Neem Oil', 'OIL-NEEM-1L', '1', 'l', 'bottle', '650', '600', '1050', 'external', 'Cold-pressed neem oil.', 'https://img.test/a.jpg'],
   ]
   const withoutDefaults = planImport('product', table, existing(), { ...options, mode: 'publish' }).documents[0]
-  assert.ok(withoutDefaults.missing.some((m) => m.startsWith('HSN code')))
+  assert.ok(withoutDefaults.missing.some((m) => m.startsWith('Manufacturer name')))
+  assert.ok(!withoutDefaults.missing.some((m) => m.startsWith('HSN code')), 'HSN code is optional')
   assert.equal(withoutDefaults.target, 'draft')
 
   const data = existing()
-  data.defaults = { manufacturerName: 'SKW', manufacturerAddress: 'Delhi', countryOfOrigin: 'India', hsnCode: '1515', gstRatePercent: 5, consumerCare: 'care' }
+  data.defaults = { manufacturerName: 'SKW', manufacturerAddress: 'Delhi', countryOfOrigin: 'India', gstRatePercent: 5, consumerCare: 'care' }
   const planned = planImport('product', table, data, { ...options, mode: 'publish' }).documents[0]
   assert.deepEqual(planned.missing, [])
   assert.equal(planned.target, 'published')

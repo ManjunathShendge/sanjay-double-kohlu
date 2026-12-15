@@ -2,19 +2,18 @@
 // A product uses its own value when it has one and the store default otherwise,
 // so editors only fill these in on products that differ.
 
-/** Legal declarations a product needs before it can be published. */
+/** Legal declarations a product needs before it can be published. HSN code is optional: it differs by oil. */
 export const requiredDeclarations = [
   { field: 'manufacturerName', title: 'Manufacturer name' },
   { field: 'manufacturerAddress', title: 'Manufacturer address' },
   { field: 'countryOfOrigin', title: 'Country of origin' },
-  { field: 'hsnCode', title: 'HSN code' },
   { field: 'gstRatePercent', title: 'GST rate (%)' },
   { field: 'consumerCare', title: 'Consumer care' },
 ] as const
 
 export type ProductDefaults = Partial<Record<
   | (typeof requiredDeclarations)[number]['field']
-  | 'shelfLifeMonths' | 'extractionMethod' | 'storageInstructions',
+  | 'hsnCode' | 'shelfLifeMonths' | 'extractionMethod' | 'storageInstructions',
   string | number
 >>
 

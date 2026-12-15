@@ -1,6 +1,6 @@
 'use client'
 
-import { ArrowRight, Check, ChevronDown, Search, SlidersHorizontal, X } from 'lucide-react'
+import { ArrowRight, ChevronDown, Search, SlidersHorizontal, X } from 'lucide-react'
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
 
 import { buttonClasses } from '@/components/ui/button'
@@ -11,6 +11,7 @@ import { cn, formatINR } from '@/lib/utils/format'
 import Link from 'next/link'
 import { activeVariants, startingPrice, selectCatalog, type CatalogProduct, type CatalogCollection } from '../model'
 import { AddToCartButton } from './add-to-cart-button'
+import { PackPicker } from './pack-picker'
 import { ProductVisual } from './product-visual'
 
 const priceRanges: { value: string; label: string }[] = [
@@ -226,12 +227,7 @@ function ProductQuickView({ product, onDismiss }: { product: CatalogProduct; onD
           <h2 id={titleId} className="mt-3 font-display text-4xl leading-tight text-navy">{product.name}</h2>
           <p lang="hi" className="mt-3 text-base text-muted">{product.hindiName}</p>
           <p className="mt-5 text-sm leading-relaxed text-muted">{product.note}</p>
-          <fieldset className="mt-7">
-            <legend className="mb-3 text-xs font-medium uppercase tracking-[0.16em] text-navy">Choose your pack</legend>
-            <div className="grid grid-cols-2 gap-3">
-              {variants.map((option) => <button key={option.sku} type="button" aria-pressed={sku === option.sku} onClick={() => setSku(option.sku)} className={cn('min-h-18 cursor-pointer border px-3 py-3 text-left transition-colors', sku === option.sku ? 'border-navy bg-navy text-white' : 'border-line bg-surface text-navy hover:border-navy')}><span className="flex items-center justify-between text-sm font-medium">{option.label}{sku === option.sku && <Check aria-hidden className="size-4" />}</span><span className={cn('mt-1 block text-xs', sku === option.sku ? 'text-white/80' : 'text-muted')}>{formatINR(option.price)}</span></button>)}
-            </div>
-          </fieldset>
+          <div className="mt-7"><PackPicker variants={variants} sku={sku} onChange={setSku} compact /></div>
           {chosen ? <>
             <div className="mt-6 flex items-baseline gap-3"><span className="font-display text-4xl text-navy">{formatINR(chosen.price)}</span><span className="text-sm text-muted">/ {chosen.label}</span></div>
             {chosen.caption && <p className="mt-2 text-xs text-muted">{chosen.caption}</p>}

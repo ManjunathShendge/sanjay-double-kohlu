@@ -8,6 +8,7 @@ import { useState } from 'react'
 import { Container } from '@/components/ui/container'
 import { ButtonLink, buttonClasses } from '@/components/ui/button'
 import { CouponField, OfferRows, offerSavings, useCartQuote } from '@/features/promotions/components/coupon'
+import { PRODUCT_PLACEHOLDER } from '@/features/catalog/components/product-visual'
 import { formatINRMinor } from '@/lib/utils/format'
 
 import { useCart } from './cart-provider'
@@ -75,11 +76,7 @@ export function CartPage() {
               {lines.map((line) => (
                 <article key={line.sku} className="grid grid-cols-[5.25rem_minmax(0,1fr)] gap-4 py-5 sm:grid-cols-[7rem_minmax(0,1fr)_auto] sm:gap-6">
                   <div className="relative aspect-4/5 overflow-hidden rounded-card bg-parchment">
-                    {line.image ? (
-                      <Image src={line.image.src} alt={line.image.alt} fill sizes="112px" className="object-cover" />
-                    ) : (
-                      <div className="flex size-full items-center justify-center p-3 text-center font-display text-lg text-navy">Image coming soon</div>
-                    )}
+                    <Image src={line.image?.src ?? PRODUCT_PLACEHOLDER} alt={line.image?.alt ?? ''} fill sizes="112px" className="object-cover" />
                   </div>
                   <div className="min-w-0">
                     {line.available && line.product ? (

@@ -21,7 +21,7 @@ Open **Studio → Site settings** and fill in:
   - Manufacturer name and address
   - Country of origin
   - Consumer care details (name, address, phone, email)
-  - HSN code
+  - HSN code (optional; a product can go live without one)
   - GST rate
   - Shelf life (in months)
   - How the oil is made (for example, cold-pressed)
@@ -29,7 +29,7 @@ Open **Studio → Site settings** and fill in:
 
 If you change one of these later, every product updates at once.
 
-> **What if one product is different?** For example, ghee has a different HSN code (0405) and GST rate. Open that product in Studio and fill in just the field that differs. Everything else keeps using your store details.
+> **What if one product is different?** For example, ghee has its own HSN code (0405). Open that product in Studio and fill in just the field that differs. Everything else keeps using your store details.
 
 ---
 
@@ -126,6 +126,7 @@ To change prices, you only need three columns. Everything else on the product st
 
 **Photos**
 The photo link must open the picture itself, ending in .jpg, .png or .webp. **Google Drive and Dropbox share links do not work.** Upload the photos somewhere that gives a direct link, or add them to the product in Studio afterwards.
+A product without a photo can still go live. Until you add one, the website and app show a "Photo coming soon" image.
 
 **Long numbers in Excel**
 Excel changes long numbers like barcodes and FSSAI numbers into something like `1.23E+13`. Before typing them, select the column, right-click → **Format Cells → Text**.

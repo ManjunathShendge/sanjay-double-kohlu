@@ -9,6 +9,7 @@ import { createPortal } from 'react-dom'
 
 import { buttonClasses } from '@/components/ui/button'
 import { useIsClient } from '@/hooks/use-is-client'
+import { PRODUCT_PLACEHOLDER } from '@/features/catalog/components/product-visual'
 import { formatINRMinor } from '@/lib/utils/format'
 
 import { CART_MAX_QUANTITY } from '../model'
@@ -103,11 +104,7 @@ export function CartDrawer() {
                     {lines.map((line) => (
                       <li key={line.sku} className="grid grid-cols-[4.5rem_minmax(0,1fr)] gap-4 py-4">
                         <div className="relative aspect-4/5 overflow-hidden rounded-card bg-parchment">
-                          {line.image ? (
-                            <Image src={line.image.src} alt={line.image.alt} fill sizes="72px" className="object-cover" />
-                          ) : (
-                            <div className="flex size-full items-center justify-center p-1 text-center text-micro text-navy">No image</div>
-                          )}
+                          <Image src={line.image?.src ?? PRODUCT_PLACEHOLDER} alt={line.image?.alt ?? ''} fill sizes="72px" className="object-cover" />
                         </div>
                         <div className="min-w-0">
                           <div className="flex items-start justify-between gap-3">

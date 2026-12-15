@@ -12,7 +12,7 @@ export interface SanityCatalogProduct {
   image?: SanityCatalogImage | null
   seo?: { metaTitle?: string | null; metaDescription?: string | null; noIndex?: boolean | null } | null
   variants?: Array<{
-    sku?: string | null; label?: string | null; price?: number | null; mrp?: number | null
+    sku?: string | null; label?: string | null; price?: number | null; mrp?: number | null; packType?: string | null
     isActive?: boolean | null
     netQuantity?: { value?: number | null; unit?: string | null } | null
   }> | null
@@ -45,7 +45,7 @@ export function mapSanityProduct(product: SanityCatalogProduct): CatalogProduct 
       const validPrice = typeof variant.price === 'number' && Number.isFinite(variant.price) && variant.price > 0
       return {
         sku: variant.sku!, label: label || 'Pack details unavailable', price: validPrice ? variant.price! : 0,
-        mrp: typeof variant.mrp === 'number' ? variant.mrp : undefined, packSize,
+        mrp: typeof variant.mrp === 'number' ? variant.mrp : undefined, packSize, packType: variant.packType || undefined,
         active: variant.isActive === true && validPrice && Boolean(label)
           && Boolean(product.intendedUse && product.intendedUse !== 'unconfirmed'),
       }

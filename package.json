@@ -34,6 +34,7 @@
     "catalog:seed-samples": "sanity exec scripts/seed-sample-catalog.ts --with-user-token --",
     "catalog:import-shopify-collections": "sanity exec scripts/import-shopify-collections.ts --with-user-token --",
     "catalog:remove-samples": "sanity exec scripts/remove-sample-catalog.ts --with-user-token --",
+    "catalog:seed-product-defaults": "sanity exec scripts/seed-product-defaults.ts --with-user-token --",
     "content:seed-pages": "sanity exec scripts/seed-store-pages.ts --with-user-token --",
     "content:seed-locations": "sanity exec scripts/seed-locations.ts --with-user-token --",
     "content:seed-delivery-zones": "sanity exec scripts/seed-delivery-zones.ts --with-user-token --",
