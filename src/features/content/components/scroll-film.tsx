@@ -22,7 +22,7 @@ const beats = [
   { label: 'The seed', title: 'It begins with the seed.', text: 'Bold, clean seeds, bought from growers each season, go into the kohlu while they’re fresh.' },
   { label: 'The press', title: 'Pressed slowly.', text: 'The press turns without hurry, crushing the seeds in our double kohlu, the kachi ghani way.' },
   { label: 'The pour', title: 'Liquid gold.', text: 'The oil runs straight from the press: never refined, bleached or deodorised.' },
-  { label: 'The bottle', title: 'Sealed as pressed.', text: 'Every batch is checked for purity and taste, then sealed and sent across India.' },
+  { label: 'The bottle', title: 'Sealed as pressed.', text: 'Every batch is checked for purity and taste, then sealed.' },
 ]
 
 /**

@@ -12,7 +12,7 @@ const HEADING = ['Kachi', 'ghani', 'mustard', 'oil,', 'cold-pressed', 'oils', '&
 const facts = [
   { value: '2×', label: 'The double kohlu' },
   { value: '0', label: 'Refining, bleaching or deodorising' },
-  { value: '1–15 L', label: 'Packs, delivered across India' },
+  { value: '1–15 L', label: 'Bottles and tins' },
 ]
 
 /**
@@ -89,8 +89,8 @@ export function Intro({ categories }: { categories: Array<{ name: string; href: 
               </p>
               <p>
                 Use it for an everyday tadka, for deep frying, for achaar that lasts the season, or for a slow, warm oil massage.
-                Every batch is checked for purity and taste before it is sealed, and we deliver across India, from 1 L bottles
-                to 15 L tins, from our home in Shahdara, Delhi.
+                Every batch is checked for purity and taste before it is sealed in 1 L bottles
+                to 15 L tins at our home in Shahdara, Delhi.
               </p>
             </div>
           </Reveal>

@@ -44,7 +44,7 @@ const steps = [
   {
     icon: PackageCheck,
     title: 'Checked, then sealed',
-    text: 'Every batch is checked for purity and taste before it is sealed and sent across India.',
+    text: 'Every batch is checked for purity and taste before it is sealed.',
     image: photos.bottles,
   },
 ]

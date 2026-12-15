@@ -21,7 +21,7 @@ export const metadata: Metadata = {
 const promises = [
   { icon: Sprout, title: 'Seeds from growers', text: 'Bold, clean mustard and groundnut seeds, bought from farmers each season and pressed while fresh.' },
   { icon: Droplet, title: 'Never refined', text: 'Not refined, bleached or deodorised, so the oil keeps its natural colour, pungency and aroma.' },
-  { icon: BadgeCheck, title: 'Checked every batch', text: 'Each batch is checked for purity and taste before it is sealed and sent across India.' },
+  { icon: BadgeCheck, title: 'Checked every batch', text: 'Each batch is checked for purity and taste before it is sealed.' },
 ]
 
 export default async function Page() {

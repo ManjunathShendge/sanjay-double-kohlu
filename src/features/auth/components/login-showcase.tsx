@@ -17,7 +17,7 @@ export interface ShowcaseProduct {
 
 const perks = [
   { icon: PackageCheck, title: 'Track every order', text: 'All your orders and receipts in one place.' },
-  { icon: Truck, title: 'Pan-India delivery', text: 'Check your pincode on any product.' },
+  { icon: Truck, title: 'Doorstep delivery', text: 'Check your pincode on any product.' },
   { icon: ShieldCheck, title: 'Secure checkout', text: 'UPI, cards and net banking via Razorpay.' },
 ]
 

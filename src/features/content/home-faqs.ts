@@ -29,8 +29,8 @@ export const homeFaqs = [
     answer: 'Keep the bottle tightly closed in a cool, dark place, away from the stove and direct sunlight. Follow the storage and best-before details printed on each label.',
   },
   {
-    question: 'Do you deliver across India?',
-    answer: 'Yes. We deliver across India, from 1 L bottles to 15 L tins. You can check delivery to your PIN code at checkout.',
+    question: 'Do you deliver to my area?',
+    answer: 'Enter your PIN code on any product page or at checkout to see if we deliver to you. Orders come in 1 L bottles up to 15 L tins.',
   },
   {
     question: 'How do I pay?',

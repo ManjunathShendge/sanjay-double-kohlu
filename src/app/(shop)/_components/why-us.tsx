@@ -29,7 +29,7 @@ const pillars = [
     image: photos.field,
   },
   {
-    title: 'Pan-India Delivery, Secure Checkout',
+    title: 'Delivered to Your Door, Secure Checkout',
     text: 'From 1 L bottles to 15 L tins, delivered to your door. Payments are encrypted and handled by Razorpay.',
     image: photos.bottles,
   },
