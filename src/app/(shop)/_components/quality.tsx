@@ -1,13 +1,11 @@
 'use client'
 
-import { motion } from 'framer-motion'
 import { BadgeCheck, Droplet, FileBadge, LockKeyhole, Sprout } from 'lucide-react'
-import Image from 'next/image'
 
 import { Container } from '@/components/ui/container'
 import { Reveal, RevealGroup, RevealItem } from '@/components/ui/reveal'
 
-import logoMark from '../../../../public/brand/logo-sm.webp'
+import { Seal } from './seal'
 
 // Promises the store already makes elsewhere; add a new one only once it is true.
 const promises = [
@@ -27,26 +25,7 @@ export function Quality({ fssaiLicence }: { fssaiLicence: string | null }) {
       <Container className="grid items-center gap-16 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
         <Reveal className="flex flex-col items-center text-center lg:items-start lg:text-left">
           {/* A slowly turning seal around the logo. */}
-          <div className="relative size-56 md:size-64">
-            <motion.svg
-              aria-hidden
-              viewBox="0 0 200 200"
-              className="absolute inset-0 size-full"
-              animate={{ rotate: 360 }}
-              transition={{ duration: 40, ease: 'linear', repeat: Infinity }}
-            >
-              <defs>
-                <path id="seal-circle" d="M100,100 m-82,0 a82,82 0 1,1 164,0 a82,82 0 1,1 -164,0" />
-              </defs>
-              <text className="fill-gold-light text-[11.5px] font-medium tracking-[0.32em]">
-                <textPath href="#seal-circle">{SEAL_TEXT}</textPath>
-              </text>
-            </motion.svg>
-            <span aria-hidden className="absolute inset-[18%] rounded-full border border-gold/40" />
-            <span className="absolute inset-[22%] grid place-items-center rounded-full bg-navy shadow-lift ring-1 ring-gold/30">
-              <Image src={logoMark} alt="" className="h-[58%] w-auto" sizes="96px" />
-            </span>
-          </div>
+          <Seal text={SEAL_TEXT} />
           <p className="mt-10 flex items-center gap-3 text-label font-medium uppercase tracking-[0.32em] text-gold-light">
             <span aria-hidden className="h-px w-8 bg-gold-light/70" /> Our quality promise
           </p>
@@ -59,14 +38,14 @@ export function Quality({ fssaiLicence }: { fssaiLicence: string | null }) {
           <RevealGroup as="ul" className="grid gap-4 sm:grid-cols-2">
             {promises.map(({ icon: Icon, title, text }) => (
               <RevealItem as="li" key={title}>
-                <div className="group relative h-full overflow-hidden rounded-xl border border-white/10 bg-white/[0.04] p-6 backdrop-blur-sm transition-[border-color,background-color,transform] duration-700 ease-luxe hover:-translate-y-1 hover:border-gold/50 hover:bg-white/[0.07]">
+                <div className="group relative h-full overflow-hidden rounded-xl border border-yellow bg-yellow p-6 text-navy-ink shadow-lift transition-[border-color,background-color,transform] duration-700 ease-luxe hover:-translate-y-1 hover:border-yellow-light hover:bg-yellow-light">
                   {/* A soft sheen that sweeps across the card on hover. */}
-                  <span aria-hidden className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12 bg-linear-to-r from-transparent via-white/10 to-transparent opacity-0 transition-[left,opacity] duration-1000 ease-luxe group-hover:left-[120%] group-hover:opacity-100" />
-                  <span className="grid size-11 place-items-center rounded-full bg-gold/15 text-gold-light ring-1 ring-gold/30 transition-transform duration-700 ease-luxe group-hover:-translate-y-0.5 group-hover:scale-110">
+                  <span aria-hidden className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12 bg-linear-to-r from-transparent via-white/40 to-transparent opacity-0 transition-[left,opacity] duration-1000 ease-luxe group-hover:left-[120%] group-hover:opacity-100" />
+                  <span className="grid size-11 place-items-center rounded-full bg-navy text-yellow transition-transform duration-700 ease-luxe group-hover:-translate-y-0.5 group-hover:scale-110">
                     <Icon aria-hidden className="size-5" />
                   </span>
                   <h3 className="mt-5 font-display text-2xl">{title}</h3>
-                  <p className="mt-2 text-sm font-light leading-relaxed text-white/70">{text}</p>
+                  <p className="mt-2 text-sm leading-relaxed text-navy-ink/80">{text}</p>
                 </div>
               </RevealItem>
             ))}

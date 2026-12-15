@@ -247,7 +247,7 @@ const siteSettings = {
   _id: 'siteSettings',
   _type: 'siteSettings',
   storeName: STORE,
-  announcement: 'Kachi ghani oils, pressed the traditional way',
+  announcement: 'शुद्ध तेल और देसी घी',
   supportEmail: PLACEHOLDER_EMAIL,
   salesEmail: PLACEHOLDER_EMAIL,
   phoneNumbers: [PLACEHOLDER_PHONE],

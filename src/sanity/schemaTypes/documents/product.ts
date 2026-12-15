@@ -1,5 +1,15 @@
 import { defineArrayMember, defineField, defineType } from 'sanity'
 
+import { apiVersion } from '../../env'
+import { missingDeclarations, PRODUCT_DEFAULTS_QUERY, USES_DEFAULT, type ProductDefaults } from '../../productDefaults'
+
+export const extractionMethods = [
+  { title: 'Cold pressed', value: 'cold-pressed' },
+  { title: 'Wood pressed (kachi ghani)', value: 'wood-pressed' },
+  { title: 'Expeller pressed', value: 'expeller-pressed' },
+  { title: 'Refined', value: 'refined' },
+]
+
 // Product content and pricing. Stock levels and orders are NOT stored here:
 // they live in the app database and are matched to variants by SKU.
 export const product = defineType({
@@ -169,15 +179,8 @@ export const product = defineType({
       title: 'Extraction method',
       type: 'string',
       group: 'details',
-      description: 'For oils only.',
-      options: {
-        list: [
-          { title: 'Cold pressed', value: 'cold-pressed' },
-          { title: 'Wood pressed (kachi ghani)', value: 'wood-pressed' },
-          { title: 'Expeller pressed', value: 'expeller-pressed' },
-          { title: 'Refined', value: 'refined' },
-        ],
-      },
+      description: `For oils only. ${USES_DEFAULT}`,
+      options: { list: extractionMethods },
     }),
     defineField({
       name: 'ingredients',
@@ -199,6 +202,7 @@ export const product = defineType({
       type: 'text',
       rows: 2,
       group: 'details',
+      description: USES_DEFAULT,
     }),
     defineField({
       name: 'certifications',
@@ -213,7 +217,14 @@ export const product = defineType({
       title: 'Legal declarations',
       type: 'productCompliance',
       group: 'legal',
-      validation: (rule) => rule.required(),
+      validation: (rule) =>
+        rule.custom(async (compliance, context) => {
+          const defaults = await context.getClient({ apiVersion }).fetch<ProductDefaults | null>(PRODUCT_DEFAULTS_QUERY)
+          const missing = missingDeclarations(compliance as Record<string, unknown> | undefined, defaults)
+          return missing.length
+            ? `Missing here and in Site settings > Product defaults: ${missing.join(', ')}.`
+            : true
+        }),
     }),
     defineField({
       name: 'catalogSource',

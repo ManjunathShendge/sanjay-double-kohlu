@@ -23,7 +23,7 @@ const row = {
 /** Kachi ghani against refined oil, row by row. Built as an accessible table. */
 export function Comparison() {
   return (
-    <Section aria-labelledby="compare-title" band className="bg-parchment/50">
+    <Section aria-labelledby="compare-title" band className="bg-yellow-soft">
       <Container>
         <SectionHeading id="compare-title" eyebrow="Know your oil" title="Kachi Ghani" italic="vs Refined Oil" align="center" />
 
@@ -39,13 +39,13 @@ export function Comparison() {
           <motion.span
             aria-hidden
             variants={{ hidden: { opacity: 0, scaleY: 0.92 }, visible: { opacity: 1, scaleY: 1, transition: { duration: 0.9, ease: luxeEase } } }}
-            className="absolute inset-y-0 left-[28%] hidden w-[36%] origin-top rounded-xl bg-navy shadow-lift ring-1 ring-gold/40 md:block"
+            className="absolute inset-y-0 left-[28%] hidden w-[36%] origin-top rounded-xl bg-navy shadow-lift ring-1 ring-yellow/60 md:block"
           />
 
           <div role="row" className="relative hidden grid-cols-[28%_36%_36%] md:grid">
             <span role="columnheader"><span className="sr-only">Aspect</span></span>
             <span role="columnheader" className="flex items-center justify-center gap-2 px-6 pb-5 pt-7 text-center">
-              <span className="rounded-full bg-gold px-3 py-1 text-micro font-semibold uppercase tracking-[0.2em] text-navy-ink">Ours</span>
+              <span className="rounded-full bg-yellow px-3 py-1 text-micro font-semibold uppercase tracking-[0.2em] text-navy-ink">Ours</span>
               <span className="font-display text-2xl text-white">Kachi ghani</span>
             </span>
             <span role="columnheader" className="flex items-center justify-center px-6 pb-5 pt-7 text-center font-display text-2xl text-navy/60">Refined oil</span>
@@ -65,11 +65,11 @@ export function Comparison() {
               <span role="cell" className="flex items-start gap-3 rounded-lg bg-navy p-4 text-sm leading-relaxed text-white md:rounded-none md:border-t md:border-white/10 md:bg-transparent md:px-7 md:py-6 md:text-[0.9375rem]">
                 <motion.span
                   variants={{ hidden: { scale: 0, rotate: -40 }, visible: { scale: 1, rotate: 0, transition: { type: 'spring', stiffness: 420, damping: 16, delay: 0.35 + i * 0.09 } } }}
-                  className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-gold text-navy-ink"
+                  className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-yellow text-navy-ink"
                 >
                   <Check aria-hidden className="size-3.5" strokeWidth={3} />
                 </motion.span>
-                <span><span className="mb-1 block text-micro font-semibold uppercase tracking-[0.18em] text-gold-light md:sr-only">Kachi ghani</span>{r.ours}</span>
+                <span><span className="mb-1 block text-micro font-semibold uppercase tracking-[0.18em] text-yellow md:sr-only">Kachi ghani</span>{r.ours}</span>
               </span>
               <span role="cell" className="flex items-start gap-3 rounded-lg border border-line bg-surface p-4 text-sm leading-relaxed text-muted md:rounded-none md:border-0 md:border-t md:bg-transparent md:px-7 md:py-6 md:text-[0.9375rem]">
                 <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-line/70 text-muted">

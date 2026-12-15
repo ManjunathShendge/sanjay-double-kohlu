@@ -21,6 +21,10 @@
   --color-gold-soft: #f3e8cc;
   --color-crimson: #a3191f;
   --color-crimson-ink: #8a1419;
+  /* The logo shield's yellow, for bright accents. Always pair it with navy text. */
+  --color-yellow: #fcd202;
+  --color-yellow-light: #ffe14d;
+  --color-yellow-soft: #fff6c7;
 
   /* Neutrals */
   --color-ivory: #f8f4ec;

@@ -1,5 +1,7 @@
 import { defineArrayMember, defineField, defineType } from 'sanity'
 
+import { extractionMethods } from './product'
+
 // Single document holding store-wide details shown in the header and footer.
 export const siteSettings = defineType({
   name: 'siteSettings',
@@ -87,6 +89,36 @@ export const siteSettings = defineType({
           ],
           preview: { select: { title: 'platform', subtitle: 'url' } },
         }),
+      ],
+    }),
+    defineField({
+      name: 'productDefaults',
+      title: 'Product defaults',
+      type: 'object',
+      description:
+        'Details shared by most products. Every product uses these unless its own page or the import sheet gives a different value, so a change here updates all products at once. The FSSAI number above is used for food products.',
+      options: { collapsible: true, collapsed: false },
+      fields: [
+        defineField({ name: 'manufacturerName', title: 'Manufacturer, packer or importer name', type: 'string' }),
+        defineField({ name: 'manufacturerAddress', title: 'Manufacturer, packer or importer address', type: 'text', rows: 3 }),
+        defineField({ name: 'countryOfOrigin', title: 'Country of origin', type: 'string', initialValue: 'India' }),
+        defineField({
+          name: 'consumerCare',
+          title: 'Consumer care details',
+          type: 'text',
+          rows: 3,
+          description: 'Name, address, phone and email for complaints.',
+        }),
+        defineField({ name: 'hsnCode', title: 'HSN code', type: 'string', description: 'Printed on GST invoices, for example 1515 for most edible oils.' }),
+        defineField({ name: 'gstRatePercent', title: 'GST rate (%)', type: 'number', options: { list: [0, 5, 12, 18, 28] } }),
+        defineField({
+          name: 'shelfLifeMonths',
+          title: 'Best before (months from packing)',
+          type: 'number',
+          validation: (rule) => rule.integer().positive(),
+        }),
+        defineField({ name: 'extractionMethod', title: 'Extraction method', type: 'string', options: { list: extractionMethods } }),
+        defineField({ name: 'storageInstructions', title: 'Storage instructions', type: 'text', rows: 2 }),
       ],
     }),
     defineField({

@@ -31,7 +31,7 @@ export const location = defineType({
       description: 'For example "10 AM to 7 PM, closed Sunday". Leave empty to use the hours in Site settings.',
     }),
     defineField({ name: 'deliveryPoint', title: 'Free home delivery point', type: 'boolean', description: 'Highlights this location as a free home delivery point.', initialValue: false }),
-    defineField({ name: 'featured', title: 'Show on the home page', type: 'boolean', description: 'The home page shows up to three locations.', initialValue: false }),
+    defineField({ name: 'featured', title: 'Show on the home page', type: 'boolean', description: 'Shown first in the home page locations row.', initialValue: false }),
     defineField({ name: 'sortOrder', title: 'Position', type: 'number', initialValue: 100 }),
   ],
   orderings: [{ title: 'Position', name: 'sortOrder', by: [{ field: 'sortOrder', direction: 'asc' }] }],

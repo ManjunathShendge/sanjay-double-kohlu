@@ -21,7 +21,7 @@ function Stars({ rating, size = 'size-4' }: { rating: number; size?: string }) {
   return (
     <span className="flex gap-0.5" aria-label={`${rating} out of 5 stars`}>
       {[1, 2, 3, 4, 5].map((n) => (
-        <Star key={n} aria-hidden className={`${size} ${n <= rating ? 'fill-gold text-gold' : 'fill-line text-line'}`} />
+        <Star key={n} aria-hidden className={`${size} ${n <= rating ? 'fill-yellow text-gold' : 'fill-line text-line'}`} />
       ))}
     </span>
   )
@@ -51,7 +51,7 @@ export function Reviews({ reviews, sample = false }: { reviews: HomeReview[]; sa
       <Stars rating={review.rating} />
       <blockquote className="mt-4 flex-1 whitespace-normal font-display text-xl leading-snug text-navy">{review.quote}</blockquote>
       <figcaption className="mt-6 flex items-center gap-3 border-t border-line pt-4">
-        <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-full bg-navy font-display text-lg text-gold-light">{review.name.trim().charAt(0)}</span>
+        <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-full bg-navy font-display text-lg text-yellow">{review.name.trim().charAt(0)}</span>
         <span className="min-w-0 text-sm">
           <span className="block font-medium text-navy">{review.name}{review.location && <span className="font-normal text-muted"> · {review.location}</span>}</span>
           {review.product && <span className="block truncate text-xs text-muted">{review.product}</span>}
@@ -61,7 +61,7 @@ export function Reviews({ reviews, sample = false }: { reviews: HomeReview[]; sa
   ))
 
   return (
-    <Section aria-labelledby="reviews-title" band className="overflow-hidden bg-parchment/50">
+    <Section aria-labelledby="reviews-title" band className="overflow-hidden bg-yellow-soft">
       <Container>
         <Reveal className="mb-12 flex flex-col items-center text-center">
           {sample && (

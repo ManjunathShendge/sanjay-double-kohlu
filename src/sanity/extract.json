@@ -412,21 +412,21 @@
           "value": {
             "type": "string"
           },
-          "optional": false
+          "optional": true
         },
         "manufacturerAddress": {
           "type": "objectAttribute",
           "value": {
             "type": "string"
           },
-          "optional": false
+          "optional": true
         },
         "countryOfOrigin": {
           "type": "objectAttribute",
           "value": {
             "type": "string"
           },
-          "optional": false
+          "optional": true
         },
         "fssaiLicenseNumber": {
           "type": "objectAttribute",
@@ -440,7 +440,7 @@
           "value": {
             "type": "string"
           },
-          "optional": false
+          "optional": true
         },
         "gstRatePercent": {
           "type": "objectAttribute",
@@ -469,7 +469,7 @@
               }
             ]
           },
-          "optional": false
+          "optional": true
         },
         "shelfLifeMonths": {
           "type": "objectAttribute",
@@ -483,7 +483,7 @@
           "value": {
             "type": "string"
           },
-          "optional": false
+          "optional": true
         }
       }
     }
@@ -1095,6 +1095,118 @@
                   }
                 }
               }
+            }
+          }
+        },
+        "optional": true
+      },
+      "productDefaults": {
+        "type": "objectAttribute",
+        "value": {
+          "type": "object",
+          "attributes": {
+            "manufacturerName": {
+              "type": "objectAttribute",
+              "value": {
+                "type": "string"
+              },
+              "optional": true
+            },
+            "manufacturerAddress": {
+              "type": "objectAttribute",
+              "value": {
+                "type": "string"
+              },
+              "optional": true
+            },
+            "countryOfOrigin": {
+              "type": "objectAttribute",
+              "value": {
+                "type": "string"
+              },
+              "optional": true
+            },
+            "consumerCare": {
+              "type": "objectAttribute",
+              "value": {
+                "type": "string"
+              },
+              "optional": true
+            },
+            "hsnCode": {
+              "type": "objectAttribute",
+              "value": {
+                "type": "string"
+              },
+              "optional": true
+            },
+            "gstRatePercent": {
+              "type": "objectAttribute",
+              "value": {
+                "type": "union",
+                "of": [
+                  {
+                    "type": "number",
+                    "value": 0
+                  },
+                  {
+                    "type": "number",
+                    "value": 5
+                  },
+                  {
+                    "type": "number",
+                    "value": 12
+                  },
+                  {
+                    "type": "number",
+                    "value": 18
+                  },
+                  {
+                    "type": "number",
+                    "value": 28
+                  }
+                ]
+              },
+              "optional": true
+            },
+            "shelfLifeMonths": {
+              "type": "objectAttribute",
+              "value": {
+                "type": "number"
+              },
+              "optional": true
+            },
+            "extractionMethod": {
+              "type": "objectAttribute",
+              "value": {
+                "type": "union",
+                "of": [
+                  {
+                    "type": "string",
+                    "value": "cold-pressed"
+                  },
+                  {
+                    "type": "string",
+                    "value": "wood-pressed"
+                  },
+                  {
+                    "type": "string",
+                    "value": "expeller-pressed"
+                  },
+                  {
+                    "type": "string",
+                    "value": "refined"
+                  }
+                ]
+              },
+              "optional": true
+            },
+            "storageInstructions": {
+              "type": "objectAttribute",
+              "value": {
+                "type": "string"
+              },
+              "optional": true
             }
           }
         },
@@ -2230,7 +2342,7 @@
           "type": "inline",
           "name": "productCompliance"
         },
-        "optional": false
+        "optional": true
       },
       "catalogSource": {
         "type": "objectAttribute",

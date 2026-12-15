@@ -2,8 +2,9 @@ import { ArrowUpRight, Clock, MapPin, Store, Truck } from 'lucide-react'
 
 import { cn } from '@/lib/utils/format'
 import type { Branch } from '../branches'
+import { BranchShare } from './branch-share'
 
-/** One location with its address, hours and directions. Shared by the locations, home and contact pages. */
+/** One location with its address, hours, directions and share buttons. Shared by the locations, home and contact pages. */
 export function BranchCard({ branch, headingLevel = 'h3' }: { branch: Branch; headingLevel?: 'h2' | 'h3' }) {
   const Icon = branch.deliveryPoint ? Truck : Store
   const Heading = headingLevel
@@ -40,6 +41,7 @@ export function BranchCard({ branch, headingLevel = 'h3' }: { branch: Branch; he
         <span className="flex items-center gap-2"><MapPin aria-hidden className="size-4" strokeWidth={1.5} />Get directions</span>
         <ArrowUpRight aria-hidden className="size-5 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 motion-reduce:transform-none motion-reduce:transition-none" strokeWidth={1.5} />
       </a>
+      <BranchShare name={branch.name} address={branch.addresses[0] ?? ''} mapsUrl={branch.mapsUrl} dark={branch.deliveryPoint} />
     </article>
   )
 }

@@ -16,6 +16,7 @@
     "catalog:preview": "sanity exec scripts/seed-product-sheet.ts --with-user-token",
     "catalog:model-test": "sanity exec scripts/catalog-model.test.ts",
     "catalog:test": "sanity exec scripts/product-sheet.test.ts",
+    "catalog:sheet-import-test": "sanity exec scripts/sheet-import.test.ts",
     "cart:test": "sanity exec scripts/cart-model.test.ts",
     "db:migrate": "node scripts/migrate.mjs",
     "catalog:import": "sanity exec scripts/seed-product-sheet.ts --with-user-token -- --apply",

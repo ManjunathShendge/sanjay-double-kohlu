@@ -31,6 +31,9 @@ export function SiteFooter({ collections, settings }: { collections: CatalogColl
     { title: 'Help', links: [...helpLinks, ...settings.policies.map((page) => ({ label: page.title, href: `/policies/${page.slug}` }))] },
     { title: 'Company', links: companyLinks },
   ]
+  // WhatsApp leads the social icons, as on the contact page; it uses the number in Site settings.
+  const whatsapp = settings.whatsappNumber?.replace(/\D/g, '')
+  const social = [...(whatsapp ? [{ platform: 'WhatsApp', url: `https://wa.me/${whatsapp}` }] : []), ...settings.socialLinks]
   const phone = settings.phoneNumbers[0]
   return (
     <footer className="relative overflow-hidden bg-navy-ink text-white/70">
@@ -48,9 +51,9 @@ export function SiteFooter({ collections, settings }: { collections: CatalogColl
           <div className="col-span-2 max-w-xs md:col-span-3 lg:col-span-1">
             <Logo tone="light" />
             <p className="mt-6 text-sm font-light leading-relaxed">{brand.description}</p>
-            {settings.socialLinks.length > 0 && (
+            {social.length > 0 && (
               <ul aria-label="Follow us" className="mt-7 flex flex-wrap gap-3">
-                {settings.socialLinks.map((s) => (
+                {social.map((s) => (
                   <li key={s.url}>
                     <a
                       href={s.url}

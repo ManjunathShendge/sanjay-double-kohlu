@@ -10,6 +10,8 @@ import { buttonClasses } from '@/components/ui/button'
 import { luxeEase } from '@/components/ui/reveal'
 import { cn, formatINR } from '@/lib/utils/format'
 
+import { Seal } from './seal'
+
 /* ------------------------------------------------------------------ */
 /* Data: one object per slide.                                         */
 /* ------------------------------------------------------------------ */
@@ -104,6 +106,8 @@ const slides: Slide[] = [
     focus: '45% 50%',
   },
 ]
+
+const SEAL_TEXT = 'FREE HOME DELIVERY IN DELHI NCR • '
 
 const SLIDE_MS = 7000
 /** Long enough for the outgoing text to clear before the next arrives. */
@@ -227,7 +231,7 @@ export function Hero({ productSlugs = [] }: { productSlugs?: string[] }) {
       <div aria-hidden className="absolute inset-x-0 bottom-0 -z-10 h-56 bg-linear-to-t from-navy-ink/90 to-transparent" />
 
       {/* ---------------- Copy ---------------- */}
-      <div className="mx-auto flex w-full max-w-340 flex-1 items-end px-6 pb-10 pt-28 md:items-center md:pb-16 md:pt-20 lg:px-10">
+      <div className="mx-auto flex w-full max-w-340 flex-1 items-end justify-between gap-12 px-6 pb-10 pt-28 md:items-center md:pb-16 md:pt-20 lg:px-10">
         <div className="max-w-2xl">
           {/* The store's promise. It stays put while the slides change around it. */}
           <motion.p
@@ -237,11 +241,11 @@ export function Hero({ productSlugs = [] }: { productSlugs?: string[] }) {
             className="mb-8 inline-flex items-center gap-3 rounded-full border border-gold/60 bg-navy-ink/55 py-2.5 pl-4 pr-5 text-label font-semibold uppercase tracking-[0.2em] text-white shadow-[0_10px_30px_-12px_rgb(201_162_74/0.55)] backdrop-blur-md sm:text-sm md:mb-10"
           >
             <span aria-hidden className="relative flex size-2.5 shrink-0">
-              <span className="absolute inline-flex size-full rounded-full bg-gold-light opacity-75 motion-safe:animate-ping" />
-              <span className="relative inline-flex size-2.5 rounded-full bg-gold" />
+              <span className="absolute inline-flex size-full rounded-full bg-yellow-light opacity-75 motion-safe:animate-ping" />
+              <span className="relative inline-flex size-2.5 rounded-full bg-yellow" />
             </span>
             <span>
-              We Serve <span className="text-gold-light">Live</span> Pure Oils &amp; Desi Ghee
+              Sanjay Kohlu Wale <span className="text-gold-light">-</span> Delhi <span className="text-gold-light">-</span> Est. Since 1970
             </span>
           </motion.p>
           <div id="hero-panel" role="tabpanel" aria-labelledby={`hero-tab-${index}`} aria-live="polite">
@@ -294,6 +298,17 @@ export function Hero({ productSlugs = [] }: { productSlugs?: string[] }) {
             </AnimatePresence>
           </div>
         </div>
+
+        {/* Delivery seal: stays put while the slides change. Desktop only, where there is room beside the copy. */}
+        <motion.div
+          initial={reduce ? false : { opacity: 0, scale: 0.92 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 1.1, ease: luxeEase, delay: 0.3 }}
+          className="hidden shrink-0 rounded-full bg-navy-ink/45 backdrop-blur-sm lg:block"
+        >
+          <Seal text={SEAL_TEXT} fit className="lg:size-64 xl:size-72" />
+          <p className="sr-only">Free home delivery in Delhi NCR</p>
+        </motion.div>
       </div>
 
       {/* ---------------- Tabs, counter and arrows ---------------- */}
@@ -326,7 +341,7 @@ export function Hero({ productSlugs = [] }: { productSlugs?: string[] }) {
                     {active ? (
                       <span
                         key={`${index}-${reduce}`}
-                        className="block h-full origin-left bg-gold"
+                        className="block h-full origin-left bg-yellow"
                         style={
                           reduce
                             ? { transform: 'scaleX(1)' }
@@ -445,7 +460,7 @@ function ArrowButton({ label, onClick, children }: { label: string; onClick: () 
       type="button"
       aria-label={label}
       onClick={onClick}
-      className="grid size-12 place-items-center rounded-full border border-white/30 text-white transition-[background-color,border-color,color] duration-500 hover:border-gold hover:bg-gold hover:text-navy-ink"
+      className="grid size-12 place-items-center rounded-full border border-white/30 text-white transition-[background-color,border-color,color] duration-500 hover:border-yellow hover:bg-yellow hover:text-navy-ink"
     >
       {children}
     </button>

@@ -3,7 +3,7 @@
 import { ArrowLeft, ShieldCheck, Truck } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useRef, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 
 import { Container } from '@/components/ui/container'
 import { useCart } from '@/features/cart/components/cart-provider'
@@ -36,7 +36,6 @@ export function CheckoutPage() {
   const [errors, setErrors] = useState<Errors>({})
   const [submitting, setSubmitting] = useState(false)
   const [submissionError, setSubmissionError] = useState('')
-  const errorSummaryRef = useRef<HTMLDivElement>(null)
   const hasUnavailable = lines.some((line) => !line.available)
   // A check result only counts while it matches the pincode currently in the field.
   const deliveryHere = delivery && delivery.status !== 'invalid' && delivery.pincode === normalizePincode(values.postalCode) ? delivery : null
@@ -60,9 +59,11 @@ export function CheckoutPage() {
     }
   }
 
+  /** Shows each error under its field and moves focus to the first one, which reads its message out. */
   function showErrors(next: Errors) {
     setErrors(next)
-    requestAnimationFrame(() => errorSummaryRef.current?.focus())
+    const first = Object.keys(next).find((name) => next[name as keyof Customer])
+    if (first) requestAnimationFrame(() => document.getElementById(first)?.focus())
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -146,7 +147,6 @@ export function CheckoutPage() {
     )
   }
 
-  const errorEntries = Object.entries(errors).filter(([, message]) => !!message)
   const fieldError = (name: keyof Customer) =>
     errors[name] ?? (name === 'postalCode' && deliveryHere?.status === 'unavailable' ? deliveryHere.message : undefined)
   const field = (name: keyof Customer, label: string, options: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
@@ -184,15 +184,6 @@ export function CheckoutPage() {
       <Link href="/cart" className="mt-8 inline-flex min-h-11 items-center gap-2 text-sm text-gold-ink"><ArrowLeft aria-hidden className="size-4" /> Back to cart</Link>
       <div className="mt-5 grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <form noValidate onSubmit={submit} className="min-w-0">
-          {errorEntries.length > 0 && (
-            <div ref={errorSummaryRef} tabIndex={-1} role="alert" className="mb-6 border-l-4 border-crimson bg-parchment px-5 py-4">
-              <h2 className="font-medium text-navy">Please review {errorEntries.length === 1 ? 'this field' : 'these fields'}</h2>
-              <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-crimson">
-                {errorEntries.map(([name, message]) => <li key={name}><a href={`#${name}`} className="underline">{message}</a></li>)}
-              </ul>
-            </div>
-          )}
-
           {hasUnavailable && (
             <div role="alert" className="mb-6 border-l-4 border-gold bg-parchment px-5 py-4 text-sm text-navy">
               Remove unavailable cart items before paying.

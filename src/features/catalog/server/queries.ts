@@ -34,6 +34,23 @@ const productCardFields = /* groq */ `
   "variants": variants[isActive != false]{ ${variantFields} }
 `
 
+// Store-wide product details from Site settings fill any blank product field.
+// The store FSSAI number applies to food only.
+const declarationFields = /* groq */ `
+  "extractionMethod": coalesce(extractionMethod, *[_id == "siteSettings"][0].productDefaults.extractionMethod),
+  "storageInstructions": coalesce(storageInstructions, *[_id == "siteSettings"][0].productDefaults.storageInstructions),
+  "compliance": {
+    "manufacturerName": coalesce(compliance.manufacturerName, *[_id == "siteSettings"][0].productDefaults.manufacturerName),
+    "manufacturerAddress": coalesce(compliance.manufacturerAddress, *[_id == "siteSettings"][0].productDefaults.manufacturerAddress),
+    "countryOfOrigin": coalesce(compliance.countryOfOrigin, *[_id == "siteSettings"][0].productDefaults.countryOfOrigin),
+    "fssaiLicenseNumber": select(intendedUse == "food" => coalesce(compliance.fssaiLicenseNumber, *[_id == "siteSettings"][0].fssaiLicence)),
+    "hsnCode": coalesce(compliance.hsnCode, *[_id == "siteSettings"][0].productDefaults.hsnCode),
+    "gstRatePercent": coalesce(compliance.gstRatePercent, *[_id == "siteSettings"][0].productDefaults.gstRatePercent),
+    "shelfLifeMonths": coalesce(compliance.shelfLifeMonths, *[_id == "siteSettings"][0].productDefaults.shelfLifeMonths),
+    "consumerCare": coalesce(compliance.consumerCare, *[_id == "siteSettings"][0].productDefaults.consumerCare)
+  }
+`
+
 export const COLLECTIONS_QUERY = defineQuery(`
   *[_type == "collection" && defined(slug.current)] | order(sortOrder asc, title asc) {
     _id, title, "slug": slug.current, kind, description, image
@@ -60,12 +77,10 @@ export const PRODUCT_QUERY = defineQuery(`
     description,
     images,
     highlights,
-    extractionMethod,
     ingredients,
     usageInstructions,
-    storageInstructions,
     certifications,
-    compliance,
+    ${declarationFields},
     seo,
     "collections": collections[]->{ title, "slug": slug.current, kind },
     "variants": variants[isActive != false]{ ${variantFields}, barcode },
@@ -82,8 +97,8 @@ const CHECKOUT_VARIANTS_QUERY = defineQuery(`
     _id,
     title,
     kind,
-    "gstRatePercent": compliance.gstRatePercent,
-    "hsnCode": compliance.hsnCode,
+    "gstRatePercent": coalesce(compliance.gstRatePercent, *[_id == "siteSettings"][0].productDefaults.gstRatePercent),
+    "hsnCode": coalesce(compliance.hsnCode, *[_id == "siteSettings"][0].productDefaults.hsnCode),
     "variants": variants[sku in $skus]{ ${variantFields} },
     "bundleItems": bundleItems[]{ sku, quantity }
   }

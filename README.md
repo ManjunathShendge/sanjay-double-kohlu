@@ -106,6 +106,15 @@ and publishing. The eight products from the supplied sheet are prepared as
 inactive drafts; `npm run catalog:preview` checks the import and
 `npm run catalog:import` creates missing drafts. Both use the Sanity CLI login.
 
+To add or update many products or collections at once, use **Studio → Import
+sheet** with a CSV from Excel or Google Sheets. Blank cells never erase existing
+values. Details shared by most products (manufacturer, consumer care, HSN, GST,
+shelf life and so on) are set once in **Site settings → Product defaults** and
+apply to every product that does not set its own value. The column headings and rules are in
+[docs/catalog-sheet-import.md](docs/catalog-sheet-import.md), with blank
+templates in [docs/sheet-templates/](docs/sheet-templates/). Run
+`npm run catalog:sheet-import-test` to check the import rules.
+
 The homepage product grid, collections, product routes, navigation, cart catalog
 and sitemap now read published Sanity content. An empty dataset displays an empty
 store; CMS failures never fall back to sample products. Cart and checkout mutations

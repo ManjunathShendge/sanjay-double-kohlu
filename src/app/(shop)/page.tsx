@@ -20,6 +20,7 @@ import { OurStory } from './_components/our-story'
 import { PromiseBand } from './_components/promise-band'
 import { PromoBento } from './_components/promo-bento'
 import { ShopByUse, type UseCard } from './_components/shop-by-use'
+import { ShopWays } from './_components/shop-ways'
 import { VisitUs } from './_components/visit-us'
 import { WhyUs } from './_components/why-us'
 import { uses } from './_data/home'
@@ -74,11 +75,11 @@ export default async function HomePage() {
   return <>
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema).replace(/</g, '\\u003c') }} />
     <Hero productSlugs={products.map(p => p.slug)} />
+    <Bestsellers products={summaries} tabs={tabs} />
+    {categories.length > 0 && <CategoryRow categories={categories} />}
     <PromiseBand />
     <Intro categories={categories.map(c => ({ name: c.name, href: c.href }))} />
-    {categories.length > 0 && <CategoryRow categories={categories} />}
     <PromoBento collectionSlugs={collections.map(c => c.slug)} />
-    <Bestsellers products={summaries} tabs={tabs} />
     <HowItsMade />
     {publishedUses.length > 0 && <ShopByUse uses={publishedUses} />}
     <Comparison />
@@ -88,6 +89,7 @@ export default async function HomePage() {
     {/* Invented sample reviews preview the design under `next dev` only, until real ones exist. */}
     <Reviews reviews={reviews.length || process.env.NODE_ENV !== 'development' ? reviews : sampleReviews} sample={!reviews.length && process.env.NODE_ENV === 'development'} />
     <OurStory />
+    <ShopWays />
     <VisitUs />
     <Journal posts={posts} />
     <HomeFaq phone={settings.phoneNumbers[0] ?? null} email={settings.supportEmail} />
