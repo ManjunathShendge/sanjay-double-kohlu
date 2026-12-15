@@ -1,7 +1,7 @@
 'use client'
 
 // Sanity Studio configuration, mounted at /studio by src/app/studio/[[...tool]]/page.tsx.
-import { UploadIcon } from '@sanity/icons'
+import { UploadIcon } from '@sanity/icons/Upload'
 import { visionTool } from '@sanity/vision'
 import { defineConfig } from 'sanity'
 import { structureTool } from 'sanity/structure'

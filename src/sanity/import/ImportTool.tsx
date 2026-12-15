@@ -1,7 +1,9 @@
 // Studio tool: import products or collections from a CSV exported from Excel or
 // Google Sheets. Every row is checked and previewed before anything is written,
 // and the whole sheet is written in one transaction, so a failed import changes nothing.
-import { DocumentsIcon, DownloadIcon, UploadIcon } from '@sanity/icons'
+import { DownloadIcon } from '@sanity/icons/Download'
+import { UploadIcon } from '@sanity/icons/Upload'
+import { DocumentsIcon } from '@sanity/icons/Documents'
 import { Badge, Button, Card, Container, Flex, Heading, Radio, Spinner, Stack, Text } from '@sanity/ui'
 import { useRef, useState, type ChangeEvent } from 'react'
 import { useClient, type SanityClient } from 'sanity'
