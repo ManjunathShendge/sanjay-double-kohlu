@@ -21,6 +21,7 @@
     "db:migrate": "node scripts/migrate.mjs",
     "catalog:import": "sanity exec scripts/seed-product-sheet.ts --with-user-token -- --apply",
     "typegen": "sanity schema extract --enforce-required-fields --force --path src/sanity/extract.json && sanity typegen generate",
+    "catalog:import-sheet": "sanity exec scripts/import-sheet.ts --with-user-token --",
     "catalog:integration-test": "sanity exec scripts/sanity-catalog.test.ts",
     "catalog:inspect": "sanity exec scripts/inspect-sanity-catalog.ts --with-user-token",
     "catalog:verify-publishing": "sanity exec scripts/verify-sanity-publishing.ts --with-user-token",

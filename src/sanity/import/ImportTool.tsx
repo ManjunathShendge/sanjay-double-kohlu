@@ -11,8 +11,8 @@ import { IntentLink } from 'sanity/router'
 
 import { apiVersion } from '../env'
 import { parseCsv, toCsv } from './csv'
-import { pendingImageUrls, planHasErrors, planImport, type ExistingData, type ImportMode, type ImportPlan, type PlannedDocument } from './plan'
-import { PRODUCT_DEFAULTS_QUERY, type ProductDefaults } from '../productDefaults'
+import { loadExisting } from './existing'
+import { pendingImageUrls, planHasErrors, planImport, type ImportMode, type ImportPlan, type PlannedDocument } from './plan'
 import { sheetColumns, templateColumns, type SheetColumn, type SheetKind } from './sheet-format'
 
 const KIND_LABEL: Record<SheetKind, string> = { product: 'Products', collection: 'Collections' }
@@ -24,22 +24,6 @@ type Status =
   | { step: 'importing'; message: string }
   | { step: 'done'; written: PlannedDocument[]; warnings: string[] }
   | { step: 'failed'; message: string }
-
-async function loadExisting(client: SanityClient, kind: SheetKind, imageUrls: string[]): Promise<ExistingData> {
-  const [documents, collections, zones, assets, settings] = await Promise.all([
-    client.fetch(`*[_type == $kind]`, { kind }),
-    client.fetch(`*[_type == "collection"]{_id, title, "slug": slug.current}`),
-    client.fetch(`*[_type == "deliveryZone"]{_id, name}`),
-    imageUrls.length
-      ? client.fetch<{ _id: string; url: string }[]>(`*[_type == "sanity.imageAsset" && source.id in $urls]{_id, "url": source.id}`, { urls: imageUrls })
-      : Promise.resolve([]),
-    client.fetch<{ defaults: ProductDefaults | null; fssai: string | null } | null>(`{ "defaults": ${PRODUCT_DEFAULTS_QUERY}, "fssai": *[_id == "siteSettings"][0].fssaiLicence }`),
-  ])
-  return {
-    documents, collections, zones, images: new Map(assets.map((a) => [a.url, a._id])),
-    defaults: settings?.defaults, storeFssai: settings?.fssai,
-  }
-}
 
 /** Plans twice: the first pass finds the image URLs, the second knows which are already uploaded. */
 async function buildPlan(client: SanityClient, kind: SheetKind, table: string[][], mode: ImportMode, imagesResolved = false, uploaded = new Map<string, string>()) {
