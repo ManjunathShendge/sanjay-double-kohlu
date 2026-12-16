@@ -37,6 +37,28 @@ export interface CatalogCollection {
 export function activeVariants(product: CatalogProduct) {
   return product.variants.filter((v) => v.active && Number.isFinite(v.price) && v.price >= 0)
 }
+/**
+ * The catalogue number in a SKU, such as 3 in SK-03-100ML or [1, 2] in SK-01-02-100G.
+ * Shared across brands, so it keeps the price list's order: SK-01, GS-02, SK-03 and so on.
+ */
+function catalogNumber(sku: string): [number, number] | null {
+  const match = /^[A-Z]+-(\d+)(?:-(\d+))?-/.exec(sku)
+  return match ? [Number(match[1]), Number(match[2] ?? 0)] : null
+}
+const compareNumbers = (a: [number, number], b: [number, number]) => a[0] - b[0] || a[1] - b[1]
+/** Price-list order by catalogue number. Products without one keep their order, after the rest. */
+export function sortByCatalogNumber(products: CatalogProduct[]) {
+  const keys = new Map(products.map((product) => {
+    const numbers = product.variants.map((variant) => catalogNumber(variant.sku))
+      .filter((key): key is [number, number] => key !== null)
+    return [product, numbers.length ? numbers.sort(compareNumbers)[0] : null] as const
+  }))
+  return [...products].sort((a, b) => {
+    const ak = keys.get(a), bk = keys.get(b)
+    if (!ak || !bk) return ak ? -1 : bk ? 1 : 0
+    return compareNumbers(ak, bk)
+  })
+}
 export function startingPrice(product: CatalogProduct) {
   const variants = activeVariants(product)
   return variants.length ? Math.min(...variants.map((v) => v.price)) : null

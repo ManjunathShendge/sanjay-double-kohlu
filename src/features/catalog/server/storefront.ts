@@ -4,6 +4,7 @@ import { defineQuery } from 'next-sanity'
 import { client } from '@/sanity/lib/client'
 import { isSanityConfigured } from '@/sanity/env'
 import { cachedSanity, publishedFetchOptions } from '@/sanity/lib/live'
+import { sortByCatalogNumber } from '../model'
 import { assertUniqueSkus, mapSanityCollection, mapSanityProduct, type SanityCatalogCollection, type SanityCatalogProduct } from '../sanity-adapter'
 
 const fields = `
@@ -37,7 +38,8 @@ export async function getStorefrontCatalog() {
   if (result.products.length > 500 || result.collections.length > 200) {
     throw new Error('Catalog exceeds the storefront capacity. Enable server pagination before adding more content.')
   }
-  const products = result.products.map(mapSanityProduct)
+  // Price-list order by catalogue number; the query's A–Z order breaks ties.
+  const products = sortByCatalogNumber(result.products.map(mapSanityProduct))
   assertUniqueSkus(products)
   return { products, collections: result.collections.map(mapSanityCollection) }
 }
