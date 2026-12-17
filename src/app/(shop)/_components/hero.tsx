@@ -234,20 +234,25 @@ export function Hero({ productSlugs = [] }: { productSlugs?: string[] }) {
       <div className="mx-auto flex w-full max-w-340 flex-1 items-end justify-between gap-12 px-6 pb-10 pt-28 md:items-center md:pb-16 md:pt-20 lg:px-10">
         <div className="max-w-2xl">
           {/* The store's promise. It stays put while the slides change around it. */}
-          <motion.p
+          <motion.div
             initial={reduce ? false : { opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.9, ease: luxeEase }}
-            className="mb-8 inline-flex items-center gap-3 rounded-full border border-gold/60 bg-navy-ink/55 py-2.5 pl-4 pr-5 text-label font-semibold uppercase tracking-[0.2em] text-white shadow-[0_10px_30px_-12px_rgb(201_162_74/0.55)] backdrop-blur-md sm:text-sm md:mb-10"
+            className="mb-10 md:mb-12"
           >
-            <span aria-hidden className="relative flex size-2.5 shrink-0">
-              <span className="absolute inline-flex size-full rounded-full bg-yellow-light opacity-75 motion-safe:animate-ping" />
-              <span className="relative inline-flex size-2.5 rounded-full bg-yellow" />
-            </span>
-            <span>
-              Sanjay Kohlu Wale <span className="text-gold-light">-</span> Delhi <span className="text-gold-light">-</span> Est. Since 1970
-            </span>
-          </motion.p>
+            <p className="inline-flex items-center gap-3 rounded-full border border-gold/60 bg-navy-ink/55 py-2.5 pl-4 pr-5 text-label font-semibold uppercase tracking-[0.2em] text-white shadow-[0_10px_30px_-12px_rgb(201_162_74/0.55)] backdrop-blur-md sm:text-sm">
+              <span aria-hidden className="relative flex size-2.5 shrink-0">
+                <span className="absolute inline-flex size-full rounded-full bg-yellow-light opacity-75 motion-safe:animate-ping" />
+                <span className="relative inline-flex size-2.5 rounded-full bg-yellow" />
+              </span>
+              <span>
+                Sanjay Kohlu Wale <span className="text-gold-light">-</span> Delhi <span className="text-gold-light">-</span> Est. Since 1970
+              </span>
+            </p>
+            <p className="mt-4 pl-1 text-[0.95rem] font-light leading-relaxed text-white/85 md:text-base">
+              We serve live pure oils &amp; desi ghee
+            </p>
+          </motion.div>
           <div id="hero-panel" role="tabpanel" aria-labelledby={`hero-tab-${index}`} aria-live="polite">
             <AnimatePresence mode="wait" initial={false}>
               <motion.div key={slide.id} initial="enter" animate="center" exit="exit">
