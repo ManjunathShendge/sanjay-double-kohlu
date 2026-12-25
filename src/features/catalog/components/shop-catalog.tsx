@@ -86,7 +86,7 @@ export function ShopCatalog({ products, collections }: { products: CatalogProduc
 
         <div className="grid items-start gap-8 lg:grid-cols-[210px_minmax(0,1fr)] lg:gap-10">
           {/* On desktop the filters stay in view below the header; a long list scrolls inside. */}
-          <aside aria-label="Filter products" className="min-w-0 lg:sticky lg:top-28 lg:max-h-[calc(100dvh-8rem)] lg:overflow-y-auto lg:overscroll-contain lg:pb-6">
+          <aside aria-label="Filter products" className="min-w-0 lg:sticky lg:top-28 lg:max-h-[calc(100dvh-8rem)] lg:overflow-y-auto lg:overscroll-contain lg:pb-6 lg:pr-2">
 
             <button type="button" aria-expanded={filtersOpen} aria-controls={`${id}-filters`} onClick={() => setFiltersOpen(!filtersOpen)} className="flex min-h-12 w-full cursor-pointer items-center justify-between border border-line bg-surface px-4 text-sm text-navy lg:hidden">
               <span className="flex items-center gap-2"><SlidersHorizontal aria-hidden className="size-4" /> Filter collection{filterCount > 0 ? ` (${filterCount})` : ''}</span>
