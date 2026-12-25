@@ -94,6 +94,45 @@
 
 html {
   scroll-behavior: smooth;
+  /* Slim brand scrollbar: navy thumb on parchment, inherited by inner scrollers. */
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--color-navy) 55%, transparent) var(--color-parchment);
+}
+
+/* Safari and older Chromium ignore scrollbar-color, so style the WebKit bar to match. */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: var(--color-parchment);
+}
+::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--color-navy) 55%, transparent);
+  border: 2px solid var(--color-parchment);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-navy);
+}
+
+/* Tailwind v4 gives buttons the default arrow cursor; every clickable control gets the hand. */
+@layer base {
+  a[href],
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  summary,
+  label[for],
+  select:not(:disabled),
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled),
+  input[type="file"]:not(:disabled)::file-selector-button {
+    cursor: pointer;
+  }
+  :disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
 }
 
 body {
