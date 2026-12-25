@@ -15,6 +15,7 @@ import { Journal } from './_components/journal'
 import { Quality } from './_components/quality'
 import { Reviews } from './_components/reviews'
 import { CategoryRow } from './_components/category-row'
+import { DeliverySeal } from './_components/delivery-seal'
 import { Hero } from './_components/hero'
 import { OurStory } from './_components/our-story'
 import { PromiseBand } from './_components/promise-band'
@@ -35,10 +36,14 @@ export default async function HomePage() {
     getReviews(),
     getPosts(publishedFetchOptions, 1, 3),
   ])
-  const categories = collections.filter(c => c.showInNavigation).slice(0, 8).map(c => ({
-    name: c.title, href: `/collections/${c.slug}`, image: c.image,
-    count: productsInCollection(products, c.id).length,
-  }))
+  const categories = collections.filter(c => c.showInNavigation).slice(0, 8).map(c => {
+    const inCollection = productsInCollection(products, c.id)
+    // Without its own cover photo, a collection borrows its first product's photo.
+    return {
+      name: c.title, href: `/collections/${c.slug}`, count: inCollection.length,
+      image: c.image ?? inCollection.find(p => p.image)?.image,
+    }
+  })
   const summaries: ProductSummary[] = products.flatMap(product => {
     const variant = activeVariants(product).sort((a, b) => a.price - b.price)[0]
     if (!variant) return []
@@ -77,6 +82,7 @@ export default async function HomePage() {
     <Hero productSlugs={products.map(p => p.slug)} />
     <Bestsellers products={summaries} tabs={tabs} />
     {categories.length > 0 && <CategoryRow categories={categories} />}
+    <DeliverySeal />
     <PromiseBand />
     <Intro categories={categories.map(c => ({ name: c.name, href: c.href }))} />
     <PromoBento collectionSlugs={collections.map(c => c.slug)} />
