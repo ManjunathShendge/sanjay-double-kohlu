@@ -34,7 +34,8 @@ export function ProductDetails({ product, collections }: { product: CatalogProdu
     // eslint-disable-next-line react-hooks/exhaustive-deps -- Check once per product; variants come from the cached page.
   }, [product.id])
   return <div className="grid items-start gap-10 pb-16 pt-3 md:grid-cols-2 lg:gap-20 lg:pb-24">
-    <div>
+    {/* On wider screens the photos stay in view below the header while the details scroll. */}
+    <div className="md:sticky md:top-28">
       <ProductGallery key={galleryKey(photos)} images={photos} sizes="(min-width: 768px) 45vw, 100vw">
         {product.badge && <span className="absolute left-5 top-5 border border-white/40 bg-navy-ink/80 px-4 py-2 text-xs uppercase tracking-[0.18em] text-white">{product.badge}</span>}
         <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-linear-to-t from-navy-ink/80 to-transparent px-7 pb-7 pt-20 text-white"><span className="text-xs uppercase tracking-[0.25em] text-gold-light">Sanjay Kohlu Wale India Private Limited</span><p className="mt-2 font-display text-3xl italic">A tradition of care.</p></div>
