@@ -36,14 +36,14 @@ export default async function HomePage() {
     getReviews(),
     getPosts(publishedFetchOptions, 1, 3),
   ])
-  const categories = collections.filter(c => c.showInNavigation).slice(0, 8).map(c => {
+  const categories = collections.filter(c => c.showInNavigation).map(c => {
     const inCollection = productsInCollection(products, c.id)
     // Without its own cover photo, a collection borrows its first product's photo.
     return {
       name: c.title, href: `/collections/${c.slug}`, count: inCollection.length,
       image: c.image ?? inCollection.find(p => p.image)?.image,
     }
-  })
+  }).filter(c => c.count > 0).slice(0, 8)
   const summaries: ProductSummary[] = products.flatMap(product => {
     const variant = activeVariants(product).sort((a, b) => a.price - b.price)[0]
     if (!variant) return []
