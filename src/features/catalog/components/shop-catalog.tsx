@@ -9,9 +9,10 @@ import { Select } from '@/components/ui/select'
 import { cn, formatINR } from '@/lib/utils/format'
 
 import Link from 'next/link'
-import { activeVariants, startingPrice, selectCatalog, type CatalogProduct, type CatalogCollection } from '../model'
+import { activeVariants, galleryKey, productPhotos, startingPrice, selectCatalog, type CatalogProduct, type CatalogCollection } from '../model'
 import { AddToCartButton } from './add-to-cart-button'
 import { PackPicker } from './pack-picker'
+import { ProductGallery } from './product-gallery'
 import { ProductVisual } from './product-visual'
 
 const priceRanges: { value: string; label: string }[] = [
@@ -205,6 +206,7 @@ function ProductQuickView({ product, onDismiss }: { product: CatalogProduct; onD
   const [sku, setSku] = useState(variants[0]?.sku)
   const titleId = useId()
   const chosen = variants.find((option) => option.sku === sku)
+  const photos = productPhotos(product, chosen)
 
   useEffect(() => {
     const dialog = ref.current
@@ -221,7 +223,7 @@ function ProductQuickView({ product, onDismiss }: { product: CatalogProduct; onD
     <dialog ref={ref} aria-labelledby={titleId} onClose={() => { if (!ref.current?.open) onDismiss() }} onClick={(event) => { if (event.target === event.currentTarget) ref.current?.close() }} className="fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%_-_2rem)] max-w-4xl overflow-y-auto border border-line bg-ivory p-0 text-ink shadow-lift backdrop:bg-navy-ink/75 backdrop:backdrop-blur-sm">
       <div className="relative grid md:grid-cols-2">
         <button type="button" autoFocus aria-label="Close product details" onClick={() => ref.current?.close()} className="absolute right-3 top-3 z-10 grid size-11 cursor-pointer place-items-center rounded-full border border-line bg-ivory text-navy hover:bg-parchment"><X aria-hidden className="size-5" /></button>
-        <div className="relative aspect-4/3 bg-parchment md:aspect-auto md:min-h-140"><ProductVisual product={{image: chosen?.image ?? product.image}} sizes="(min-width: 768px) 450px, 100vw" /></div>
+        <ProductGallery key={galleryKey(photos)} images={photos} sizes="(min-width: 768px) 380px, 100vw" className="p-4 pt-16 sm:p-6 md:pr-0 md:pt-6" />
         <div className="p-6 pt-8 sm:p-9 md:pt-16">
           <p className="text-xs uppercase tracking-[0.22em] text-gold-ink">{product.badge ?? 'The collection'}</p>
           <h2 id={titleId} className="mt-3 font-display text-4xl leading-tight text-navy">{product.name}</h2>

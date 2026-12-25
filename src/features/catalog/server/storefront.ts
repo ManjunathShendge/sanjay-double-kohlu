@@ -10,7 +10,8 @@ import { assertUniqueSkus, mapSanityCollection, mapSanityProduct, type SanityCat
 const fields = `
   _id, title, titleHindi, "slug": slug.current, shortDescription, intendedUse,
   "collectionIds": coalesce(collections[]._ref, []),
-  "image": images[0]{alt, "url": asset->url}, seo{metaTitle, metaDescription, noIndex},
+  "image": images[0]{alt, "url": asset->url},
+  "images": images[defined(asset)]{alt, "url": asset->url}, seo{metaTitle, metaDescription, noIndex},
   variants[]{sku, label, netQuantity, packType, price, mrp, isActive}
 `
 

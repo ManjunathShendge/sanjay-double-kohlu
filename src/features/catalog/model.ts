@@ -21,6 +21,8 @@ export interface CatalogProduct {
   note?: string
   badge?: string
   image?: CatalogImage
+  /** Every product photo in Studio order; the first matches image. */
+  images?: CatalogImage[]
   variants: CatalogVariant[]
   seo?: { title?: string; description?: string; noIndex?: boolean }
 }
@@ -33,6 +35,15 @@ export interface CatalogCollection {
   image?: CatalogImage
   showInNavigation?: boolean
 }
+
+/** Photos for the gallery: a pack's own photo if it has one, otherwise every product photo. */
+export function productPhotos(product: CatalogProduct, variant?: CatalogVariant): CatalogImage[] {
+  if (variant?.image) return [variant.image]
+  if (product.images?.length) return product.images
+  return product.image ? [product.image] : []
+}
+/** Changes whenever the photo set does, so the gallery can restart from the first photo. */
+export const galleryKey = (photos: CatalogImage[]) => photos.map((photo) => photo.src).join('|')
 
 export function activeVariants(product: CatalogProduct) {
   return product.variants.filter((v) => v.active && Number.isFinite(v.price) && v.price >= 0)

@@ -3,8 +3,8 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { ArrowUpRight, Minus, Plus } from 'lucide-react'
-import { activeVariants, type CatalogProduct, type CatalogCollection } from '../model'
-import { ProductVisual } from './product-visual'
+import { activeVariants, galleryKey, productPhotos, type CatalogProduct, type CatalogCollection } from '../model'
+import { ProductGallery } from './product-gallery'
 import { AddToCartButton } from './add-to-cart-button'
 import { PackPicker } from './pack-picker'
 import { getSoldOutSkusAction } from '@/features/inventory/actions'
@@ -19,6 +19,7 @@ export function ProductDetails({ product, collections }: { product: CatalogProdu
   const chosen = variants.find((v) => v.sku === sku)
   const chosenSoldOut = Boolean(chosen && soldOut.includes(chosen.sku))
   const discount = chosen?.mrp ? discountPercent(chosen.price, chosen.mrp) : 0
+  const photos = productPhotos(product, chosen)
 
   // The page is cached, so live stock is checked once it loads. If the first pack has
   // run out, move the selection to one that can still be bought.
@@ -34,11 +35,10 @@ export function ProductDetails({ product, collections }: { product: CatalogProdu
   }, [product.id])
   return <div className="grid items-start gap-10 pb-16 pt-3 md:grid-cols-2 lg:gap-20 lg:pb-24">
     <div>
-      <div className="relative aspect-4/5 overflow-hidden rounded-card bg-parchment">
-        <ProductVisual product={{ image: chosen?.image ?? product.image }} sizes="(min-width: 768px) 50vw, 100vw" />
+      <ProductGallery key={galleryKey(photos)} images={photos} sizes="(min-width: 768px) 45vw, 100vw">
         {product.badge && <span className="absolute left-5 top-5 border border-white/40 bg-navy-ink/80 px-4 py-2 text-xs uppercase tracking-[0.18em] text-white">{product.badge}</span>}
-        <div className="absolute inset-x-0 bottom-0 bg-linear-to-t from-navy-ink/80 to-transparent px-7 pb-7 pt-20 text-white"><span className="text-xs uppercase tracking-[0.25em] text-gold-light">Sanjay Kohlu Wale India Private Limited</span><p className="mt-2 font-display text-3xl italic">A tradition of care.</p></div>
-      </div>
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-linear-to-t from-navy-ink/80 to-transparent px-7 pb-7 pt-20 text-white"><span className="text-xs uppercase tracking-[0.25em] text-gold-light">Sanjay Kohlu Wale India Private Limited</span><p className="mt-2 font-display text-3xl italic">A tradition of care.</p></div>
+      </ProductGallery>
 
     </div>
     <div className="lg:pt-5">

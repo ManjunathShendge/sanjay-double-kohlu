@@ -10,6 +10,7 @@ export interface SanityCatalogProduct {
   intendedUse?: string | null
   collectionIds?: string[] | null
   image?: SanityCatalogImage | null
+  images?: SanityCatalogImage[] | null
   seo?: { metaTitle?: string | null; metaDescription?: string | null; noIndex?: boolean | null } | null
   variants?: Array<{
     sku?: string | null; label?: string | null; price?: number | null; mrp?: number | null; packType?: string | null
@@ -32,7 +33,9 @@ export function mapSanityProduct(product: SanityCatalogProduct): CatalogProduct 
   return {
     id: product._id, slug: product.slug, name: product.title,
     hindiName: product.titleHindi || undefined, note: product.shortDescription || undefined,
-    image: image(product.image, product.title), collectionIds: product.collectionIds ?? [],
+    image: image(product.image, product.title),
+    images: (product.images ?? []).map((photo) => image(photo, product.title)).filter((photo) => photo !== undefined),
+    collectionIds: product.collectionIds ?? [],
     seo: product.seo ? {
       title: product.seo.metaTitle || undefined, description: product.seo.metaDescription || undefined,
       noIndex: product.seo.noIndex === true,

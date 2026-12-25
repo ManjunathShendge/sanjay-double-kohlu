@@ -256,6 +256,16 @@ h3 {
   }
 }
 
+/* Product gallery: each new main photo fades in. */
+@keyframes gallery-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 /* Horizontal scrollers keep scrolling but hide the bar. */
 .no-scrollbar {
   scrollbar-width: none;
