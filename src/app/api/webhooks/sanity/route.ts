@@ -27,7 +27,9 @@ export async function POST(request: NextRequest) {
       return Response.json({ message: 'Missing document type.' }, { status: 400 })
     }
 
-    revalidateTag(SANITY_CONTENT_TAG, 'max')
+    // expire: 0 drops the old pages outright. With 'max' the first visitor after a
+    // publish was served the previous version (old photos) while it rebuilt.
+    revalidateTag(SANITY_CONTENT_TAG, { expire: 0 })
     const label = body.title ?? body.name ?? body._id ?? ''
     await recordActivity({
       category: 'content', action: 'content.changed', actorType: 'admin', targetType: body._type, targetId: body._id ?? null,
