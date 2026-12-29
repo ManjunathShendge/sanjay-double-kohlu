@@ -249,9 +249,16 @@ export function Hero({ productSlugs = [] }: { productSlugs?: string[] }) {
                 Sanjay Kohlu Wale <span className="text-gold-light">-</span> Delhi <span className="text-gold-light">-</span> Est. Since 1970
               </span>
             </p>
-            <p className="mt-4 pl-1 text-[0.95rem] font-light leading-relaxed text-white/85 md:text-base">
-              We serve live pure oils &amp; desi ghee
-            </p>
+            <div className="mt-4 flex items-center justify-between gap-4 pl-1">
+              <p className="text-[0.95rem] font-light leading-relaxed text-white/85 md:text-base">
+                We serve live pure oils &amp; desi ghee
+              </p>
+              {/* Delivery seal for phones and tablets; desktop shows the larger one beside the copy. */}
+              <div className="shrink-0 rounded-full bg-navy-ink/55 backdrop-blur-sm lg:hidden">
+                <Seal text={SEAL_TEXT} fit className="size-28 md:size-32" />
+                <p className="sr-only">Free home delivery in Delhi NCR</p>
+              </div>
+            </div>
           </motion.div>
           <div id="hero-panel" role="tabpanel" aria-labelledby={`hero-tab-${index}`} aria-live="polite">
             <AnimatePresence mode="wait" initial={false}>

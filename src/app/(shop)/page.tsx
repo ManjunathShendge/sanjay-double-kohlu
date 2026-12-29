@@ -15,7 +15,6 @@ import { Journal } from './_components/journal'
 import { Quality } from './_components/quality'
 import { Reviews } from './_components/reviews'
 import { CategoryRow } from './_components/category-row'
-import { DeliverySeal } from './_components/delivery-seal'
 import { Hero } from './_components/hero'
 import { OurStory } from './_components/our-story'
 import { PromiseBand } from './_components/promise-band'
@@ -82,7 +81,6 @@ export default async function HomePage() {
     <Hero productSlugs={products.map(p => p.slug)} />
     <Bestsellers products={summaries} tabs={tabs} />
     {categories.length > 0 && <CategoryRow categories={categories} />}
-    <DeliverySeal />
     <PromiseBand />
     <Intro categories={categories.map(c => ({ name: c.name, href: c.href }))} />
     <PromoBento collectionSlugs={collections.map(c => c.slug)} />
