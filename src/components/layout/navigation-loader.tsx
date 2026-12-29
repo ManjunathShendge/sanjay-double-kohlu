@@ -27,7 +27,8 @@ export function NavigationLoader() {
       setVisible(true)
     }
     const onClick = (event: MouseEvent) => {
-      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+      // No defaultPrevented check: Next.js Link cancels every click itself to navigate in-app.
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
       const link = (event.target as Element | null)?.closest('a')
       if (!link || link.target && link.target !== '_self' || link.hasAttribute('download')) return
       const url = new URL(link.href, window.location.href)
