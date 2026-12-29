@@ -3,6 +3,7 @@
 import { motion } from 'framer-motion'
 import { ArrowUpRight } from 'lucide-react'
 import Link from 'next/link'
+import { Fragment } from 'react'
 
 import { Container, Section } from '@/components/ui/container'
 import { Reveal, RevealGroup, RevealItem, luxeEase } from '@/components/ui/reveal'
@@ -32,17 +33,19 @@ export function Intro({ categories }: { categories: Array<{ name: string; href: 
           </Reveal>
           <h2 id="intro-title" className="mt-6 font-display text-[2.6rem] font-light leading-[1.05] text-navy sm:text-5xl lg:text-[3.6rem]">
             {/* Words rise in one after another, then the gold line underlines the promise. */}
+            {/* A real space follows each word so search engines and screen readers read separate words. */}
             {HEADING.map((word, i) => (
-              <motion.span
-                key={i}
-                className="mr-[0.25em] inline-block"
-                initial={{ opacity: 0, y: '0.6em' }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: '0px 0px -80px 0px' }}
-                transition={{ duration: 0.8, ease: luxeEase, delay: i * 0.05 }}
-              >
-                {word}
-              </motion.span>
+              <Fragment key={i}>
+                <motion.span
+                  className="inline-block"
+                  initial={{ opacity: 0, y: '0.6em' }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, margin: '0px 0px -80px 0px' }}
+                  transition={{ duration: 0.8, ease: luxeEase, delay: i * 0.05 }}
+                >
+                  {word}
+                </motion.span>{' '}
+              </Fragment>
             ))}
             <motion.em
               className="relative inline-block italic text-gold-ink"

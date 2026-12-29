@@ -31,7 +31,7 @@ function image(value: SanityCatalogImage | null | undefined, fallback: string): 
 /** Published documents only. Missing activation or an invalid price never enables a pack. */
 export function mapSanityProduct(product: SanityCatalogProduct): CatalogProduct {
   return {
-    id: product._id, slug: product.slug, name: product.title,
+    id: product._id, slug: product.slug.trim(), name: product.title,
     hindiName: product.titleHindi || undefined, note: product.shortDescription || undefined,
     image: image(product.image, product.title),
     images: (product.images ?? []).map((photo) => image(photo, product.title)).filter((photo) => photo !== undefined),
@@ -58,7 +58,7 @@ export function mapSanityProduct(product: SanityCatalogProduct): CatalogProduct 
 
 export function mapSanityCollection(collection: SanityCatalogCollection): CatalogCollection {
   return {
-    id: collection._id, slug: collection.slug, title: collection.title,
+    id: collection._id, slug: collection.slug.trim(), title: collection.title,
     description: collection.description || '', image: image(collection.image, collection.title),
     showInNavigation: collection.showInNavigation !== false,
   }
