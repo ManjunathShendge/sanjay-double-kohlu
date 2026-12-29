@@ -3,6 +3,7 @@ import { Suspense } from 'react'
 
 import { AnnouncementBar } from '@/components/layout/announcement-bar'
 import { FloatingActions } from '@/components/layout/floating-actions'
+import { NavigationLoader } from '@/components/layout/navigation-loader'
 import { SiteFooter } from '@/components/layout/site-footer'
 import { SiteHeader } from '@/components/layout/site-header'
 import { CartProvider } from '@/features/cart/components/cart-provider'
@@ -40,6 +41,7 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
       <SiteFooter collections={catalogCollections} settings={settings} />
       {/* Until a separate WhatsApp number is set in Sanity, chats go to the main phone number. */}
       <FloatingActions whatsappNumber={settings.whatsappNumber ?? settings.phoneNumbers[0] ?? null} />
+      <NavigationLoader />
       {isSanityConfigured && (
         <Suspense fallback={null}>
           <LiveContent />
