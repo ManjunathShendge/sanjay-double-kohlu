@@ -18,7 +18,8 @@ const CIRCUMFERENCE = 2 * Math.PI * 82
 export function Seal({ text, fit = false, className, textClassName }: { text: string; fit?: boolean; className?: string; textClassName?: string }) {
   const pathId = useId()
   return (
-    <div className={cn('relative size-56 md:size-64', className)}>
+    // cn only joins classes, so the default size applies only when the caller sets none.
+    <div className={cn('relative', className ?? 'size-56 md:size-64')}>
       <motion.svg
         aria-hidden
         viewBox="0 0 200 200"

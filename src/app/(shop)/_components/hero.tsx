@@ -261,11 +261,11 @@ export function Hero({ productSlugs = [] }: { productSlugs?: string[] }) {
               </p>
               {/* Delivery seal for phones and tablets; desktop shows the larger one beside the copy. */}
               <div className="shrink-0 rounded-full bg-navy-ink/55 backdrop-blur-sm lg:hidden">
-                {/* Phones: 160px, with larger, bolder ring text so it stays readable. */}
+                {/* Phones: 120px, with larger, bolder ring text so it stays readable. */}
                 <Seal
                   text={SEAL_TEXT}
                   fit
-                  className="size-40 md:size-24"
+                  className="size-30 md:size-24"
                   textClassName="max-md:text-[13.5px] max-md:font-semibold max-md:tracking-[0.22em]"
                 />
                 <p className="sr-only">Free home delivery in Delhi NCR</p>
