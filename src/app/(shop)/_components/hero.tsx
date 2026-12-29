@@ -249,7 +249,7 @@ export function Hero({ productSlugs = [] }: { productSlugs?: string[] }) {
                 Sanjay Kohlu Wale <span className="text-gold-light">-</span> Delhi <span className="text-gold-light">-</span> Est. Since 1970
               </span>
             </p>
-            <div className="mt-4 flex items-center justify-between gap-4 pl-1">
+            <div className="mt-4 flex flex-col items-start gap-5 pl-1">
               <p className="text-[0.95rem] font-light leading-relaxed text-white/85 md:text-base">
                 We serve live pure oils &amp; desi ghee
               </p>
