@@ -18,7 +18,7 @@ const PLACEHOLDER_EMAIL = 'support@example.com'
 const PLACEHOLDER_PHONE = '+91 00000 00000'
 // Shown in the policies. Update these and re-run the script if they change.
 const SUPPORT_EMAIL = 'sanjaykolhuwaleindiapvtltd@gmail.com'
-const SUPPORT_PHONE = '+91 93105 41317'
+const SUPPORT_PHONE = '+91 80767 53352'
 const REGISTERED_OFFICE = '4/1750, Mahabir Block, Bhola Nath Nagar, Shahdara, Delhi-110032'
 const GRIEVANCE_OFFICER = 'To be confirmed'
 

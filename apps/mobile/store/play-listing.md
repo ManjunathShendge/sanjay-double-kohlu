@@ -37,7 +37,7 @@ WHY SANJAY KOHLU WALE INDIA PRIVATE LIMITED
 
 Shop as a guest or create an account with email or Google. Your card and UPI details are handled by Razorpay and never stored by us.
 
-Questions? Write to sanjaykolhuwaleindiapvtltd@gmail.com or call +91 93105 41317.
+Questions? Write to sanjaykolhuwaleindiapvtltd@gmail.com or call +91 80767 53352.
 
 ## Store settings
 
@@ -46,7 +46,7 @@ Questions? Write to sanjaykolhuwaleindiapvtltd@gmail.com or call +91 93105 41317
 | App category | Shopping |
 | Tags | Online grocery, Food & drink, Shopping |
 | Contact email | sanjaykolhuwaleindiapvtltd@gmail.com |
-| Contact phone | +91 93105 41317 |
+| Contact phone | +91 80767 53352 |
 | Website | https://www.sanjaykohluwale.com |
 | Privacy policy URL | https://www.sanjaykohluwale.com/policies/privacy-policy |
 | Account deletion URL | https://www.sanjaykohluwale.com/pages/delete-account |
