@@ -7,6 +7,33 @@ import { apiVersion, dataset, isSanityConfigured, projectId } from '@/sanity/env
 // Unknown slugs are answered here instead, before rendering starts, so old or mistyped links
 // (including Shopify-era ones Google still knows) get a real 404 rather than an error.
 const SLUGS_QUERY = `{"products": *[_type == "product" && defined(slug.current)].slug.current, "collections": *[_type == "collection" && defined(slug.current)].slug.current}`
+
+// Old Shopify collection handles (from the Shopify admin list) and where each now lives.
+// Handles that match a new collection exactly need no entry. They redirect here rather than
+// in next.config.ts, because on Netlify the proxy answers before config redirects run.
+const SHOPIFY_COLLECTIONS: Record<string, string> = {
+  frontpage: '/',
+  'home-page': '/',
+  'wooden-cold-press-oils': '/collections/wooden-cold-pressed-oils',
+  'fruit-plant-oils': '/collections/specialty-oils',
+  'seed-oils': '/collections/specialty-oils',
+  'nut-oils': '/collections/specialty-oils',
+  'ayurvedic-oils': '/collections/all',
+  'sunflower-refined-oil': '/collections/refined-oils',
+  'soyabean-refined': '/collections/refined-oils',
+  'groundnut-refined-oil': '/collections/refined-oils',
+  'cream-ghee': '/collections/desi-ghee',
+  'buffalo-ghee': '/collections/desi-ghee',
+  'desi-cow-ghee': '/collections/desi-ghee',
+  'a2-cow-ghee': '/collections/desi-ghee',
+  'bilona-ghee': '/collections/desi-ghee',
+  // The spices range is not in the shop yet.
+  ...Object.fromEntries(
+    ['sambhar-masala', 'peri-peri-masala', 'lal-mirch-powder', 'kitchen-king-masala', 'kashmiri-lal-mirch-powder', 'jeera-sabut',
+      'haldi-powder', 'garam-masala', 'dhaniya-powder', 'chana-masala', 'chaat-masala'].map((handle) => [handle, '/collections/all']),
+  ),
+}
+
 let slugCache: { at: number; products: Set<string>; collections: Set<string> } | null = null
 
 async function catalogSlugs() {
@@ -52,6 +79,8 @@ export async function proxy(request: NextRequest) {
       url.pathname = `/${pathname.split('/')[1]}/${encodeURIComponent(slug)}`
       return NextResponse.redirect(url, 308)
     }
+    const shopifyTarget = pathname.startsWith('/collections/') && slug !== null ? SHOPIFY_COLLECTIONS[slug] : undefined
+    if (shopifyTarget) return NextResponse.redirect(new URL(shopifyTarget, request.url), 308)
     if (await catalogPageExists(pathname, slug)) return NextResponse.next()
     // No such route exists, so the app's not-found page renders with a 404 status.
     return NextResponse.rewrite(new URL('/_catalog-not-found', request.url))
