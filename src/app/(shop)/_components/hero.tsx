@@ -240,15 +240,17 @@ export function Hero({ productSlugs = [] }: { productSlugs?: string[] }) {
             transition={{ duration: 0.9, ease: luxeEase }}
             className="mb-10 md:mb-12"
           >
-            <p className="inline-flex items-center gap-4 rounded-3xl border border-gold/60 bg-navy-ink/55 py-3.5 pl-5 pr-7 uppercase text-white shadow-[0_10px_30px_-12px_rgb(201_162_74/0.55)] backdrop-blur-md">
+            {/* Three stacked lines on phones and tablets; one line on desktop, where the copy has room. */}
+            <p className="inline-flex items-center gap-4 rounded-3xl border border-gold/60 bg-navy-ink/55 py-3.5 pl-5 pr-7 uppercase text-white shadow-[0_10px_30px_-12px_rgb(201_162_74/0.55)] backdrop-blur-md lg:whitespace-nowrap lg:rounded-full lg:py-3">
               <span aria-hidden className="relative flex size-2.5 shrink-0">
                 <span className="absolute inline-flex size-full rounded-full bg-yellow-light opacity-75 motion-safe:animate-ping" />
                 <span className="relative inline-flex size-2.5 rounded-full bg-yellow" />
               </span>
-              <span className="flex flex-col gap-1">
-                <span className="text-base font-semibold tracking-[0.2em] sm:text-lg">Sanjay Kohlu Wale</span>
-                <span className="text-xs font-medium tracking-[0.22em] text-white/90 sm:text-sm">India Private Limited</span>
-                <span className="text-xs font-medium tracking-[0.22em] text-white/90 sm:text-sm">
+              <span className="flex flex-col gap-1 lg:flex-row lg:items-baseline lg:gap-3">
+                <span className="text-base font-semibold tracking-[0.2em] sm:text-lg lg:text-base lg:tracking-[0.16em]">Sanjay Kohlu Wale</span>
+                <span className="text-xs font-medium tracking-[0.22em] text-white/90 sm:text-sm lg:text-[0.8125rem] lg:tracking-[0.16em] xl:text-sm">India Private Limited</span>
+                <span aria-hidden className="hidden text-gold-light lg:inline">-</span>
+                <span className="text-xs font-medium tracking-[0.22em] text-white/90 sm:text-sm lg:text-[0.8125rem] lg:tracking-[0.16em] xl:text-sm">
                   Delhi <span className="text-gold-light">-</span> Est. Since 1970
                 </span>
               </span>
