@@ -20,14 +20,18 @@ async function catalogSlugs() {
   return slugCache
 }
 
-async function catalogPageExists(pathname: string) {
-  const [, section, rawSlug] = pathname.split('/')
-  let slug: string
+/** The slug without stray spaces, or null when the path cannot be decoded. */
+function cleanSlug(pathname: string) {
   try {
-    slug = decodeURIComponent(rawSlug ?? '').trim()
+    return decodeURIComponent(pathname.split('/')[2] ?? '').trim()
   } catch {
-    return false
+    return null
   }
+}
+
+async function catalogPageExists(pathname: string, slug: string | null) {
+  const section = pathname.split('/')[1]
+  if (slug === null) return false
   // If Sanity cannot be reached, let the page render rather than hide real products.
   if (!isSanityConfigured) return true
   try {
@@ -41,7 +45,14 @@ async function catalogPageExists(pathname: string) {
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl
   if (pathname.startsWith('/products/') || pathname.startsWith('/collections/')) {
-    if (await catalogPageExists(pathname)) return NextResponse.next()
+    const slug = cleanSlug(pathname)
+    // A link carrying stray spaces (from a slug typed with one) moves to the clean address.
+    if (slug !== null && slug !== decodeURIComponent(pathname.split('/')[2] ?? '')) {
+      const url = request.nextUrl.clone()
+      url.pathname = `/${pathname.split('/')[1]}/${encodeURIComponent(slug)}`
+      return NextResponse.redirect(url, 308)
+    }
+    if (await catalogPageExists(pathname, slug)) return NextResponse.next()
     // No such route exists, so the app's not-found page renders with a 404 status.
     return NextResponse.rewrite(new URL('/_catalog-not-found', request.url))
   }
