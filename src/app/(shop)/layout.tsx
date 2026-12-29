@@ -41,7 +41,10 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
       <SiteFooter collections={catalogCollections} settings={settings} />
       {/* Until a separate WhatsApp number is set in Sanity, chats go to the main phone number. */}
       <FloatingActions whatsappNumber={settings.whatsappNumber ?? settings.phoneNumbers[0] ?? null} />
-      <NavigationLoader />
+      {/* It reads the URL, so without Suspense any page re-rendered after a publish fails. */}
+      <Suspense fallback={null}>
+        <NavigationLoader />
+      </Suspense>
       {isSanityConfigured && (
         <Suspense fallback={null}>
           <LiveContent />
