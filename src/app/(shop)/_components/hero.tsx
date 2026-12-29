@@ -231,7 +231,7 @@ export function Hero({ productSlugs = [] }: { productSlugs?: string[] }) {
       <div aria-hidden className="absolute inset-x-0 bottom-0 -z-10 h-56 bg-linear-to-t from-navy-ink/90 to-transparent" />
 
       {/* ---------------- Copy ---------------- */}
-      <div className="mx-auto flex w-full max-w-340 flex-1 items-end justify-between gap-12 px-6 pb-10 pt-28 md:items-center md:pb-16 md:pt-20 lg:px-10">
+      <div className="mx-auto flex w-full max-w-340 flex-1 items-start justify-between gap-12 px-6 pb-10 pt-2.5 md:items-center md:pb-16 md:pt-20 lg:px-10">
         <div className="max-w-2xl">
           {/* The store's promise. It stays put while the slides change around it. */}
           <motion.div
@@ -261,7 +261,7 @@ export function Hero({ productSlugs = [] }: { productSlugs?: string[] }) {
               </p>
               {/* Delivery seal for phones and tablets; desktop shows the larger one beside the copy. */}
               <div className="shrink-0 rounded-full bg-navy-ink/55 backdrop-blur-sm lg:hidden">
-                <Seal text={SEAL_TEXT} fit className="size-28 md:size-32" />
+                <Seal text={SEAL_TEXT} fit className="size-20 md:size-24" />
                 <p className="sr-only">Free home delivery in Delhi NCR</p>
               </div>
             </div>
