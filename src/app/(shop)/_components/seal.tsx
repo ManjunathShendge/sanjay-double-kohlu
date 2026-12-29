@@ -15,7 +15,7 @@ const CIRCUMFERENCE = 2 * Math.PI * 82
  * The logo inside a slowly turning ring of text. With `fit`, the text is spaced
  * to fill the ring exactly, so its start and end meet without a gap.
  */
-export function Seal({ text, fit = false, className }: { text: string; fit?: boolean; className?: string }) {
+export function Seal({ text, fit = false, className, textClassName }: { text: string; fit?: boolean; className?: string; textClassName?: string }) {
   const pathId = useId()
   return (
     <div className={cn('relative size-56 md:size-64', className)}>
@@ -29,7 +29,7 @@ export function Seal({ text, fit = false, className }: { text: string; fit?: boo
         <defs>
           <path id={pathId} d="M100,100 m-82,0 a82,82 0 1,1 164,0 a82,82 0 1,1 -164,0" />
         </defs>
-        <text className="fill-gold-light text-[11.5px] font-medium tracking-[0.32em]">
+        <text className={cn('fill-gold-light text-[11.5px] font-medium tracking-[0.32em]', textClassName)}>
           <textPath href={`#${pathId}`} {...(fit ? { textLength: CIRCUMFERENCE, lengthAdjust: 'spacing' } : {})}>
             {text}
           </textPath>
