@@ -140,7 +140,7 @@ async function handle(request: Request, route: { params: Promise<{ path: string[
         } else if (key === 'checkout') {
           const cart = await getServerCart()
           if (!cart.ok) throw new ApiError('Could not load your cart.', 503)
-          data = await startCheckout(body.customer, cart.lines, { couponCode: body.couponCode, expectedTotalMinor: body.expectedTotalMinor, paymentMethod: body.paymentMethod })
+          data = await startCheckout(body.customer, cart.lines, { couponCode: body.couponCode, expectedTotalMinor: body.expectedTotalMinor, paymentMethod: body.paymentMethod, consent: body.consent })
         } else if (key === 'profile') {
           try { data = await updateCustomerProfile(requireCustomer().id, body) }
           catch (error) { if (error instanceof ApiError) throw error; throw new ApiError(error instanceof Error ? error.message : 'Could not save profile.') }
@@ -155,6 +155,7 @@ async function handle(request: Request, route: { params: Promise<{ path: string[
         } else if (key === 'enquiries') {
           const form = new FormData()
           for (const field of ['name','email','phone','topic','message','company']) if (typeof body[field] === 'string') form.set(field, body[field])
+          if (body.consent === true) form.set('consent', 'on')
           data = await submitEnquiry({ status: 'idle', message: '' }, form)
         } else throw new ApiError('Not found.', 404)
       }

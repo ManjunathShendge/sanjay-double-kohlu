@@ -1,19 +1,11 @@
 import 'server-only'
 
-import crypto from 'node:crypto'
-import { headers } from 'next/headers'
-
 import { getDatabase, hasDatabaseConfig } from '@/lib/database/postgres'
+import { CONSENT_VERSION } from '@/lib/consent'
+import { clientHash } from '@/lib/security/client-hash'
 import { parseEnquiry, type EnquiryState } from '../enquiry-model'
 
 const HOURLY_LIMIT = 5
-
-async function senderHash() {
-  const list = await headers()
-  const ip = list.get('x-forwarded-for')?.split(',')[0]?.trim() || list.get('x-real-ip') || 'unknown'
-  // Salted so stored values cannot be reversed into IP addresses.
-  return crypto.createHash('sha256').update(`${process.env.DATABASE_URL ?? ''}:${ip}`).digest('hex')
-}
 
 /** Saves a contact form message for staff to read in Supabase. */
 export async function submitEnquiry(_previous: EnquiryState, formData: FormData): Promise<EnquiryState> {
@@ -25,7 +17,7 @@ export async function submitEnquiry(_previous: EnquiryState, formData: FormData)
   if (!hasDatabaseConfig()) return { status: 'error', message: 'Messages cannot be sent right now. Please try again later.' }
 
   const sql = getDatabase()
-  const hash = await senderHash()
+  const hash = await clientHash()
   const [{ recent }] = await sql<{ recent: number }[]>`
     SELECT count(*)::int AS recent FROM contact_enquiries
     WHERE sender_hash = ${hash} AND created_at > now() - interval '1 hour'`
@@ -33,7 +25,7 @@ export async function submitEnquiry(_previous: EnquiryState, formData: FormData)
     return { status: 'error', message: 'You have sent several messages recently. Please wait a while before sending another.' }
   }
   await sql`
-    INSERT INTO contact_enquiries (name, email, phone, topic, message, sender_hash)
-    VALUES (${input.name}, ${input.email}, ${input.phone || null}, ${input.topic}, ${input.message}, ${hash})`
+    INSERT INTO contact_enquiries (name, email, phone, topic, message, sender_hash, consent_version, consent_at)
+    VALUES (${input.name}, ${input.email}, ${input.phone || null}, ${input.topic}, ${input.message}, ${hash}, ${CONSENT_VERSION}, now())`
   return { status: 'success', message: 'Thank you. Your message has been sent and we will reply by email.' }
 }

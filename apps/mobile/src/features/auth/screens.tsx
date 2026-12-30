@@ -3,11 +3,12 @@ import { router, useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { Image } from 'expo-image';
 import { Text, View } from 'react-native';
-import { Page, Heading, Field, Action, RowLink, State, s } from '@/components/ui/shop';
+import { Page, Heading, Field, Action, RowLink, State, Consent, s } from '@/components/ui/shop';
 import { theme } from '@/theme/tokens';
 import { env } from '@/config/env';
 import { getSupabaseClient } from '@/lib/supabase/client';
 import { isEmail, isStrongPassword } from '@/lib/validation';
+import { CONSENT_REQUIRED, CONSENT_VERSION, ConsentText, consentMetadata } from '@/lib/consent';
 import { useAuth } from './session';
 
 const callback='sanjaykohlu://auth/callback';
@@ -24,9 +25,15 @@ function finishAuth(url: string) {
   return callbacks.get(url)!;
 }
 const destination=(value: unknown)=>value==='checkout'?'/checkout':'/account';
+/** Saves the consent on the account when it is missing or for older policies. */
+async function rememberConsent() {
+  const client=getSupabaseClient();const {data}=await client.auth.getUser();
+  if(data.user&&data.user.user_metadata?.consent_version!==CONSENT_VERSION)await client.auth.updateUser({data:consentMetadata()});
+}
 export function AuthScreen({ mode='login' }: { mode?: 'login'|'register'|'forgot'|'reset' }) {
   const {returnTo}=useLocalSearchParams<{returnTo?:string}>();
   const [name,setName]=useState(''); const [email,setEmail]=useState(''); const [password,setPassword]=useState(''); const [confirm,setConfirm]=useState(''); const [message,setMessage]=useState(''); const [errors,setErrors]=useState<Record<string,string>>({});
+  const [consent,setConsent]=useState(false);const asksConsent=mode==='login'||mode==='register';
   const {session}=useAuth();
   const title={login:'Welcome back',register:'Create your account',forgot:'Forgot password?',reset:'Set a new password'}[mode];
   async function submit() {
@@ -37,14 +44,16 @@ export function AuthScreen({ mode='login' }: { mode?: 'login'|'register'|'forgot
     if(mode==='login'&&!password)next.password='Enter your password.';
     if(creating&&!isStrongPassword(password))next.password='Use 8–72 characters and mix capitals, numbers or symbols.';
     if(creating&&confirm!==password)next.confirm='The passwords do not match.';
+    if(asksConsent&&!consent)next.consent=CONSENT_REQUIRED;
     setErrors(next); if(Object.keys(next).length)return;
     if(mode==='reset'&&!session)throw new Error('Open the password reset link from your email first.');
     const client=getSupabaseClient();
     const result=mode==='login'?await client.auth.signInWithPassword({email:email.trim(),password})
-      :mode==='register'?await client.auth.signUp({email:email.trim(),password,options:{data:{full_name:name.trim()},emailRedirectTo:callback}})
+      :mode==='register'?await client.auth.signUp({email:email.trim(),password,options:{data:{full_name:name.trim(),...consentMetadata()},emailRedirectTo:callback}})
       :mode==='forgot'?await client.auth.resetPasswordForEmail(email.trim(),{redirectTo:`${callback}?next=reset-password`})
       :await client.auth.updateUser({password});
     if(result.error)throw result.error;
+    if(mode==='login')await rememberConsent();
     if(mode==='forgot')setMessage('If an account exists, we have sent a password reset link. Open it on this device.');
     else if(mode==='register'&&!('data' in result&&result.data&&'session' in result.data&&result.data.session))setMessage('Check your email to confirm your account. Open the link on this device.');
     else router.replace(destination(returnTo));
@@ -60,16 +69,18 @@ export function AuthScreen({ mode='login' }: { mode?: 'login'|'register'|'forgot
         {mode!=='forgot'&&<Field label={mode==='reset'?'New password':'Password'} icon="lock-closed-outline" error={errors.password} value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" autoComplete={mode==='login'?'current-password':'new-password'} maxLength={72}/>}
         {(mode==='register'||mode==='reset')&&<Field label="Confirm password" icon="lock-closed-outline" error={errors.confirm} value={confirm} onChangeText={setConfirm} secureTextEntry autoComplete="new-password" maxLength={72}/>}
         {mode==='login'&&<Text style={[s.link,{alignSelf:'flex-end'}]} onPress={()=>router.push('/forgot-password')}>Forgot password?</Text>}
+        {asksConsent&&<Consent checked={consent} error={errors.consent} onChange={value=>{setConsent(value);setErrors(current=>({...current,consent:''}));}}><ConsentText purpose="run my account and deliver my orders"/></Consent>}
       </View>
       <Action label={{login:'Sign in',register:'Create account',forgot:'Send reset link',reset:'Save password'}[mode]} run={submit}/>
       {message&&<Text accessibilityLiveRegion="polite" style={[s.text,{textAlign:'center'}]}>{message}</Text>}
       {(mode==='login'||mode==='register')&&<>
         <View style={[s.row,{gap:12}]}><View style={{flex:1,height:1,backgroundColor:theme.colors.border}}/><Text style={s.muted}>or continue with</Text><View style={{flex:1,height:1,backgroundColor:theme.colors.border}}/></View>
         <Action label="Google" icon="logo-google" secondary run={async()=>{
+          if(!consent){setErrors(current=>({...current,consent:CONSENT_REQUIRED}));throw new Error(CONSENT_REQUIRED);}
           const {data,error}=await getSupabaseClient().auth.signInWithOAuth({provider:'google',options:{redirectTo:callback,skipBrowserRedirect:true}});
           if(error)throw error;
           const result=await WebBrowser.openAuthSessionAsync(data.url,callback);
-          if(result.type==='success'){await finishAuth(result.url);router.replace(destination(returnTo));}
+          if(result.type==='success'){await finishAuth(result.url);await rememberConsent();router.replace(destination(returnTo));}
         }}/>
       </>}
     </>}

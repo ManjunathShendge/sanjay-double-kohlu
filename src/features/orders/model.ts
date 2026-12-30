@@ -27,6 +27,19 @@ export function isPaymentMethod(value: unknown): value is PaymentMethod {
 /** Largest order total accepted as cash on delivery, in paise. Larger orders pay online. */
 export const COD_MAX_ORDER_MINOR = 5_000_00
 
+/**
+ * Abuse limits at checkout, per visitor (salted IP hash) and per customer. A COD order
+ * holds stock with nothing paid, so it is limited more tightly than paying online.
+ */
+export const CHECKOUT_LIMITS = {
+  /** Checkouts started by one visitor in an hour, paid or not. Covers normal retries. */
+  attemptsPerHour: 15,
+  /** COD orders placed by one visitor in 24 hours. */
+  codPerDay: 3,
+  /** COD orders not yet delivered for one phone number or email. */
+  openCodPerCustomer: 2,
+} as const
+
 export function codUnavailableReason(totalMinor: number): string | null {
   return totalMinor > COD_MAX_ORDER_MINOR
     ? `Cash on delivery is available for orders up to ₹${(COD_MAX_ORDER_MINOR / 100).toLocaleString('en-IN')}. Please pay online.`

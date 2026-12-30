@@ -75,6 +75,15 @@ export function Field({ label, error, icon, ...props }: TextInputProps & { label
     {error && <Text accessibilityRole="alert" style={s.error}>{error}</Text>}
   </View>;
 }
+/** A tick box with its label beside it, for consent. The label can hold links. */
+export function Consent({ checked, onChange, error, children }: PropsWithChildren<{ checked: boolean; onChange: (checked: boolean) => void; error?: string }>) {
+  return <View style={{gap:6}}>
+    <Pressable accessibilityRole="checkbox" accessibilityState={{checked}} hitSlop={6} onPress={()=>onChange(!checked)} style={({pressed})=>[{flexDirection:'row',alignItems:'flex-start',gap:10},pressed&&{opacity:.7}]}>
+      <Ionicons name={checked?'checkbox':'square-outline'} size={22} color={checked?c.primary:c.muted}/>{children}
+    </Pressable>
+    {!!error&&<Text accessibilityLiveRegion="polite" style={s.error}>{error}</Text>}
+  </View>;
+}
 export function Chip({ text, selected, onPress }: { text: string; selected?: boolean; onPress: () => void }) {
   return <Pressable accessibilityRole="button" accessibilityState={{selected}} onPress={onPress} style={({pressed})=>[styles.chip,selected&&{backgroundColor:c.primary,borderColor:c.primary},pressed&&{opacity:.7}]}>
     <Text style={{color:selected?c.onPrimary:c.text,fontSize:14,fontFamily:selected?f.semibold:f.medium}}>{text}</Text></Pressable>;

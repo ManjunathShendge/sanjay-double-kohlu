@@ -5,6 +5,24 @@ const nextConfig: NextConfig = {
   /* config options here */
   // Hides the Next.js "N" badge shown in the corner during `next dev`.
   devIndicators: false,
+  poweredByHeader: false,
+  // Browser protections for every page. The CSP only restricts framing, plugins and the
+  // <base> tag, so Razorpay, Google sign-in and Sanity keep loading as before.
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "Strict-Transport-Security", value: "max-age=63072000" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          { key: "Content-Security-Policy", value: "frame-ancestors 'self'; base-uri 'self'; object-src 'none'" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), browsing-topics=()" },
+        ],
+      },
+    ];
+  },
   images: {
     remotePatterns: [{ protocol: 'https', hostname: 'cdn.sanity.io', pathname: '/images/**' }],
   },

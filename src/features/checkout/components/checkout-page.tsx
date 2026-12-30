@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState, type FormEvent } from 'react'
 
+import { ConsentCheckbox, PolicyLinks } from '@/components/ui/consent-checkbox'
 import { Container } from '@/components/ui/container'
 import { useCart } from '@/features/cart/components/cart-provider'
 import { confirmPaymentAction, startCheckoutAction } from '@/features/checkout/actions'
@@ -21,6 +22,7 @@ import { CouponField, OfferRows, offerSavings, useCartQuote } from '@/features/p
 import { checkPincodeAction } from '@/features/shipping/actions'
 import { normalizePincode, type PincodeCheck } from '@/features/shipping/pincodes'
 import { readSavedPincode, savePincode } from '@/features/shipping/saved-pincode'
+import { CONSENT_REQUIRED } from '@/lib/consent'
 import { formatINRMinor } from '@/lib/utils/format'
 
 type Customer = CheckoutCustomer
@@ -37,6 +39,8 @@ export function CheckoutPage() {
   const [submitting, setSubmitting] = useState(false)
   const [submissionError, setSubmissionError] = useState('')
   const [chosenMethod, setPaymentMethod] = useState<PaymentMethod>('online')
+  const [consent, setConsent] = useState(false)
+  const [consentError, setConsentError] = useState('')
   const hasUnavailable = lines.some((line) => !line.available)
   // A check result only counts while it matches the pincode currently in the field.
   const deliveryHere = delivery && delivery.status !== 'invalid' && delivery.pincode === normalizePincode(values.postalCode) ? delivery : null
@@ -82,6 +86,11 @@ export function CheckoutPage() {
       showErrors(nextErrors)
       return
     }
+    if (!consent) {
+      setConsentError(CONSENT_REQUIRED)
+      document.getElementById('consent')?.focus()
+      return
+    }
     setSubmitting(true)
     setSubmissionError('')
 
@@ -92,7 +101,7 @@ export function CheckoutPage() {
         customer,
         lines.map((line) => ({ sku: line.sku, quantity: line.quantity })),
         // The server re-prices the offers and stops if this is not the total on screen.
-        { couponCode, expectedTotalMinor: totalMinor, paymentMethod },
+        { couponCode, expectedTotalMinor: totalMinor, paymentMethod, consent },
       )
       if (!started.ok) {
         setSubmissionError(started.message)
@@ -255,7 +264,12 @@ export function CheckoutPage() {
             </div>
           </fieldset>
 
-          <button type="submit" disabled={submitting || hasUnavailable || quotePending} className="mt-8 inline-flex h-14 w-full items-center justify-center gap-2 rounded-btn bg-navy px-6 text-label font-medium uppercase tracking-[0.18em] text-white disabled:cursor-not-allowed disabled:opacity-60">
+          <ConsentCheckbox id="consent" checked={consent} error={consentError} className="mt-8"
+            onCheckedChange={(checked) => { setConsent(checked); setConsentError('') }}>
+            I agree to the <PolicyLinks />, and to my details being used to deliver this order and contact me about it.
+          </ConsentCheckbox>
+
+          <button type="submit" disabled={submitting || hasUnavailable || quotePending} className="mt-6 inline-flex h-14 w-full items-center justify-center gap-2 rounded-btn bg-navy px-6 text-label font-medium uppercase tracking-[0.18em] text-white disabled:cursor-not-allowed disabled:opacity-60">
             {submitting ? (paymentMethod === 'cod' ? 'Placing order…' : 'Processing payment…') : quotePending ? 'Updating offers…'
               : paymentMethod === 'cod' ? `Place order · ${formatINRMinor(totalMinor)}` : `Pay ${formatINRMinor(totalMinor)}`}
           </button>

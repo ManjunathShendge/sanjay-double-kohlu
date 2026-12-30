@@ -38,7 +38,7 @@ test('password strength rewards length and variety', () => {
   assert.equal(passwordStrength('Mustard-oil7').score, 4)
 })
 test('sign-up validation trims, lowercases and enforces a strong password', () => {
-  const ok = validateSignUp({ fullName: '  Ravi   Kumar ', email: ' Ravi@Example.COM ', password: 'Mustardoil7' })
+  const ok = validateSignUp({ fullName: '  Ravi   Kumar ', email: ' Ravi@Example.COM ', password: 'Mustardoil7', consent: true })
   assert.deepEqual(ok.errors, {})
   assert.equal(ok.values.fullName, 'Ravi Kumar')
   assert.equal(ok.values.email, 'ravi@example.com')
@@ -49,7 +49,9 @@ test('sign-up validation trims, lowercases and enforces a strong password', () =
   assert.ok(validateSignUp({ fullName: 42, email: null, password: undefined }).errors.password, 'non-string input is rejected')
 })
 test('sign-in and reset validation', () => {
-  assert.deepEqual(validateSignIn({ email: 'a@b.co', password: 'anything' }).errors, {})
+  assert.deepEqual(validateSignIn({ email: 'a@b.co', password: 'anything', consent: true }).errors, {})
+  assert.ok(validateSignIn({ email: 'a@b.co', password: 'anything', consent: false }).errors.consent, 'consent is required to sign in')
+  assert.ok(validateSignUp({ fullName: 'R', email: 'a@b.co', password: 'Mustardoil7', consent: undefined }).errors.consent, 'consent is required to sign up')
   assert.ok(validateSignIn({ email: 'a@b.co', password: '' }).errors.password)
   assert.ok(validateNewPassword({ password: 'Mustardoil7', confirmPassword: 'Mustardoil8' }).errors.confirmPassword)
   assert.deepEqual(validateNewPassword({ password: 'Mustardoil7', confirmPassword: 'Mustardoil7' }).errors, {})

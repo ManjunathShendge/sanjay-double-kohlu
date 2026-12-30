@@ -1,3 +1,5 @@
+import { CONSENT_REQUIRED, hasConsent } from '@/lib/consent'
+
 export const ENQUIRY_TOPICS = ['Product question', 'Bulk & wholesale', 'Gifting', 'Order help', 'Other enquiry'] as const
 
 export interface EnquiryInput {
@@ -8,7 +10,7 @@ export interface EnquiryInput {
   message: string
 }
 
-export type EnquiryErrors = Partial<Record<keyof EnquiryInput, string>>
+export type EnquiryErrors = Partial<Record<keyof EnquiryInput | 'consent', string>>
 
 export interface EnquiryState {
   status: 'idle' | 'success' | 'error'
@@ -37,5 +39,6 @@ export function parseEnquiry(values: Record<string, unknown>): { input: EnquiryI
   }
   if (input.message.length < 10) errors.message = 'Write at least 10 characters.'
   else if (input.message.length > 3000) errors.message = 'Keep your message under 3,000 characters.'
+  if (!hasConsent(values.consent)) errors.consent = CONSENT_REQUIRED
   return { input, errors }
 }

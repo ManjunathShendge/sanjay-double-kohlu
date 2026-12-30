@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { useLocalSearchParams, router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { Text, View } from 'react-native';
-import { Page, Heading, State, Action, RowLink, Chip, s } from '@/components/ui/shop';
+import { Page, Heading, State, Action, RowLink, Chip, Consent, s } from '@/components/ui/shop';
+import { CONSENT_REQUIRED, ConsentText } from '@/lib/consent';
 import { AddressForm } from '@/components/ui/address-form';
 import { useCart, CartTotals } from '@/features/cart';
 import { useAuth } from '@/features/auth';
@@ -18,6 +19,7 @@ export function CheckoutScreen() {
   const [errors,setErrors]=useState<Partial<Record<keyof Customer,string>>>({});
   const [pendingOrder,setPendingOrder]=useState('');
   const [paymentMethod,setPaymentMethod]=useState<'online'|'cod'>('online');const cod=paymentMethod==='cod';
+  const [consent,setConsent]=useState(false);const [consentError,setConsentError]=useState('');
   return <Page><Heading title="Checkout" subtitle="Delivery within India. Pay online through Razorpay or cash on delivery."/>
     <State loading={cart.isPending} error={cart.error} retry={()=>void cart.refetch()}/>
     {!session&&<RowLink title="Sign in for order history and saved addresses" detail="Or continue below as a guest" onPress={()=>router.push({pathname:'/login',params:{returnTo:'checkout'}})}/>}
@@ -30,10 +32,12 @@ export function CheckoutScreen() {
       <Text style={s.heading}>Payment</Text>
       <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}><Chip text="Pay online" selected={!cod} onPress={()=>setPaymentMethod('online')}/><Chip text="Cash on delivery" selected={cod} onPress={()=>setPaymentMethod('cod')}/></View>
       <Text style={s.muted}>{cod?'Pay in cash when your order arrives.':'UPI, card, net banking or wallet, through Razorpay.'}</Text>
+      <Consent checked={consent} error={consentError} onChange={value=>{setConsent(value);setConsentError('');}}><ConsentText purpose="deliver this order and contact me about it"/></Consent>
       <Action label={cod?`Place order · ${money(cart.data.totalMinor)}`:`Pay ${money(cart.data.totalMinor)}`} disabled={cart.isFetching||!!cart.data.couponError||cart.data.items.some(i=>!i.available)} run={async()=>{
         const invalid=validateCustomer(customer);setErrors(invalid);
         if(Object.keys(invalid).length)throw new Error('Please check the highlighted details.');
-        const result=await api<{ok:boolean;message?:string;errors?:Partial<Record<keyof Customer,string>>;orderNumber:string;paymentMethod?:'online'|'cod';payment:unknown}>('checkout',{customer,couponCode:coupon,expectedTotalMinor:cart.data.totalMinor,paymentMethod});
+        if(!consent){setConsentError(CONSENT_REQUIRED);throw new Error(CONSENT_REQUIRED);}
+        const result=await api<{ok:boolean;message?:string;errors?:Partial<Record<keyof Customer,string>>;orderNumber:string;paymentMethod?:'online'|'cod';payment:unknown}>('checkout',{customer,couponCode:coupon,expectedTotalMinor:cart.data.totalMinor,paymentMethod,consent});
         if(!result.ok){setErrors(result.errors??{});await cart.refetch();throw new Error(result.message??'Please review your details.');}
         await rememberOrder(result.orderNumber,await shoppingKey());
         // A cash on delivery order is already confirmed: there is nothing to pay now.

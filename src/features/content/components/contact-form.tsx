@@ -3,6 +3,7 @@
 import { useActionState } from 'react'
 
 import { buttonClasses } from '@/components/ui/button'
+import { ConsentCheckbox, PolicyLinks } from '@/components/ui/consent-checkbox'
 import { Select } from '@/components/ui/select'
 import { submitEnquiryAction } from '../actions'
 import { ENQUIRY_TOPICS, type EnquiryInput, type EnquiryState } from '../enquiry-model'
@@ -50,6 +51,9 @@ export function ContactForm() {
         <Select name="topic" label="Enquiry type" options={TOPIC_OPTIONS} defaultValue={ENQUIRY_TOPICS[0]} size="lg" labelClassName="text-sm text-navy" />
       </div>
       <label className="mt-5 block text-sm text-navy">Your message <span className="text-muted">(required)</span><textarea name="message" required minLength={10} maxLength={3000} rows={5} className={`${field} resize-y`} placeholder="Tell us what you would like to know..." {...invalid('message')} /><FieldError name="message" state={state} /></label>
+      <ConsentCheckbox id="consent" name="consent" error={state.errors?.consent} className="mt-5">
+        I agree to the <PolicyLinks />, and to my details being used to reply to my message.
+      </ConsentCheckbox>
       <button type="submit" disabled={pending} className={buttonClasses('navy', 'lg', 'mt-6 w-full cursor-pointer disabled:opacity-60 sm:w-auto')}>{pending ? 'Sending…' : 'Send message'}</button>
     </form>
   )

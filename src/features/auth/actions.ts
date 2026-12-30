@@ -4,6 +4,7 @@ import { headers } from 'next/headers'
 
 import { recordActivity } from '@/features/activity/server/record'
 import { getServerAuth, isCustomerAuthConfigured } from '@/lib/auth/server'
+import { CONSENT_REQUIRED, CONSENT_VERSION, hasConsent } from '@/lib/consent'
 
 import {
   safeReturnTo,
@@ -24,6 +25,17 @@ function logAuthFailure(action: string, summary: string, email: string | null, e
     category: 'security', action, actorType: 'guest', actorEmail: email,
     targetType: 'user', targetId: email, summary, detail: { code: error.code ?? null, status: error.status ?? null },
   })
+}
+
+type ServerAuth = Awaited<ReturnType<typeof getServerAuth>>
+
+/**
+ * Keeps the policy version a customer agreed to, and when, on their account. Only
+ * written when it changes, so a normal sign-in costs nothing extra.
+ */
+async function rememberConsent(auth: ServerAuth, user: { user_metadata?: Record<string, unknown> } | null) {
+  if (!user || user.user_metadata?.consent_version === CONSENT_VERSION) return
+  await auth.auth.updateUser({ data: { consent_version: CONSENT_VERSION, consent_at: new Date().toISOString() } })
 }
 
 const UNAVAILABLE = { ok: false, message: 'Account sign-in is temporarily unavailable. You can still shop and check out.' } as const
@@ -55,17 +67,19 @@ async function callbackUrl(flow: 'signup' | 'recovery', returnTo?: string) {
   return url.toString()
 }
 
-export async function signInWithPasswordAction(input: { email: unknown; password: unknown; returnTo: unknown }): Promise<AuthResult> {
+export async function signInWithPasswordAction(input: { email: unknown; password: unknown; consent: unknown; returnTo: unknown }): Promise<AuthResult> {
   if (!isCustomerAuthConfigured()) return UNAVAILABLE
   const { values, errors } = validateSignIn(input)
   if (Object.keys(errors).length) return { ok: false, message: 'Please check the highlighted fields.', errors }
-  const { error } = await (await getServerAuth()).auth.signInWithPassword(values)
+  const auth = await getServerAuth()
+  const { data, error } = await auth.auth.signInWithPassword(values)
   if (error) await logAuthFailure('auth.sign_in_failed', `Failed sign-in for ${values.email} (${error.code ?? 'error'})`, values.email, error)
   if (error) return { ok: false, message: friendly(error), unconfirmed: error.code === 'email_not_confirmed' }
+  await rememberConsent(auth, data.user)
   return { ok: true, redirectTo: safeReturnTo(input.returnTo) }
 }
 
-export async function signUpAction(input: { fullName: unknown; email: unknown; password: unknown; returnTo: unknown }): Promise<AuthResult> {
+export async function signUpAction(input: { fullName: unknown; email: unknown; password: unknown; consent: unknown; returnTo: unknown }): Promise<AuthResult> {
   if (!isCustomerAuthConfigured()) return UNAVAILABLE
   const { values, errors } = validateSignUp(input)
   if (Object.keys(errors).length) return { ok: false, message: 'Please check the highlighted fields.', errors }
@@ -73,7 +87,7 @@ export async function signUpAction(input: { fullName: unknown; email: unknown; p
     email: values.email,
     password: values.password,
     options: {
-      data: { full_name: values.fullName },
+      data: { full_name: values.fullName, consent_version: CONSENT_VERSION, consent_at: new Date().toISOString() },
       emailRedirectTo: await callbackUrl('signup', safeReturnTo(input.returnTo)),
     },
   })
@@ -127,16 +141,19 @@ export async function updatePasswordAction(input: { password: unknown; confirmPa
  * (signature, audience, expiry) and signs the customer in, creating the account the
  * first time. Google must be switched on in Supabase with the Firebase web client ID.
  */
-export async function signInWithGoogleTokenAction(input: { idToken: unknown; accessToken: unknown; returnTo: unknown }): Promise<AuthResult> {
+export async function signInWithGoogleTokenAction(input: { idToken: unknown; accessToken: unknown; consent: unknown; returnTo: unknown }): Promise<AuthResult> {
   if (!isCustomerAuthConfigured()) return UNAVAILABLE
+  if (!hasConsent(input.consent)) return { ok: false, message: CONSENT_REQUIRED, errors: { consent: CONSENT_REQUIRED } }
   if (typeof input.idToken !== 'string' || !input.idToken || input.idToken.length > 8192) {
     return { ok: false, message: 'Google sign-in was not completed. Please try again.' }
   }
   const accessToken = typeof input.accessToken === 'string' && input.accessToken.length <= 8192 ? input.accessToken : undefined
-  const { error } = await (await getServerAuth()).auth.signInWithIdToken({ provider: 'google', token: input.idToken, access_token: accessToken })
+  const auth = await getServerAuth()
+  const { data, error } = await auth.auth.signInWithIdToken({ provider: 'google', token: input.idToken, access_token: accessToken })
   if (error) {
     await logAuthFailure('auth.google_sign_in_failed', `Failed Google sign-in (${error.code ?? 'error'})`, null, error)
     return { ok: false, message: error.status === 429 ? friendly(error) : 'Google sign-in could not be completed. Please try again or use email.' }
   }
+  await rememberConsent(auth, data.user)
   return { ok: true, redirectTo: safeReturnTo(input.returnTo) }
 }

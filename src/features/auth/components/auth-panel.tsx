@@ -2,10 +2,11 @@
 
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { ArrowLeft, ArrowRight, Loader2, Lock, Mail, MailCheck, User } from 'lucide-react'
-import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useId, useRef, useState, useTransition, type FormEvent, type KeyboardEvent } from 'react'
 
+import { ConsentCheckbox, PolicyLinks } from '@/components/ui/consent-checkbox'
+import { CONSENT_REQUIRED } from '@/lib/consent'
 import { cn } from '@/lib/utils/format'
 
 import {
@@ -57,6 +58,8 @@ export function AuthPanel({
   const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  // One tick covers both tabs and Google, so switching tabs does not ask again.
+  const [consent, setConsent] = useState(false)
   const [errors, setErrors] = useState<AuthFieldErrors>({})
   const [message, setMessage] = useState(initialError ?? '')
   const [unconfirmed, setUnconfirmed] = useState(false)
@@ -123,10 +126,10 @@ export function AuthPanel({
 
   function signIn(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const { errors: next } = validateSignIn({ email, password })
+    const { errors: next } = validateSignIn({ email, password, consent })
     setErrors(next)
     if (Object.keys(next).length) return
-    run(() => signInWithPasswordAction({ email, password, returnTo }), (result) => {
+    run(() => signInWithPasswordAction({ email, password, consent, returnTo }), (result) => {
       router.replace(result.redirectTo ?? returnTo)
       router.refresh()
     })
@@ -134,10 +137,10 @@ export function AuthPanel({
 
   function signUp(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const { errors: next } = validateSignUp({ fullName, email, password })
+    const { errors: next } = validateSignUp({ fullName, email, password, consent })
     setErrors(next)
     if (Object.keys(next).length) return
-    run(() => signUpAction({ fullName, email, password, returnTo }), (result) => {
+    run(() => signUpAction({ fullName, email, password, consent, returnTo }), (result) => {
       if (result.redirectTo) {
         router.replace(result.redirectTo)
         router.refresh()
@@ -203,6 +206,19 @@ export function AuthPanel({
   )
 
   const isForm = view === 'signin' || view === 'signup' || view === 'forgot'
+
+  const consentBox = (
+    <ConsentCheckbox id={`${id}-consent`} checked={consent} disabled={fieldsDisabled} error={errors.consent}
+      onCheckedChange={(checked) => { setConsent(checked); setErrors((current) => ({ ...current, consent: undefined })) }}>
+      I agree to the <PolicyLinks />, and to my details being used to run my account and deliver my orders.
+    </ConsentCheckbox>
+  )
+
+  /** Google sign-in needs the same tick; without it, point the customer to the box. */
+  function needConsent() {
+    setErrors((current) => ({ ...current, consent: CONSENT_REQUIRED }))
+    document.getElementById(`${id}-consent`)?.focus()
+  }
 
   return (
     <div className="relative overflow-hidden rounded-card border border-line bg-surface shadow-[0_30px_80px_-30px_rgb(7_13_38/0.35)]">
@@ -278,6 +294,7 @@ export function AuthPanel({
                 <PasswordField id={`${id}-password`} label="Password" icon={Lock} autoComplete="current-password" placeholder="Your password"
                   value={password} onValueChange={(value) => { setPassword(value); setErrors((current) => ({ ...current, password: undefined })) }} error={errors.password} disabled={fieldsDisabled}
                   aside={<button type="button" onClick={() => go('forgot')} className="cursor-pointer text-sm text-gold-ink underline-offset-4 hover:underline">Forgot password?</button>} />
+                {consentBox}
                 {submitButton('Sign in', 'Signing in…')}
               </form>
             )}
@@ -291,12 +308,8 @@ export function AuthPanel({
                 <PasswordField id={`${id}-password`} label="Password" icon={Lock} autoComplete="new-password" placeholder="Create a password"
                   value={password} onValueChange={(value) => { setPassword(value); setErrors((current) => ({ ...current, password: undefined })) }} error={errors.password} disabled={fieldsDisabled}
                   hint={<StrengthMeter password={password} />} />
+                {consentBox}
                 {submitButton('Create account', 'Creating account…')}
-                <p className="text-center text-xs leading-relaxed text-muted">
-                  By creating an account you agree to our{' '}
-                  <Link href="/policies/terms-of-service" className="text-gold-ink underline underline-offset-2">Terms</Link> and{' '}
-                  <Link href="/policies/privacy-policy" className="text-gold-ink underline underline-offset-2">Privacy Policy</Link>.
-                </p>
               </form>
             )}
 
@@ -337,7 +350,7 @@ export function AuthPanel({
             <div className="my-7 flex items-center gap-4 text-micro uppercase tracking-[0.24em] text-muted">
               <span className="h-px flex-1 bg-line" />or<span className="h-px flex-1 bg-line" />
             </div>
-            <GoogleSignIn enabled={enabled} returnTo={returnTo} />
+            <GoogleSignIn enabled={enabled} returnTo={returnTo} consent={consent} onNeedConsent={needConsent} />
           </>
         )}
       </div>

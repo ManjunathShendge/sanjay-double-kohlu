@@ -13,7 +13,13 @@ import { safeReturnTo } from '../model'
  * and its token signs the customer into Supabase. Otherwise Supabase's own Google
  * redirect is used.
  */
-export function GoogleSignIn({ enabled, returnTo }: { enabled: boolean; returnTo: string }) {
+export function GoogleSignIn({ enabled, returnTo, consent, onNeedConsent }: {
+  enabled: boolean
+  returnTo: string
+  /** Whether the consent box beside the button is ticked. */
+  consent: boolean
+  onNeedConsent: () => void
+}) {
   const router = useRouter()
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
@@ -26,7 +32,7 @@ export function GoogleSignIn({ enabled, returnTo }: { enabled: boolean; returnTo
       else if (popup.reason === 'failed') setError('Google sign-in was not completed. Please try again.')
       return
     }
-    const result = await signInWithGoogleTokenAction({ idToken: popup.idToken, accessToken: popup.accessToken, returnTo })
+    const result = await signInWithGoogleTokenAction({ idToken: popup.idToken, accessToken: popup.accessToken, consent, returnTo })
     if (!result.ok) {
       setError(result.message)
       setPending(false)
@@ -39,6 +45,7 @@ export function GoogleSignIn({ enabled, returnTo }: { enabled: boolean; returnTo
   async function signInWithRedirect() {
     const callback = new URL('/auth/callback', window.location.origin)
     callback.searchParams.set('returnTo', safeReturnTo(returnTo))
+    callback.searchParams.set('consent', 'true')
     const result = await getBrowserAuth().auth.signInWithOAuth({
       provider: 'google', options: { redirectTo: callback.toString(), queryParams: { prompt: 'select_account' } },
     })
@@ -50,6 +57,10 @@ export function GoogleSignIn({ enabled, returnTo }: { enabled: boolean; returnTo
 
   async function signIn() {
     if (!enabled || pending) return
+    if (!consent) {
+      onNeedConsent()
+      return
+    }
     setPending(true)
     setError('')
     try {

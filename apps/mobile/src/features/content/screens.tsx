@@ -3,7 +3,8 @@ import { useQuery } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { Page, Heading, Section, State, RowLink, Field, Chip, Action, s } from '@/components/ui/shop';
+import { Page, Heading, Section, State, RowLink, Field, Chip, Action, Consent, s } from '@/components/ui/shop';
+import { CONSENT_REQUIRED, ConsentText } from '@/lib/consent';
 import { theme } from '@/theme/tokens';
 import { Button } from '@/components/ui/button';
 import { RichText } from '@/components/ui/rich-text';
@@ -26,7 +27,7 @@ function InfoIcon({icon,size=42}:{icon:Icon;size?:number}) {
 }
 export function ContactScreen() {
   const params=useLocalSearchParams<{topic?:string;product?:string;order?:string}>();const {session}=useAuth();const settings=useSettings();const info=settings.data;
-  const [name,setName]=useState(session?.user.user_metadata.full_name??'');const [email,setEmail]=useState(session?.user.email??'');const [phone,setPhone]=useState('');const [topic,setTopic]=useState(params.topic??'Product question');const [message,setMessage]=useState(params.product?`Product: ${params.product}. `:params.order?`Order: ${params.order}. `:'');const [success,setSuccess]=useState('');const [errors,setErrors]=useState<Record<string,string>>({});
+  const [name,setName]=useState(session?.user.user_metadata.full_name??'');const [email,setEmail]=useState(session?.user.email??'');const [phone,setPhone]=useState('');const [topic,setTopic]=useState(params.topic??'Product question');const [message,setMessage]=useState(params.product?`Product: ${params.product}. `:params.order?`Order: ${params.order}. `:'');const [success,setSuccess]=useState('');const [errors,setErrors]=useState<Record<string,string>>({});const [consent,setConsent]=useState(false);
   const channels:Channel[]=[
     ...(info?.phoneNumbers??[]).map((n,i):Channel=>['call-outline',i?'Or call':'Call us',n,`tel:${n.replace(/[^+\d]/g,'')}`]),
     ...(info?.whatsappNumber?[['logo-whatsapp','WhatsApp',info.whatsappNumber,`https://wa.me/${info.whatsappNumber.replace(/\D/g,'')}`] satisfies Channel]:[]),
@@ -61,7 +62,8 @@ export function ContactScreen() {
         <Field label="Phone (optional)" icon="call-outline" value={phone} onChangeText={v=>setPhone(phoneChars(v))} error={errors.phone} maxLength={20} keyboardType="phone-pad" autoComplete="tel"/>
         <View style={{gap:10}}><Text style={s.strong}>What is it about?</Text><View style={s.wrap}>{['Product question','Bulk & wholesale','Gifting','Order help','Other enquiry'].map(t=><Chip key={t} text={t} selected={topic===t} onPress={()=>setTopic(t)}/>)}</View></View>
         <Field label="Your message" value={message} onChangeText={setMessage} error={errors.message} multiline maxLength={3000}/>
-        <Action label="Send message" icon="paper-plane-outline" run={async()=>{const invalid=validateEnquiry({name,email,phone,message});setErrors(invalid);if(Object.keys(invalid).length)throw new Error('Please check the highlighted fields.');const result=await api<{status:string;message:string;errors?:Record<string,string>}>('enquiries',{name,email,phone,topic,message});if(result.status!=='success'){setErrors(result.errors??{});throw new Error(result.message);}setSuccess(result.message);}}/>
+        <Consent checked={consent} error={errors.consent} onChange={value=>{setConsent(value);setErrors(current=>({...current,consent:''}));}}><ConsentText purpose="reply to my message"/></Consent>
+        <Action label="Send message" icon="paper-plane-outline" run={async()=>{const invalid:Record<string,string>={...validateEnquiry({name,email,phone,message})};if(!consent)invalid.consent=CONSENT_REQUIRED;setErrors(invalid);if(Object.keys(invalid).length)throw new Error('Please check the highlighted fields.');const result=await api<{status:string;message:string;errors?:Record<string,string>}>('enquiries',{name,email,phone,topic,message,consent});if(result.status!=='success'){setErrors(result.errors??{});throw new Error(result.message);}setSuccess(result.message);}}/>
         <View style={styles.infoRow}><Ionicons name="shield-checkmark-outline" size={16} color={theme.colors.muted}/><Text style={[s.muted,{flex:1,fontSize:13}]}>We only use these details to reply to your enquiry.</Text></View>
       </View>}
     </View>

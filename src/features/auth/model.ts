@@ -1,3 +1,5 @@
+import { CONSENT_REQUIRED, hasConsent } from '@/lib/consent'
+
 /** Restrict post-login navigation to customer destinations, never arbitrary URLs. */
 export function safeReturnTo(value: unknown): string {
   return typeof value === 'string' && ['/account', '/cart', '/checkout', '/admin', '/studio'].includes(value)
@@ -39,7 +41,7 @@ export function passwordStrength(password: string): PasswordStrength {
   return { score, label: ['', 'Too short', 'Fair', 'Good', 'Strong'][score], checks }
 }
 
-export type AuthFieldErrors = Partial<Record<'fullName' | 'email' | 'password' | 'confirmPassword', string>>
+export type AuthFieldErrors = Partial<Record<'fullName' | 'email' | 'password' | 'confirmPassword' | 'consent', string>>
 
 const text = (value: unknown) => (typeof value === 'string' ? value : '')
 
@@ -65,12 +67,19 @@ const compact = (errors: AuthFieldErrors) =>
   Object.fromEntries(Object.entries(errors).filter(([, message]) => message)) as AuthFieldErrors
 
 /** Shared by the forms and the server actions; the server result is authoritative. */
-export function validateSignIn(input: { email: unknown; password: unknown }) {
+export function validateSignIn(input: { email: unknown; password: unknown; consent?: unknown }) {
   const values = { email: normalizeEmail(input.email), password: text(input.password) }
-  return { values, errors: compact({ email: emailError(values.email), password: values.password ? undefined : 'Enter your password.' }) }
+  return {
+    values,
+    errors: compact({
+      email: emailError(values.email),
+      password: values.password ? undefined : 'Enter your password.',
+      consent: hasConsent(input.consent) ? undefined : CONSENT_REQUIRED,
+    }),
+  }
 }
 
-export function validateSignUp(input: { fullName: unknown; email: unknown; password: unknown }) {
+export function validateSignUp(input: { fullName: unknown; email: unknown; password: unknown; consent?: unknown }) {
   const values = { fullName: text(input.fullName).trim().replace(/\s+/g, ' '), email: normalizeEmail(input.email), password: text(input.password) }
   return {
     values,
@@ -78,6 +87,7 @@ export function validateSignUp(input: { fullName: unknown; email: unknown; passw
       fullName: !values.fullName ? 'Enter your name.' : values.fullName.length > 120 ? 'Keep your name under 120 characters.' : undefined,
       email: emailError(values.email),
       password: newPasswordError(values.password),
+      consent: hasConsent(input.consent) ? undefined : CONSENT_REQUIRED,
     }),
   }
 }

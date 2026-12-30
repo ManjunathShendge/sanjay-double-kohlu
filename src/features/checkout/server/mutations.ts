@@ -9,6 +9,7 @@ import { getFreshCartProducts } from '@/features/catalog/server/storefront'
 import { resolveVariant } from '@/features/cart/model'
 import { readCartKey } from '@/features/cart/server/mutations'
 import {
+  CHECKOUT_LIMITS,
   codUnavailableReason,
   createOrderNumber,
   isPaymentMethod,
@@ -32,6 +33,8 @@ import { priceOrderOffers } from '@/features/promotions/server/promotions'
 import { checkCartDelivery } from '@/features/shipping/server/delivery'
 import { sendOrderPlacedEmails } from '@/features/notifications/server/order-emails'
 import { reportError } from '@/lib/monitoring'
+import { CONSENT_REQUIRED, CONSENT_VERSION, hasConsent } from '@/lib/consent'
+import { clientHash } from '@/lib/security/client-hash'
 import {
   captureRazorpayPayment,
   createRazorpayOrder,
@@ -77,13 +80,14 @@ class CheckoutRejected extends Error {}
 export async function startCheckout(
   rawCustomer: unknown,
   rawLines: unknown,
-  offers: { couponCode?: unknown; expectedTotalMinor?: unknown; paymentMethod?: unknown } = {},
+  offers: { couponCode?: unknown; expectedTotalMinor?: unknown; paymentMethod?: unknown; consent?: unknown } = {},
 ): Promise<StartCheckoutResult> {
   // Older app versions send no method, and pay online.
   const paymentMethod = isPaymentMethod(offers.paymentMethod) ? offers.paymentMethod : 'online'
   if (!hasDatabaseConfig() || (paymentMethod === 'online' && !hasRazorpayConfig())) {
     return { ok: false, message: 'Online payment is not available yet. Please contact us to place your order.' }
   }
+  if (!hasConsent(offers.consent)) return { ok: false, message: CONSENT_REQUIRED }
   const customer = normalizeCustomer(rawCustomer)
   const errors = validateCustomer(customer)
   if (Object.keys(errors).length) return { ok: false, message: 'Please review the highlighted fields.', errors }
@@ -133,6 +137,7 @@ export async function startCheckout(
   const cartKey = await readCartKey()
   if (!cartKey) return { ok: false, message: 'Could not find your cart. Refresh the page and try again.' }
   const viewer = await getCurrentCustomer()
+  const visitor = await clientHash()
 
   const orderId = crypto.randomUUID()
   const orderNumber = createOrderNumber()
@@ -140,6 +145,24 @@ export async function startCheckout(
   try {
     totalMinor = await getDatabase().begin(async (tx) => {
       await expireStaleOrders(tx)
+
+      // Abuse limits: too many checkouts from one visitor, or COD orders nobody pays for.
+      const [usage] = await tx<{ attempts: number; cod_today: number; open_cod: number }[]>`
+        SELECT
+          count(*) FILTER (WHERE client_hash = ${visitor} AND created_at > now() - interval '1 hour')::int AS attempts,
+          count(*) FILTER (WHERE client_hash = ${visitor} AND payment_method = 'cod' AND status = 'paid'
+            AND created_at > now() - interval '24 hours')::int AS cod_today,
+          count(*) FILTER (WHERE payment_method = 'cod' AND status = 'paid' AND fulfilment_status <> 'delivered'
+            AND (right(regexp_replace(phone, '[^0-9]', '', 'g'), 10) = ${customer.phone.replace(/\D/g, '').slice(-10)}
+              OR lower(email) = ${customer.email.toLowerCase()}))::int AS open_cod
+        FROM commerce_orders
+        WHERE client_hash = ${visitor} OR (payment_method = 'cod' AND status = 'paid' AND fulfilment_status <> 'delivered')`
+      if (usage.attempts >= CHECKOUT_LIMITS.attemptsPerHour) {
+        throw new CheckoutRejected('Too many checkout attempts. Please wait a while and try again, or contact us to place your order.')
+      }
+      if (paymentMethod === 'cod' && (usage.cod_today >= CHECKOUT_LIMITS.codPerDay || usage.open_cod >= CHECKOUT_LIMITS.openCodPerCustomer)) {
+        throw new CheckoutRejected('You already have cash on delivery orders on the way. Please pay online for this order, or contact us.')
+      }
 
       const [cart] = await tx<{ id: string; status: string }[]>`
         SELECT id, status FROM commerce_carts WHERE cart_key = ${cartKey} FOR UPDATE`
@@ -176,7 +199,7 @@ export async function startCheckout(
         INSERT INTO commerce_orders (
           id, order_number, cart_id, customer_id, full_name, email, phone, shipping_address,
           delivery_note, subtotal_minor, shipping_minor, discount_minor, coupon_code, promotions, total_minor, expires_at,
-          delivery_days, payment_method
+          delivery_days, payment_method, client_hash, consent_version, consent_at
         ) VALUES (
           ${orderId}, ${orderNumber}, ${cart.id}, ${viewer?.id ?? null}, ${customer.fullName}, ${customer.email},
           ${customer.phone},
@@ -192,7 +215,7 @@ export async function startCheckout(
           ${priced.deductions.some((deduction) => deduction.code === couponCode) ? couponCode : null},
           ${tx.json(priced.deductions)}, ${orderTotalMinor},
           now() + ${`${PAYMENT_WINDOW_MINUTES} minutes`}::interval,
-          ${delivery.days}, ${paymentMethod}
+          ${delivery.days}, ${paymentMethod}, ${visitor}, ${CONSENT_VERSION}, now()
         )`
       // Each use is held while the shopper pays, and released with the order if they do not.
       for (const deduction of priced.deductions) {
