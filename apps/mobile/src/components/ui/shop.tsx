@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { type PropsWithChildren, type ReactNode, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { router } from 'expo-router';
 import { ActivityIndicator, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { api } from '@/lib/api/client';
@@ -83,6 +84,10 @@ export function Consent({ checked, onChange, error, children }: PropsWithChildre
     </Pressable>
     {!!error&&<Text accessibilityLiveRegion="polite" style={s.error}>{error}</Text>}
   </View>;
+}
+/** "I agree to the terms and privacy policy, and to …", with a link to the policies. */
+export function ConsentText({ purpose }: { purpose: string }) {
+  return <Text style={[s.muted,{flex:1}]}>I agree to the <Text style={s.link} onPress={()=>router.push('/policies')}>terms and privacy policy</Text>, and to my details being used to {purpose}.</Text>;
 }
 export function Chip({ text, selected, onPress }: { text: string; selected?: boolean; onPress: () => void }) {
   return <Pressable accessibilityRole="button" accessibilityState={{selected}} onPress={onPress} style={({pressed})=>[styles.chip,selected&&{backgroundColor:c.primary,borderColor:c.primary},pressed&&{opacity:.7}]}>

@@ -3,12 +3,12 @@ import { router, useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { Image } from 'expo-image';
 import { Text, View } from 'react-native';
-import { Page, Heading, Field, Action, RowLink, State, Consent, s } from '@/components/ui/shop';
+import { Page, Heading, Field, Action, RowLink, State, Consent, ConsentText, s } from '@/components/ui/shop';
 import { theme } from '@/theme/tokens';
 import { env } from '@/config/env';
 import { getSupabaseClient } from '@/lib/supabase/client';
 import { isEmail, isStrongPassword } from '@/lib/validation';
-import { CONSENT_REQUIRED, CONSENT_VERSION, ConsentText, consentMetadata } from '@/lib/consent';
+import { CONSENT_REQUIRED, CONSENT_VERSION, consentMetadata } from '@/lib/consent';
 import { useAuth } from './session';
 
 const callback='sanjaykohlu://auth/callback';
