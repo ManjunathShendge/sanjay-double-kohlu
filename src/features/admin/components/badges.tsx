@@ -1,4 +1,4 @@
-import { FULFILMENT_ADMIN_LABEL, ORDER_STATUS_LABEL, formatDeliveryDate, type DeliveryOutlook, type FulfilmentStatus, type OrderStatus } from '@/features/orders/model'
+import { FULFILMENT_ADMIN_LABEL, formatDeliveryDate, paymentLabel, type DeliveryOutlook, type FulfilmentStatus, type OrderStatus, type PaymentMethod } from '@/features/orders/model'
 import type { PromotionState } from '@/features/promotions/model'
 import { cn } from '@/lib/utils/format'
 
@@ -19,8 +19,10 @@ const fulfilmentTone: Record<FulfilmentStatus, string> = {
   delivered: 'border-navy bg-navy text-white',
 }
 
-export function PaymentBadge({ status }: { status: OrderStatus }) {
-  return <span className={cn(pill, paymentTone[status])}>{ORDER_STATUS_LABEL[status]}</span>
+export function PaymentBadge({ status, paymentMethod = 'online', cashCollected = false }: { status: OrderStatus; paymentMethod?: PaymentMethod; cashCollected?: boolean }) {
+  // Cash still to collect stands out from orders already paid.
+  const tone = status === 'paid' && paymentMethod === 'cod' && !cashCollected ? 'border-gold/40 bg-gold-soft text-gold-ink' : paymentTone[status]
+  return <span className={cn(pill, tone)}>{paymentLabel({ status, paymentMethod, cashCollected })}</span>
 }
 
 export function FulfilmentBadge({ status, paid }: { status: FulfilmentStatus; paid: boolean }) {

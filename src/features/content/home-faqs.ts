@@ -34,6 +34,6 @@ export const homeFaqs = [
   },
   {
     question: 'How do I pay?',
-    answer: 'Checkout is handled securely by Razorpay, which accepts UPI, debit and credit cards, net banking and popular wallets. Your payment details are entered with Razorpay and never reach this store.',
+    answer: 'Checkout is handled securely by Razorpay, which accepts UPI, debit and credit cards, net banking and popular wallets. Your payment details are entered with Razorpay and never reach this store. You can also choose cash on delivery for orders up to ₹5,000.',
   },
 ] as const

@@ -11,6 +11,7 @@ import {
   type DispatchInput,
   type FulfilmentStatus,
   type OrderStatus,
+  type PaymentMethod,
 } from '@/features/orders/model'
 
 export const ORDER_VIEWS = ['new', 'packing', 'packed', 'out-for-delivery', 'delayed', 'delivered', 'review', 'unpaid', 'all'] as const
@@ -47,6 +48,8 @@ function viewFilter(sql: Sql, view: OrderView) {
 export interface AdminOrderRow {
   orderNumber: string
   status: OrderStatus
+  paymentMethod: PaymentMethod
+  cashCollected: boolean
   fulfilment: FulfilmentStatus
   expectedOn: string | null
   revisedOn: string | null
@@ -107,6 +110,8 @@ export async function listAdminOrders({ view, query, page }: { view: OrderView; 
   const rows = await sql<{
     order_number: string
     status: OrderStatus
+    payment_method: PaymentMethod
+    cash_collected_at: Date | null
     fulfilment_status: FulfilmentStatus
     expected_on: string | null
     revised_on: string | null
@@ -119,7 +124,7 @@ export async function listAdminOrders({ view, query, page }: { view: OrderView; 
     created_at: Date
     item_count: string
   }[]>`
-    SELECT o.order_number, o.status, o.fulfilment_status, o.expected_delivery_on::text AS expected_on,
+    SELECT o.order_number, o.status, o.payment_method, o.cash_collected_at, o.fulfilment_status, o.expected_delivery_on::text AS expected_on,
       o.revised_delivery_on::text AS revised_on, o.delivery_person, o.needs_review, o.full_name, o.email,
       o.shipping_address->>'city' AS city, o.total_minor, o.created_at,
       COALESCE((SELECT sum(quantity) FROM commerce_order_items i WHERE i.order_id = o.id), 0) AS item_count
@@ -133,6 +138,8 @@ export async function listAdminOrders({ view, query, page }: { view: OrderView; 
     orders: rows.slice(0, PAGE_SIZE).map<AdminOrderRow>((row) => ({
       orderNumber: row.order_number,
       status: row.status,
+      paymentMethod: row.payment_method,
+      cashCollected: Boolean(row.cash_collected_at),
       fulfilment: row.fulfilment_status,
       expectedOn: row.expected_on,
       revisedOn: row.revised_on,
@@ -177,6 +184,8 @@ export interface AdminOrderDetails {
   /** The offers applied, as they were when the order was placed. */
   offers: Deduction[]
   totalMinor: number
+  paymentMethod: PaymentMethod
+  cashCollectedAt: Date | null
   razorpayOrderId: string | null
   razorpayPaymentId: string | null
   signedIn: boolean
@@ -202,6 +211,7 @@ export async function getAdminOrder(orderNumber: unknown): Promise<AdminOrderDet
     delivery_person: string | null; delivery_person_phone: string | null; received_by: string | null; slip_printed_at: Date | null
     subtotal_minor: string; shipping_minor: string; total_minor: string; promotions: Deduction[]
     razorpay_order_id: string | null; razorpay_payment_id: string | null; customer_id: string | null
+    payment_method: PaymentMethod; cash_collected_at: Date | null
     created_at: Date; paid_at: Date | null; packing_at: Date | null; packed_at: Date | null; shipped_at: Date | null; delivered_at: Date | null
   }[]>`
     SELECT *, expected_delivery_on::text AS expected_on, revised_delivery_on::text AS revised_on
@@ -242,6 +252,8 @@ export async function getAdminOrder(orderNumber: unknown): Promise<AdminOrderDet
     shippingMinor: Number(order.shipping_minor),
     offers: order.promotions,
     totalMinor: Number(order.total_minor),
+    paymentMethod: order.payment_method,
+    cashCollectedAt: order.cash_collected_at,
     razorpayOrderId: order.razorpay_order_id,
     razorpayPaymentId: order.razorpay_payment_id,
     signedIn: Boolean(order.customer_id),
@@ -294,6 +306,8 @@ export async function changeFulfilment(input: {
         delivery_person = CASE WHEN ${dispatching}::boolean THEN ${deliveryPerson}::text WHEN ${step}::int < 3 THEN NULL ELSE delivery_person END,
         delivery_person_phone = CASE WHEN ${dispatching}::boolean THEN ${deliveryPersonPhone || null}::text WHEN ${step}::int < 3 THEN NULL ELSE delivery_person_phone END,
         received_by = CASE WHEN ${step}::int >= 4 THEN ${receivedBy || null}::text END,
+        -- The delivery person collects a COD order's cash at the handover.
+        cash_collected_at = CASE WHEN payment_method = 'cod' AND ${step}::int >= 4 THEN COALESCE(cash_collected_at, now()) END,
         updated_at = now()
       WHERE id = ${order.id}`
     const detail = {
@@ -306,6 +320,37 @@ export async function changeFulfilment(input: {
       INSERT INTO commerce_order_events (order_id, kind, detail, actor_email)
       VALUES (${order.id}, 'fulfilment', ${tx.json(detail)}, ${input.actorEmail})`
     return { ok: true as const, message: 'Order updated.', changed: { to: change.to, forward: change.forward } }
+  })
+}
+
+/**
+ * Cancels a cash on delivery order that will not be delivered, for example because the
+ * customer refused it. Its stock goes back on sale and its offer uses are released.
+ */
+export async function cancelCodOrder(input: { orderNumber: unknown; reason: unknown; actorEmail: string }): Promise<AdminActionResult> {
+  if (!isOrderNumber(input.orderNumber)) return { ok: false, message: 'Order not found.' }
+  const reason = typeof input.reason === 'string' ? input.reason.trim().slice(0, 300) : ''
+  return getDatabase().begin(async (tx) => {
+    const [order] = await tx<{ id: string }[]>`
+      SELECT id FROM commerce_orders
+      WHERE order_number = ${input.orderNumber as string} AND status = 'paid' AND payment_method = 'cod' AND fulfilment_status <> 'delivered'
+      FOR UPDATE`
+    if (!order) return { ok: false as const, message: 'Only cash on delivery orders that are not yet delivered can be cancelled.' }
+    const items = await tx<{ sku: string; quantity: number }[]>`
+      SELECT sku, sum(quantity)::int AS quantity FROM commerce_order_items WHERE order_id = ${order.id} GROUP BY sku ORDER BY sku`
+    // Only stock-tracked SKUs have an inventory row to return the packs to.
+    for (const item of items) {
+      await tx`
+        UPDATE commerce_inventory SET quantity_available = quantity_available + ${item.quantity}, updated_at = now()
+        WHERE sku = ${item.sku}`
+    }
+    await tx`
+      UPDATE commerce_promotion_redemptions SET status = 'released', updated_at = now()
+      WHERE order_id = ${order.id} AND status <> 'released'`
+    await tx`UPDATE commerce_orders SET status = 'cancelled', updated_at = now() WHERE id = ${order.id}`
+    await tx`INSERT INTO commerce_order_events (order_id, kind, detail, actor_email)
+      VALUES (${order.id}, 'cod-cancelled', ${tx.json(reason ? { reason } : {})}, ${input.actorEmail})`
+    return { ok: true as const, message: 'Order cancelled and its stock returned.' }
   })
 }
 
@@ -378,6 +423,8 @@ export interface PrintableOrder {
   deliveryNote: string | null
   staffNote: string | null
   totalMinor: number
+  /** Cash the delivery person collects at the door: the total for an uncollected COD order, else 0. */
+  cashDueMinor: number
   paidAt: Date | null
   expectedOn: string | null
   revisedOn: string | null
@@ -402,10 +449,11 @@ export async function getPrintableOrders(input: { orderNumber?: string; view?: O
   const orders = await sql<{
     id: string; order_number: string; fulfilment_status: FulfilmentStatus; full_name: string; phone: string
     shipping_address: AdminOrderDetails['address']; delivery_note: string | null; staff_note: string | null; total_minor: string; paid_at: Date | null
+    payment_method: PaymentMethod; cash_collected_at: Date | null
     expected_on: string | null; revised_on: string | null; delivery_person: string | null; delivery_person_phone: string | null
   }[]>`
     SELECT o.id, o.order_number, o.fulfilment_status, o.full_name, o.phone, o.shipping_address, o.delivery_note, o.staff_note, o.total_minor,
-      o.paid_at, o.expected_delivery_on::text AS expected_on, o.revised_delivery_on::text AS revised_on,
+      o.payment_method, o.cash_collected_at, o.paid_at, o.expected_delivery_on::text AS expected_on, o.revised_delivery_on::text AS revised_on,
       o.delivery_person, o.delivery_person_phone
     FROM commerce_orders o WHERE ${filter}
     ORDER BY o.created_at ASC LIMIT 100`
@@ -422,6 +470,7 @@ export async function getPrintableOrders(input: { orderNumber?: string; view?: O
     deliveryNote: order.delivery_note,
     staffNote: order.staff_note,
     totalMinor: Number(order.total_minor),
+    cashDueMinor: order.payment_method === 'cod' && !order.cash_collected_at ? Number(order.total_minor) : 0,
     paidAt: order.paid_at,
     expectedOn: order.expected_on,
     revisedOn: order.revised_on,

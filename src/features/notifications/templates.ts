@@ -19,6 +19,8 @@ export interface EmailOrder {
   revisedOn?: string | null
   deliveryPerson?: string | null
   deliveryPersonPhone?: string | null
+  /** Cash on delivery, with the cash not yet collected. */
+  cashDue?: boolean
 }
 
 const BRAND = 'Sanjay Kohlu Wale India Private Limited'
@@ -109,7 +111,7 @@ function itemsTable(order: EmailOrder) {
 <tr><td style="padding:10px 0 2px;font-size:13px;color:#63667a">Subtotal</td><td style="padding:10px 0 2px;font-size:13px;text-align:right">${inr(order.subtotalMinor)}</td></tr>
 ${(order.offers ?? []).map((offer) => `<tr><td style="padding:2px 0;font-size:13px;color:#85641a">${escapeHtml(offer.name)}${offer.code ? ` (${escapeHtml(offer.code)})` : ''}</td><td style="padding:2px 0;font-size:13px;color:#85641a;text-align:right">−${inr(offer.amountMinor)}</td></tr>`).join('')}
 <tr><td style="padding:2px 0;font-size:13px;color:#63667a">Delivery</td><td style="padding:2px 0;font-size:13px;text-align:right">${order.shippingMinor ? inr(order.shippingMinor) : 'Free'}</td></tr>
-<tr><td style="padding:10px 0;font-size:16px;color:#13205a;border-top:1px solid #e4dac5"><strong>Total paid</strong></td><td style="padding:10px 0;font-size:16px;color:#13205a;text-align:right;border-top:1px solid #e4dac5"><strong>${inr(order.totalMinor)}</strong></td></tr></table>`
+<tr><td style="padding:10px 0;font-size:16px;color:#13205a;border-top:1px solid #e4dac5"><strong>${order.cashDue ? 'To pay on delivery' : 'Total paid'}</strong></td><td style="padding:10px 0;font-size:16px;color:#13205a;text-align:right;border-top:1px solid #e4dac5"><strong>${inr(order.totalMinor)}</strong></td></tr></table>`
 }
 
 function addressBlock(order: EmailOrder) {
@@ -137,11 +139,11 @@ export function orderConfirmationEmail(order: EmailOrder, siteUrl: string) {
     html: layout({
       preheader: `Thank you, ${firstName}. We are preparing your order.`,
       heading: 'Thank you for your order',
-      intro: `Namaste ${escapeHtml(firstName)}, your payment was received and we are preparing your order.${expected} We will email you again when it is out for delivery.`,
+      intro: `Namaste ${escapeHtml(firstName)}, ${order.cashDue ? `your cash on delivery order is confirmed and we are preparing it. Please keep <strong>${inr(order.totalMinor)}</strong> in cash ready for the delivery person.` : 'your payment was received and we are preparing your order.'}${expected} We will email you again when it is out for delivery.`,
       body: orderBadge(order.orderNumber) + itemsTable(order) + addressBlock(order) + button(orderLink(order, siteUrl), 'View your order') + nextSteps(),
       siteUrl,
     }),
-    text: `Thank you for your order, ${firstName}.\n\nOrder ${order.orderNumber}\n${textItems(order)}\nTotal paid: ${inr(order.totalMinor)}\n${order.expectedOn ? `Expected delivery: ${longDate(order.expectedOn)}\n` : ''}\nDelivering to:\n${addressLines(order).join('\n')}\n\nView your order: ${orderLink(order, siteUrl)}\nWe will email you again when it is out for delivery.\n\nNeed help? Call or WhatsApp ${CONTACT.phone}, or reply to this email.\n${siteUrl}`,
+    text: `Thank you for your order, ${firstName}.\n\nOrder ${order.orderNumber}\n${textItems(order)}\n${order.cashDue ? 'To pay in cash on delivery' : 'Total paid'}: ${inr(order.totalMinor)}\n${order.expectedOn ? `Expected delivery: ${longDate(order.expectedOn)}\n` : ''}\nDelivering to:\n${addressLines(order).join('\n')}\n\nView your order: ${orderLink(order, siteUrl)}\nWe will email you again when it is out for delivery.\n\nNeed help? Call or WhatsApp ${CONTACT.phone}, or reply to this email.\n${siteUrl}`,
   }
 }
 
@@ -155,11 +157,11 @@ export function orderOutForDeliveryEmail(order: EmailOrder, siteUrl: string) {
     html: layout({
       preheader: 'Your order is out for delivery.',
       heading: 'Out for delivery',
-      intro: `Good news, ${escapeHtml(firstName)}: your order has left our kohlu and will reach you soon. Please keep your phone handy.`,
+      intro: `Good news, ${escapeHtml(firstName)}: your order has left our kohlu and will reach you soon. Please keep your phone handy${order.cashDue ? ` and ${inr(order.totalMinor)} in cash ready` : ''}.`,
       body: orderBadge(order.orderNumber) + person + button(orderLink(order, siteUrl), 'Track your order') + addressBlock(order),
       siteUrl,
     }),
-    text: `Your order ${order.orderNumber} is out for delivery.\n${order.deliveryPerson ? `Delivery person: ${order.deliveryPerson}${order.deliveryPersonPhone ? `, ${order.deliveryPersonPhone}` : ''}\n` : ''}\nDelivering to:\n${addressLines(order).join('\n')}\n\nTrack your order: ${orderLink(order, siteUrl)}`,
+    text: `Your order ${order.orderNumber} is out for delivery.\n${order.cashDue ? `Please keep ${inr(order.totalMinor)} in cash ready.\n` : ''}${order.deliveryPerson ? `Delivery person: ${order.deliveryPerson}${order.deliveryPersonPhone ? `, ${order.deliveryPersonPhone}` : ''}\n` : ''}\nDelivering to:\n${addressLines(order).join('\n')}\n\nTrack your order: ${orderLink(order, siteUrl)}`,
   }
 }
 
@@ -196,16 +198,16 @@ export function orderDeliveredEmail(order: EmailOrder, siteUrl: string) {
 export function newOrderAlertEmail(order: EmailOrder, siteUrl: string) {
   const adminUrl = `${siteUrl}/admin/orders/${order.orderNumber}`
   return {
-    subject: `New order ${order.orderNumber} · ${inr(order.totalMinor)}`,
+    subject: `New order ${order.orderNumber} · ${inr(order.totalMinor)}${order.cashDue ? ' · COD' : ''}`,
     html: layout({
-      preheader: `${order.fullName} paid ${inr(order.totalMinor)}.`,
-      heading: 'New paid order',
-      intro: `${escapeHtml(order.fullName)} (${escapeHtml(order.email)}, ${escapeHtml(order.phone)}) paid ${inr(order.totalMinor)}.${order.deliveryNote ? `<br><br><strong>Customer note:</strong> ${escapeHtml(order.deliveryNote)}` : ''}`,
+      preheader: order.cashDue ? `${order.fullName} ordered ${inr(order.totalMinor)}, cash on delivery.` : `${order.fullName} paid ${inr(order.totalMinor)}.`,
+      heading: order.cashDue ? 'New cash on delivery order' : 'New paid order',
+      intro: `${escapeHtml(order.fullName)} (${escapeHtml(order.email)}, ${escapeHtml(order.phone)}) ${order.cashDue ? `placed a cash on delivery order. Collect ${inr(order.totalMinor)} in cash at the door.` : `paid ${inr(order.totalMinor)}.`}${order.deliveryNote ? `<br><br><strong>Customer note:</strong> ${escapeHtml(order.deliveryNote)}` : ''}`,
       body: orderBadge(order.orderNumber) + itemsTable(order) + addressBlock(order)
         + button(adminUrl, 'Open in admin'),
       siteUrl,
       forOwner: true,
     }),
-    text: `New paid order ${order.orderNumber}: ${inr(order.totalMinor)}\n${order.fullName}, ${order.email}, ${order.phone}\n\n${textItems(order)}\n\n${addressLines(order).join('\n')}\n\n${adminUrl}`,
+    text: `New ${order.cashDue ? 'cash on delivery' : 'paid'} order ${order.orderNumber}: ${inr(order.totalMinor)}\n${order.fullName}, ${order.email}, ${order.phone}\n\n${textItems(order)}\n\n${addressLines(order).join('\n')}\n\n${adminUrl}`,
   }
 }

@@ -9,7 +9,9 @@ import { getFreshCartProducts } from '@/features/catalog/server/storefront'
 import { resolveVariant } from '@/features/cart/model'
 import { readCartKey } from '@/features/cart/server/mutations'
 import {
+  codUnavailableReason,
   createOrderNumber,
+  isPaymentMethod,
   MIN_ORDER_MINOR,
   PAYMENT_WINDOW_MINUTES,
   RAZORPAY_MODAL_TIMEOUT_SECONDS,
@@ -17,6 +19,7 @@ import {
 } from '@/features/orders/model'
 import {
   cancelUnpaidOrder,
+  confirmCodOrder,
   expireStaleOrders,
   markOrderPaid,
   recordPaymentEvent,
@@ -41,9 +44,12 @@ import { normalizeCustomer, parseLines, validateCustomer, type CheckoutErrors } 
 
 export type StartCheckoutResult =
   | { ok: false; message: string; errors?: CheckoutErrors }
+  /** Cash on delivery: the order is already confirmed and there is nothing to pay now. */
+  | { ok: true; orderNumber: string; paymentMethod: 'cod' }
   | {
       ok: true
       orderNumber: string
+      paymentMethod: 'online'
       payment: {
         keyId: string
         razorpayOrderId: string
@@ -65,14 +71,17 @@ class CheckoutRejected extends Error {}
  * Creates an order that holds stock (and any limited offer it uses) for the payment
  * window, then opens a matching Razorpay order. Prices always come fresh from the
  * published catalog, and offers are re-priced here: if the total differs from the one
- * the shopper saw, nothing is charged and they are asked to review it.
+ * the shopper saw, nothing is charged and they are asked to review it. A cash on
+ * delivery order is confirmed in the same transaction instead, with no Razorpay order.
  */
 export async function startCheckout(
   rawCustomer: unknown,
   rawLines: unknown,
-  offers: { couponCode?: unknown; expectedTotalMinor?: unknown } = {},
+  offers: { couponCode?: unknown; expectedTotalMinor?: unknown; paymentMethod?: unknown } = {},
 ): Promise<StartCheckoutResult> {
-  if (!hasDatabaseConfig() || !hasRazorpayConfig()) {
+  // Older app versions send no method, and pay online.
+  const paymentMethod = isPaymentMethod(offers.paymentMethod) ? offers.paymentMethod : 'online'
+  if (!hasDatabaseConfig() || (paymentMethod === 'online' && !hasRazorpayConfig())) {
     return { ok: false, message: 'Online payment is not available yet. Please contact us to place your order.' }
   }
   const customer = normalizeCustomer(rawCustomer)
@@ -158,13 +167,16 @@ export async function startCheckout(
       if (orderTotalMinor !== offers.expectedTotalMinor) {
         throw new CheckoutRejected('The offers on your cart changed since the total was shown. Review the new total and pay again.')
       }
-      if (orderTotalMinor < MIN_ORDER_MINOR) throw new CheckoutRejected('The order total is too low to pay online.')
+      if (paymentMethod === 'cod') {
+        const codProblem = codUnavailableReason(orderTotalMinor)
+        if (codProblem) throw new CheckoutRejected(codProblem)
+      } else if (orderTotalMinor < MIN_ORDER_MINOR) throw new CheckoutRejected('The order total is too low to pay online.')
 
       await tx`
         INSERT INTO commerce_orders (
           id, order_number, cart_id, customer_id, full_name, email, phone, shipping_address,
           delivery_note, subtotal_minor, shipping_minor, discount_minor, coupon_code, promotions, total_minor, expires_at,
-          delivery_days
+          delivery_days, payment_method
         ) VALUES (
           ${orderId}, ${orderNumber}, ${cart.id}, ${viewer?.id ?? null}, ${customer.fullName}, ${customer.email},
           ${customer.phone},
@@ -180,7 +192,7 @@ export async function startCheckout(
           ${priced.deductions.some((deduction) => deduction.code === couponCode) ? couponCode : null},
           ${tx.json(priced.deductions)}, ${orderTotalMinor},
           now() + ${`${PAYMENT_WINDOW_MINUTES} minutes`}::interval,
-          ${delivery.days}
+          ${delivery.days}, ${paymentMethod}
         )`
       // Each use is held while the shopper pays, and released with the order if they do not.
       for (const deduction of priced.deductions) {
@@ -211,11 +223,19 @@ export async function startCheckout(
             ${item.quantity}, ${item.unitPriceMinor}, ${item.lineTotalMinor}, ${Boolean(stock)}
           )`
       }
+      if (paymentMethod === 'cod') await confirmCodOrder(tx, orderId)
       return orderTotalMinor
     })
   } catch (error) {
     if (error instanceof CheckoutRejected) return { ok: false, message: error.message }
     throw error
+  }
+
+  if (paymentMethod === 'cod') {
+    await rememberOrder(orderId)
+    // Emails go out after the response, so the customer is never kept waiting on them.
+    after(() => sendOrderPlacedEmails(orderNumber))
+    return { ok: true, orderNumber, paymentMethod }
   }
 
   let razorpayOrderId: string
@@ -238,6 +258,7 @@ export async function startCheckout(
   return {
     ok: true,
     orderNumber,
+    paymentMethod,
     payment: {
       keyId: getRazorpayKeyId(),
       razorpayOrderId,

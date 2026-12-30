@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import crypto from 'node:crypto'
 
 import { EMPTY_CUSTOMER, normalizeCustomer, validateCustomer } from '../src/features/checkout/model'
-import { createOrderNumber, isOrderNumber } from '../src/features/orders/model'
+import { codUnavailableReason, COD_MAX_ORDER_MINOR, createOrderNumber, isOrderNumber, isPaymentMethod, paymentLabel } from '../src/features/orders/model'
 import { verifyCheckoutSignature, verifyWebhookSignature } from '../src/features/payments/signature'
 
 // Checkout signature: HMAC-SHA256 of "order_id|payment_id" with the key secret.
@@ -98,3 +98,17 @@ console.log('Order and payment model checks passed: signatures, customer validat
   assert.equal(parseStockCount('', 0).ok, false)
 }
 console.log('Delivery steps, delivery dates and stock checks passed.')
+
+// Cash on delivery: allowed up to the limit, labelled until the cash is collected.
+{
+  assert.equal(isPaymentMethod('cod'), true)
+  assert.equal(isPaymentMethod('online'), true)
+  assert.equal(isPaymentMethod('card'), false)
+  assert.equal(codUnavailableReason(COD_MAX_ORDER_MINOR), null)
+  assert.match(codUnavailableReason(COD_MAX_ORDER_MINOR + 1) ?? '', /up to ₹5,000/)
+  assert.equal(paymentLabel({ status: 'paid', paymentMethod: 'cod', cashCollected: false }), 'Cash on delivery')
+  assert.equal(paymentLabel({ status: 'paid', paymentMethod: 'cod', cashCollected: true }), 'Cash collected')
+  assert.equal(paymentLabel({ status: 'paid', paymentMethod: 'online', cashCollected: false }), 'Paid')
+  assert.equal(paymentLabel({ status: 'cancelled', paymentMethod: 'cod', cashCollected: false }), 'Cancelled')
+}
+console.log('Cash on delivery checks passed.')

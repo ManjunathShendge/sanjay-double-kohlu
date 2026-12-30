@@ -3,7 +3,7 @@ import 'server-only'
 import { getDatabase, hasDatabaseConfig } from '@/lib/database/postgres'
 import { getCurrentCustomer } from '@/features/auth/server/session'
 import type { Deduction } from '@/features/promotions/model'
-import { isOrderNumber, type FulfilmentStatus, type OrderStatus } from '../model'
+import { isOrderNumber, type FulfilmentStatus, type OrderStatus, type PaymentMethod } from '../model'
 import { readRecentOrderIds } from './orders'
 import { mobileContext } from '@/lib/mobile-context'
 
@@ -54,6 +54,9 @@ export interface OrderDetails {
   /** The offers applied, as they were when the order was placed. */
   offers: Deduction[]
   totalMinor: number
+  paymentMethod: PaymentMethod
+  /** For cash on delivery: whether the delivery person has collected the cash. */
+  cashCollected: boolean
   createdAt: Date
   paidAt: Date | null
   items: Array<{
@@ -101,13 +104,15 @@ export async function getViewableOrder(orderNumber: unknown): Promise<OrderDetai
     shipping_minor: string
     promotions: Deduction[]
     total_minor: string
+    payment_method: PaymentMethod
+    cash_collected_at: Date | null
     created_at: Date
     paid_at: Date | null
   }[]>`
     SELECT id, order_number, status, fulfilment_status, courier, tracking_number, tracking_url, shipped_at, delivered_at,
       expected_delivery_on::text AS expected_on, revised_delivery_on::text AS revised_on, delivery_person, delivery_person_phone,
       full_name, email, phone, shipping_address, delivery_note,
-      subtotal_minor, shipping_minor, promotions, total_minor, created_at, paid_at
+      subtotal_minor, shipping_minor, promotions, total_minor, payment_method, cash_collected_at, created_at, paid_at
     FROM commerce_orders
     WHERE order_number = ${orderNumber}
       AND (id = ANY(${recentIds}::uuid[]) OR (${customer?.id ?? null}::uuid IS NOT NULL AND customer_id = ${customer?.id ?? null}::uuid)
@@ -156,6 +161,8 @@ export async function getViewableOrder(orderNumber: unknown): Promise<OrderDetai
     shippingMinor: Number(order.shipping_minor),
     offers: order.promotions,
     totalMinor: Number(order.total_minor),
+    paymentMethod: order.payment_method,
+    cashCollected: Boolean(order.cash_collected_at),
     createdAt: order.created_at,
     paidAt: order.paid_at,
     items: items.map((item) => ({

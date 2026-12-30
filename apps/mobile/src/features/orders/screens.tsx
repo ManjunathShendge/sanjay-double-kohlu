@@ -33,6 +33,7 @@ export function OrderScreen() {
   const order=query.data;
   return <Page><Heading title={order?.status==='paid'?'Thank you for your order':'Order details'} subtitle={number}/><State loading={query.isPending} error={query.error} retry={()=>void query.refetch()}/>{order&&<>
     <View style={s.card}><Text style={s.eyebrow}>{label(order.status)}</Text><Text style={s.heading}>{order.status==='paid'?label(order.fulfilment):order.status==='pending_payment'?'Awaiting payment confirmation':label(order.status)}</Text>
+      {order.status==='paid'&&order.paymentMethod==='cod'&&<Text style={s.text}>{order.cashCollected?'Paid in cash on delivery.':`Cash on delivery: please keep ${money(order.totalMinor)} ready for the delivery person.`}</Text>}
       {order.status==='pending_payment'&&<Text style={s.text}>If you have paid, confirmation may take a moment. We will update this screen automatically. Do not pay again until you have checked the status.</Text>}
       <Button label="Refresh status" variant="secondary" onPress={()=>{void query.refetch();void client.invalidateQueries({queryKey:['cart']});}}/>
     </View>

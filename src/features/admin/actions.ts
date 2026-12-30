@@ -10,7 +10,7 @@ import { recordActivity } from '@/features/activity/server/record'
 import { getPromotion } from '@/features/promotions/server/promotions'
 
 import { getAdminForAction } from './server/auth'
-import { changeFulfilment, clearDelay, markDelayed, markSlipsPrinted, resolveReview, saveStaffNote, setExpectedDate, type AdminActionResult } from './server/orders'
+import { cancelCodOrder, changeFulfilment, clearDelay, markDelayed, markSlipsPrinted, resolveReview, saveStaffNote, setExpectedDate, type AdminActionResult } from './server/orders'
 import { setStock, untrackStock } from './server/stock'
 
 const NOT_ALLOWED = { ok: false as const, message: 'Your session has ended or you do not have access. Sign in again.' }
@@ -74,6 +74,12 @@ export async function saveStaffNoteAction(input: { orderNumber: unknown; note: u
   const admin = await getAdminForAction('saveStaffNote')
   if (!admin) return NOT_ALLOWED
   return saveStaffNote({ ...input, actorEmail: admin.email })
+}
+
+export async function cancelCodOrderAction(input: { orderNumber: unknown; reason: unknown }): Promise<AdminActionResult> {
+  const admin = await getAdminForAction('cancelCodOrder')
+  if (!admin) return NOT_ALLOWED
+  return cancelCodOrder({ ...input, actorEmail: admin.email })
 }
 
 export async function resolveReviewAction(input: { orderNumber: unknown }): Promise<AdminActionResult> {

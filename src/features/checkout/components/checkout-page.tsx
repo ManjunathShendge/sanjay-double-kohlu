@@ -1,6 +1,6 @@
 'use client'
 
-import { ArrowLeft, ShieldCheck, Truck } from 'lucide-react'
+import { ArrowLeft, Banknote, CreditCard, ShieldCheck, Truck } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState, type FormEvent } from 'react'
@@ -15,7 +15,7 @@ import {
   type CheckoutCustomer,
   type CheckoutErrors,
 } from '@/features/checkout/model'
-import { SHIPPING_FLAT_MINOR } from '@/features/orders/model'
+import { codUnavailableReason, SHIPPING_FLAT_MINOR, type PaymentMethod } from '@/features/orders/model'
 import { openRazorpayCheckout } from '@/features/payments/components/razorpay-checkout'
 import { CouponField, OfferRows, offerSavings, useCartQuote } from '@/features/promotions/components/coupon'
 import { checkPincodeAction } from '@/features/shipping/actions'
@@ -36,10 +36,14 @@ export function CheckoutPage() {
   const [errors, setErrors] = useState<Errors>({})
   const [submitting, setSubmitting] = useState(false)
   const [submissionError, setSubmissionError] = useState('')
+  const [chosenMethod, setPaymentMethod] = useState<PaymentMethod>('online')
   const hasUnavailable = lines.some((line) => !line.available)
   // A check result only counts while it matches the pincode currently in the field.
   const deliveryHere = delivery && delivery.status !== 'invalid' && delivery.pincode === normalizePincode(values.postalCode) ? delivery : null
   const totalMinor = subtotalMinor + SHIPPING_FLAT_MINOR - offerSavings(quote)
+  const codProblem = codUnavailableReason(totalMinor)
+  // A cart that grows past the COD limit falls back to paying online.
+  const paymentMethod: PaymentMethod = codProblem ? 'online' : chosenMethod
 
   function update(name: keyof Customer, value: string) {
     setValues((current) => ({ ...current, [name]: value }))
@@ -88,13 +92,18 @@ export function CheckoutPage() {
         customer,
         lines.map((line) => ({ sku: line.sku, quantity: line.quantity })),
         // The server re-prices the offers and stops if this is not the total on screen.
-        { couponCode, expectedTotalMinor: totalMinor },
+        { couponCode, expectedTotalMinor: totalMinor, paymentMethod },
       )
       if (!started.ok) {
         setSubmissionError(started.message)
         refreshQuote()
         if (started.errors) showErrors(started.errors)
         setSubmitting(false)
+        return
+      }
+      if (started.paymentMethod === 'cod') {
+        clear()
+        router.push(`/order-confirmation?order=${encodeURIComponent(started.orderNumber)}`)
         return
       }
 
@@ -130,7 +139,7 @@ export function CheckoutPage() {
       clear()
       router.push(`/order-confirmation?order=${encodeURIComponent(confirmed.orderNumber)}`)
     } catch {
-      setSubmissionError('Something went wrong while starting the payment. Please try again.')
+      setSubmissionError(paymentMethod === 'cod' ? 'Something went wrong while placing your order. Please try again.' : 'Something went wrong while starting the payment. Please try again.')
       setSubmitting(false)
     }
   }
@@ -197,7 +206,7 @@ export function CheckoutPage() {
 
           <section aria-labelledby="contact-heading" className="border-b border-line pb-8">
             <h1 id="contact-heading" className="font-display text-4xl text-navy md:text-5xl">Checkout</h1>
-            <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted">Enter your delivery details, then pay securely with Razorpay using UPI, card, net banking or a wallet.</p>
+            <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted">Enter your delivery details, then pay securely online with Razorpay or choose cash on delivery.</p>
             <div className="mt-7 grid gap-5 sm:grid-cols-2">
               {field('fullName', 'Full name', { required: true, autoComplete: 'name' })}
               {field('email', 'Email', { required: true, type: 'email', inputMode: 'email', autoComplete: 'email' })}
@@ -224,8 +233,31 @@ export function CheckoutPage() {
             </div>
           </section>
 
+          <fieldset className="mt-8 border-t border-line pt-8">
+            <legend className="font-display text-3xl text-navy">Payment</legend>
+            <div className="mt-6 grid gap-3 sm:grid-cols-2">
+              {([
+                { method: 'online', icon: CreditCard, title: 'Pay online', detail: 'UPI, card, net banking or wallet, through Razorpay.' },
+                { method: 'cod', icon: Banknote, title: 'Cash on delivery', detail: codProblem ?? 'Pay in cash when your order arrives.' },
+              ] as const).map(({ method, icon: Icon, title, detail }) => {
+                const disabled = method === 'cod' && !!codProblem
+                return (
+                  <label key={method} className={`flex gap-3 rounded-btn border p-4 transition-colors ${paymentMethod === method ? 'border-gold bg-parchment' : 'border-line bg-surface'} ${disabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer hover:border-gold'}`}>
+                    <input type="radio" name="paymentMethod" value={method} checked={paymentMethod === method} disabled={disabled}
+                      onChange={() => setPaymentMethod(method)} className="mt-1 size-4 shrink-0 accent-navy" />
+                    <span className="min-w-0">
+                      <span className="flex items-center gap-2 text-sm font-medium text-navy"><Icon aria-hidden className="size-4 text-gold-ink" />{title}</span>
+                      <span className="mt-1 block text-xs leading-relaxed text-muted">{detail}</span>
+                    </span>
+                  </label>
+                )
+              })}
+            </div>
+          </fieldset>
+
           <button type="submit" disabled={submitting || hasUnavailable || quotePending} className="mt-8 inline-flex h-14 w-full items-center justify-center gap-2 rounded-btn bg-navy px-6 text-label font-medium uppercase tracking-[0.18em] text-white disabled:cursor-not-allowed disabled:opacity-60">
-            {submitting ? 'Processing payment…' : quotePending ? 'Updating offers…' : `Pay ${formatINRMinor(totalMinor)}`}
+            {submitting ? (paymentMethod === 'cod' ? 'Placing order…' : 'Processing payment…') : quotePending ? 'Updating offers…'
+              : paymentMethod === 'cod' ? `Place order · ${formatINRMinor(totalMinor)}` : `Pay ${formatINRMinor(totalMinor)}`}
           </button>
         </form>
 
@@ -251,7 +283,7 @@ export function CheckoutPage() {
           <CouponField quote={quote} pending={quotePending} />
           <div className="mt-5 flex items-start gap-2 border-t border-line pt-5 text-xs text-muted">
             <ShieldCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-gold-ink" />
-            <span>Payments are processed by Razorpay. Card and bank details are never sent to this store.</span>
+            <span>Online payments are processed by Razorpay. Card and bank details are never sent to this store.</span>
           </div>
           <Link href="/cart" className="mt-5 inline-flex min-h-11 items-center text-sm text-gold-ink underline underline-offset-4">Edit selection</Link>
         </aside>

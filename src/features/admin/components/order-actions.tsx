@@ -1,6 +1,6 @@
 'use client'
 
-import { CalendarClock, Check, Loader2, PackageCheck, PackageOpen, RotateCcw, Truck } from 'lucide-react'
+import { Ban, Banknote, CalendarClock, Check, Loader2, PackageCheck, PackageOpen, RotateCcw, Truck } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useId, useState, useTransition } from 'react'
 
@@ -11,9 +11,10 @@ import {
   indiaToday,
   type FulfilmentStatus,
 } from '@/features/orders/model'
-import { cn } from '@/lib/utils/format'
+import { cn, formatINRMinor } from '@/lib/utils/format'
 
 import {
+  cancelCodOrderAction,
   changeFulfilmentAction,
   clearDelayAction,
   markDelayedAction,
@@ -61,11 +62,14 @@ const smallButton = 'inline-flex h-10 cursor-pointer items-center gap-2 rounded-
  * records who took the parcel; "delivered" needs the delivery person's confirmation.
  */
 export function FulfilmentPanel({
-  orderNumber, status, paid, deliveryPerson, deliveryPersonPhone, receivedBy, people,
+  orderNumber, status, paid, cashDueMinor, cashCollected, deliveryPerson, deliveryPersonPhone, receivedBy, people,
 }: {
   orderNumber: string
   status: FulfilmentStatus
   paid: boolean
+  /** Cash the delivery person collects for a COD order, or 0. */
+  cashDueMinor: number
+  cashCollected: boolean
   deliveryPerson: string | null
   deliveryPersonPhone: string | null
   receivedBy: string | null
@@ -152,9 +156,16 @@ export function FulfilmentPanel({
                 Out with <strong className="font-medium">{deliveryPerson ?? 'a delivery person'}</strong>
                 {deliveryPersonPhone && <> · <a href={`tel:+91${deliveryPersonPhone}`} className="text-gold-ink hover:underline">{deliveryPersonPhone}</a></>}
               </p>
+              {cashDueMinor > 0 && (
+                <p className="flex items-center gap-2 rounded-btn bg-gold-soft px-3 py-2 text-sm text-navy">
+                  <Banknote aria-hidden className="size-4 shrink-0 text-gold-ink" />Cash on delivery: collect <strong className="font-medium">{formatINRMinor(cashDueMinor)}</strong>
+                </p>
+              )}
               <label className="flex items-start gap-3 text-sm text-navy">
                 <input type="checkbox" checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} className="mt-0.5 size-4 accent-navy" />
-                The delivery person confirmed this parcel was handed to the customer.
+                {cashDueMinor > 0
+                  ? `The delivery person confirmed this parcel was handed to the customer and ${formatINRMinor(cashDueMinor)} was collected in cash.`
+                  : 'The delivery person confirmed this parcel was handed to the customer.'}
               </label>
               <label className="block text-xs text-muted">Received by (optional)
                 <input value={received} onChange={(event) => setReceived(event.target.value)} maxLength={80} placeholder="e.g. customer, family member, guard" className={cn(inputClass, 'mt-1 sm:max-w-sm')} />
@@ -167,7 +178,7 @@ export function FulfilmentPanel({
 
           {status === 'delivered' && (
             <p className="rounded-btn bg-navy-soft px-4 py-3 text-sm text-navy">
-              Delivered{deliveryPerson && <> by {deliveryPerson}</>}{receivedBy && <>, received by {receivedBy}</>}.
+              Delivered{deliveryPerson && <> by {deliveryPerson}</>}{receivedBy && <>, received by {receivedBy}</>}.{cashCollected && ' Cash collected.'}
             </p>
           )}
 
@@ -264,6 +275,39 @@ export function StaffNote({ orderNumber, note }: { orderNumber: string; note: st
       <button type="button" disabled={pending || value === note} onClick={() => run(() => saveStaffNoteAction({ orderNumber, note: value }))} className={cn(smallButton, 'mt-3')}>
         {pending && <Loader2 aria-hidden className="size-3.5 animate-spin" />}Save note
       </button>
+      <Message result={result} />
+    </section>
+  )
+}
+
+/** Cancels a COD order the customer refused or that cannot be delivered, returning its stock. */
+export function CancelCodOrder({ orderNumber }: { orderNumber: string }) {
+  const { pending, result, run } = useAdminAction()
+  const [open, setOpen] = useState(false)
+  const [reason, setReason] = useState('')
+  return (
+    <section aria-labelledby="cancel-heading" className="rounded-card border border-line bg-surface p-6">
+      <h2 id="cancel-heading" className="font-display text-2xl text-navy">Cancel order</h2>
+      <p className="mt-1 text-xs text-muted">For a cash on delivery order the customer refused or that cannot be delivered. Its stock goes back on sale.</p>
+      {!open ? (
+        <button type="button" onClick={() => setOpen(true)} className={cn(smallButton, 'mt-3 border-crimson text-crimson hover:bg-crimson')}>
+          <Ban aria-hidden className="size-3.5" />Cancel order
+        </button>
+      ) : (
+        <form onSubmit={(event) => { event.preventDefault(); run(() => cancelCodOrderAction({ orderNumber, reason })) }} className="mt-3 space-y-3">
+          <label className="block text-xs text-muted">Reason (staff only, optional)
+            <input value={reason} onChange={(event) => setReason(event.target.value)} maxLength={300} placeholder="e.g. customer refused at the door" className={cn(inputClass, 'mt-1')} />
+          </label>
+          <div className="flex flex-wrap gap-2">
+            <button type="submit" disabled={pending} className={cn(smallButton, 'border-crimson text-crimson hover:bg-crimson')}>
+              {pending && <Loader2 aria-hidden className="size-3.5 animate-spin" />}Confirm cancellation
+            </button>
+            <button type="button" disabled={pending} onClick={() => setOpen(false)} className="inline-flex h-10 cursor-pointer items-center px-2 text-sm text-muted underline-offset-4 hover:text-navy hover:underline">
+              Keep order
+            </button>
+          </div>
+        </form>
+      )}
       <Message result={result} />
     </section>
   )

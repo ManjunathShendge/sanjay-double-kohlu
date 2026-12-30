@@ -5,7 +5,7 @@ import { openRazorpayCheckout } from '@/features/payments/components/razorpay-ch
 import { confirmPaymentAction } from '@/features/checkout/actions'
 import type { StartCheckoutResult } from '@/features/checkout/server/mutations'
 
-type Payment = Extract<StartCheckoutResult, { ok: true }>['payment']
+type Payment = Extract<StartCheckoutResult, { ok: true; paymentMethod: 'online' }>['payment']
 type Payload = { orderNumber: string; payment: Payment }
 
 /** The app passes the order in the URL fragment, which never reaches the server. */

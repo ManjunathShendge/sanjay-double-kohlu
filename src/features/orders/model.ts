@@ -13,6 +13,32 @@ export const SHIPPING_FLAT_MINOR = 0
 /** Razorpay rejects orders below ₹1. */
 export const MIN_ORDER_MINOR = 100
 
+/**
+ * How the customer pays: online through Razorpay, or in cash to the delivery person.
+ * A COD order is confirmed straight away (status "paid") and its cash is recorded as
+ * collected when it is marked delivered.
+ */
+export type PaymentMethod = 'online' | 'cod'
+
+export function isPaymentMethod(value: unknown): value is PaymentMethod {
+  return value === 'online' || value === 'cod'
+}
+
+/** Largest order total accepted as cash on delivery, in paise. Larger orders pay online. */
+export const COD_MAX_ORDER_MINOR = 5_000_00
+
+export function codUnavailableReason(totalMinor: number): string | null {
+  return totalMinor > COD_MAX_ORDER_MINOR
+    ? `Cash on delivery is available for orders up to ₹${(COD_MAX_ORDER_MINOR / 100).toLocaleString('en-IN')}. Please pay online.`
+    : null
+}
+
+/** "Paid", or for a COD order "Cash on delivery" until the cash is collected. */
+export function paymentLabel(order: { status: OrderStatus; paymentMethod: PaymentMethod; cashCollected: boolean }): string {
+  if (order.status === 'paid' && order.paymentMethod === 'cod') return order.cashCollected ? 'Cash collected' : 'Cash on delivery'
+  return ORDER_STATUS_LABEL[order.status]
+}
+
 const ORDER_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 
 /** Human-friendly reference such as SDK-7Q4M9XKP, without easily confused characters. */

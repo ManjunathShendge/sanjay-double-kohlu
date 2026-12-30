@@ -64,6 +64,41 @@ export async function cancelUnpaidOrder(orderId: string) {
   await getDatabase().begin((tx) => releaseOrder(tx, orderId, 'cancelled'))
 }
 
+/**
+ * Confirms a cash on delivery order inside its checkout transaction, right after its
+ * stock and offer uses were held: they are taken for good, as for a paid order.
+ */
+export async function confirmCodOrder(tx: Transaction, orderId: string) {
+  const items = await tx<{ sku: string; quantity: number }[]>`
+    SELECT sku, quantity FROM commerce_order_items
+    WHERE order_id = ${orderId} AND reserved
+    ORDER BY sku`
+  for (const item of items) {
+    await tx`
+      UPDATE commerce_inventory SET
+        quantity_available = quantity_available - ${item.quantity},
+        quantity_reserved = quantity_reserved - ${item.quantity},
+        updated_at = now()
+      WHERE sku = ${item.sku}`
+  }
+  await tx`UPDATE commerce_order_items SET reserved = FALSE WHERE order_id = ${orderId}`
+  await tx`
+    UPDATE commerce_promotion_redemptions SET status = 'redeemed', updated_at = now()
+    WHERE order_id = ${orderId} AND status = 'reserved'`
+  const [order] = await tx<{ cart_id: string | null }[]>`
+    UPDATE commerce_orders SET
+      status = 'paid',
+      paid_at = now(),
+      expected_delivery_on = CASE WHEN delivery_days IS NULL THEN NULL
+        ELSE (now() AT TIME ZONE 'Asia/Kolkata')::date + delivery_days END,
+      updated_at = now()
+    WHERE id = ${orderId} AND status = 'pending_payment' AND payment_method = 'cod'
+    RETURNING cart_id`
+  if (order?.cart_id) {
+    await tx`UPDATE commerce_carts SET status = 'converted', updated_at = now() WHERE id = ${order.cart_id}`
+  }
+}
+
 export type MarkPaidResult =
   | { found: false }
   | { found: true; orderNumber: string; alreadyPaid: boolean }

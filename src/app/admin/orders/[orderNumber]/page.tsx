@@ -5,7 +5,7 @@ import { notFound } from 'next/navigation'
 import { Suspense } from 'react'
 
 import { DelayBadge, FulfilmentBadge, PaymentBadge, formatAdminDate } from '@/features/admin/components/badges'
-import { DeliveryDatePanel, FulfilmentPanel, ResolveReview, StaffNote } from '@/features/admin/components/order-actions'
+import { CancelCodOrder, DeliveryDatePanel, FulfilmentPanel, ResolveReview, StaffNote } from '@/features/admin/components/order-actions'
 import { requireAdmin } from '@/features/admin/server/auth'
 import { getAdminOrder, listDeliveryPeople, type AdminOrderDetails } from '@/features/admin/server/orders'
 import { FULFILMENT_ADMIN_LABEL, deliveryOutlook, formatDeliveryDate, isFulfilmentStatus } from '@/features/orders/model'
@@ -41,6 +41,7 @@ function describeEvent(event: AdminOrderDetails['events'][number]) {
     case 'slip-printed': return 'Printed the delivery slip'
     case 'note': return detail.note ? 'Updated the staff note' : 'Cleared the staff note'
     case 'review-resolved': return 'Marked the payment as reviewed'
+    case 'cod-cancelled': return `Cancelled the cash on delivery order${typeof detail.reason === 'string' ? ` · ${detail.reason}` : ''}`
     default: return event.kind
   }
 }
@@ -51,6 +52,8 @@ async function OrderContent({ params }: Pick<PageProps<'/admin/orders/[orderNumb
   const [order, people] = await Promise.all([getAdminOrder(orderNumber), listDeliveryPeople()])
   if (!order) notFound()
   const paid = order.status === 'paid'
+  const cod = order.paymentMethod === 'cod'
+  const cashDueMinor = paid && cod && !order.cashCollectedAt ? order.totalMinor : 0
   const outlook = deliveryOutlook({ fulfilment: order.fulfilment, expectedOn: order.expectedOn, revisedOn: order.revisedOn })
   const address = order.address
   const copyableAddress = [order.fullName, address.addressLine1, address.addressLine2, `${address.city}, ${address.state} ${address.postalCode}`, address.country, order.phone].filter(Boolean).join('\n')
@@ -60,7 +63,7 @@ async function OrderContent({ params }: Pick<PageProps<'/admin/orders/[orderNumb
       <Link href="/admin/orders" className="inline-flex min-h-11 items-center gap-2 text-sm text-gold-ink"><ArrowLeft aria-hidden className="size-4" /> All orders</Link>
       <div className="mt-2 flex flex-wrap items-center gap-3">
         <h1 className="font-mono text-3xl font-medium text-navy sm:text-4xl">{order.orderNumber}</h1>
-        <PaymentBadge status={order.status} />
+        <PaymentBadge status={order.status} paymentMethod={order.paymentMethod} cashCollected={Boolean(order.cashCollectedAt)} />
         <FulfilmentBadge status={order.fulfilment} paid={paid} />
         {paid && <DelayBadge outlook={outlook} />}
         {paid && (
@@ -71,7 +74,7 @@ async function OrderContent({ params }: Pick<PageProps<'/admin/orders/[orderNumb
         )}
       </div>
       <p className="mt-2 text-sm text-muted">
-        Placed {formatAdminDate(order.createdAt)}{order.paidAt && <> · paid {formatAdminDate(order.paidAt)}</>} · {order.signedIn ? 'signed-in customer' : 'guest checkout'}
+        Placed {formatAdminDate(order.createdAt)}{order.paidAt && !cod && <> · paid {formatAdminDate(order.paidAt)}</>}{order.cashCollectedAt && <> · cash collected {formatAdminDate(order.cashCollectedAt)}</>} · {order.signedIn ? 'signed-in customer' : 'guest checkout'}
         {paid && <> · {order.slipPrintedAt ? `slip printed ${formatAdminDate(order.slipPrintedAt)}` : 'slip not printed'}</>}
       </p>
 
@@ -95,6 +98,8 @@ async function OrderContent({ params }: Pick<PageProps<'/admin/orders/[orderNumb
             orderNumber={order.orderNumber}
             status={order.fulfilment}
             paid={paid}
+            cashDueMinor={cashDueMinor}
+            cashCollected={Boolean(order.cashCollectedAt)}
             deliveryPerson={order.deliveryPerson}
             deliveryPersonPhone={order.deliveryPersonPhone}
             receivedBy={order.receivedBy}
@@ -132,7 +137,8 @@ async function OrderContent({ params }: Pick<PageProps<'/admin/orders/[orderNumb
                   <span className="block text-xs text-muted">{formatAdminDate(event.createdAt)}{event.actorEmail && ` · ${event.actorEmail}`}</span>
                 </li>
               ))}
-              {order.paidAt && <li className="relative"><span aria-hidden className="absolute -left-[1.4rem] top-1.5 size-2 rounded-full bg-navy" /><span className="text-navy">Payment received</span><span className="block text-xs text-muted">{formatAdminDate(order.paidAt)}</span></li>}
+              {order.cashCollectedAt && <li className="relative"><span aria-hidden className="absolute -left-[1.4rem] top-1.5 size-2 rounded-full bg-navy" /><span className="text-navy">Cash collected on delivery</span><span className="block text-xs text-muted">{formatAdminDate(order.cashCollectedAt)}</span></li>}
+              {order.paidAt && <li className="relative"><span aria-hidden className="absolute -left-[1.4rem] top-1.5 size-2 rounded-full bg-navy" /><span className="text-navy">{cod ? 'Confirmed as cash on delivery' : 'Payment received'}</span><span className="block text-xs text-muted">{formatAdminDate(order.paidAt)}</span></li>}
               <li className="relative"><span aria-hidden className="absolute -left-[1.4rem] top-1.5 size-2 rounded-full bg-line" /><span className="text-navy">Order placed</span><span className="block text-xs text-muted">{formatAdminDate(order.createdAt)}</span></li>
             </ol>
           </section>
@@ -170,12 +176,21 @@ async function OrderContent({ params }: Pick<PageProps<'/admin/orders/[orderNumb
 
           <StaffNote key={order.staffNote ?? ''} orderNumber={order.orderNumber} note={order.staffNote ?? ''} />
 
+          {paid && cod && order.fulfilment !== 'delivered' && <CancelCodOrder orderNumber={order.orderNumber} />}
+
           <section aria-labelledby="payment-heading" className="rounded-card border border-line bg-surface p-6 text-sm">
             <h2 id="payment-heading" className="font-display text-2xl text-navy">Payment</h2>
-            <dl className="mt-3 space-y-2">
-              <div><dt className="text-xs text-muted">Razorpay payment</dt><dd className="break-all font-mono text-navy">{order.razorpayPaymentId ?? '—'}</dd></div>
-              <div><dt className="text-xs text-muted">Razorpay order</dt><dd className="break-all font-mono text-navy">{order.razorpayOrderId ?? '—'}</dd></div>
-            </dl>
+            {cod ? (
+              <p className="mt-3 text-navy">
+                Cash on delivery · {formatINRMinor(order.totalMinor)}
+                <span className="block text-xs text-muted">{order.cashCollectedAt ? `Collected ${formatAdminDate(order.cashCollectedAt)}` : order.status === 'cancelled' ? 'Cancelled, nothing to collect' : 'To collect at the door'}</span>
+              </p>
+            ) : (
+              <dl className="mt-3 space-y-2">
+                <div><dt className="text-xs text-muted">Razorpay payment</dt><dd className="break-all font-mono text-navy">{order.razorpayPaymentId ?? '—'}</dd></div>
+                <div><dt className="text-xs text-muted">Razorpay order</dt><dd className="break-all font-mono text-navy">{order.razorpayOrderId ?? '—'}</dd></div>
+              </dl>
+            )}
             {order.razorpayPaymentId && (
               <a href={`https://dashboard.razorpay.com/app/payments/${order.razorpayPaymentId}`} target="_blank" rel="noreferrer" className="mt-3 inline-flex min-h-10 items-center gap-1.5 text-gold-ink hover:underline">Open in Razorpay <ExternalLink aria-hidden className="size-3.5" /></a>
             )}

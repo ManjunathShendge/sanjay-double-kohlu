@@ -47,3 +47,18 @@ assert.ok(alert.html.includes('https://store.example/admin/orders/SDK-7Q4M9XKP')
 assert.ok(alert.html.includes('Leave with &lt;b&gt;guard&lt;/b&gt;'), 'customer note is shown escaped to the owner')
 
 console.log('Order email checks passed: escaping, totals, delivery dates, delivery person and admin links.')
+
+// Cash on delivery: the customer is asked to keep the cash ready, and the owner to collect it.
+{
+  const cod = { ...order, cashDue: true }
+  const confirmed = orderConfirmationEmail(cod, site)
+  assert.ok(confirmed.html.includes('cash on delivery order is confirmed'))
+  assert.ok(confirmed.html.includes('To pay on delivery') && !confirmed.html.includes('Total paid'))
+  assert.ok(confirmed.text.includes('To pay in cash on delivery: ₹498'))
+  assert.ok(orderOutForDeliveryEmail(cod, site).text.includes('in cash ready'))
+  const alert = newOrderAlertEmail(cod, site)
+  assert.match(alert.subject, /COD$/)
+  assert.ok(alert.html.includes('New cash on delivery order'))
+  assert.ok(orderConfirmationEmail(order, site).html.includes('Total paid'), 'online orders keep the paid wording')
+}
+console.log('Cash on delivery emails passed.')

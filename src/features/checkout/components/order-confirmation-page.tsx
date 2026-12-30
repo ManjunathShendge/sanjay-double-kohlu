@@ -35,8 +35,13 @@ export async function OrderConfirmationPage({ orderNumber }: { orderNumber: unkn
     )
   }
 
-  const heading = HEADINGS[order.status]
   const isPaid = order.status === 'paid'
+  const cod = order.paymentMethod === 'cod'
+  const heading = isPaid && cod
+    ? { ...HEADINGS.paid, body: order.cashCollected ? 'Paid in cash on delivery. Thank you for shopping with us.' : `Please keep ${formatINRMinor(order.totalMinor)} in cash ready for the delivery person. Track each step of your delivery below.` }
+    : cod && order.status === 'cancelled'
+      ? { eyebrow: 'Order cancelled', title: 'This order was cancelled', body: 'This cash on delivery order was cancelled and nothing is due. Contact us if you think this is a mistake.' }
+      : HEADINGS[order.status]
   return (
     <Container className="py-10 md:py-16">
       <nav aria-label="Checkout progress" className="flex items-center justify-center text-eyebrow font-medium uppercase tracking-[0.16em] text-muted">
@@ -89,7 +94,7 @@ export async function OrderConfirmationPage({ orderNumber }: { orderNumber: unkn
               <div className="flex justify-between"><dt className="text-muted">Delivery</dt><dd className="text-navy">{order.shippingMinor === 0 ? 'Free' : formatINRMinor(order.shippingMinor)}</dd></div>
             </dl>
             <div className="mt-4 flex justify-between border-t border-line pt-5">
-              <span className="text-sm text-muted">{isPaid ? 'Total paid' : 'Order total'}</span>
+              <span className="text-sm text-muted">{isPaid && cod ? (order.cashCollected ? 'Total paid in cash' : 'To pay on delivery') : isPaid ? 'Total paid' : 'Order total'}</span>
               <span className="font-display text-2xl text-navy">{formatINRMinor(order.totalMinor)}</span>
             </div>
           </section>

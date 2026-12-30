@@ -136,7 +136,7 @@ async function Orders({ searchParams }: Pick<PageProps<'/admin/orders'>, 'search
                   <span className="block truncate text-xs text-muted">{order.email}</span>
                 </span>
                 <span className="text-sm text-navy">{formatINRMinor(order.totalMinor)}<span className="block text-xs text-muted">{order.itemCount} {order.itemCount === 1 ? 'item' : 'items'}</span></span>
-                <span className="flex flex-wrap gap-1.5"><PaymentBadge status={order.status} />{order.needsReview && <ReviewBadge />}</span>
+                <span className="flex flex-wrap gap-1.5"><PaymentBadge status={order.status} paymentMethod={order.paymentMethod} cashCollected={order.cashCollected} />{order.needsReview && <ReviewBadge />}</span>
                 <span className="flex flex-col items-start gap-1">
                   <span className="flex flex-wrap gap-1.5"><FulfilmentBadge status={order.fulfilment} paid={paid} />{paid && <DelayBadge outlook={outlook} />}</span>
                   {paid && outlook.kind === 'expected' && <span className="text-xs text-muted">Due {formatDeliveryDate(outlook.date)}</span>}

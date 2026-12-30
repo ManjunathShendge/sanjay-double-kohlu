@@ -7,7 +7,7 @@ import { formatAdminDate } from './badges'
 
 /**
  * One order on one printed page: what to pack, where it goes, and the handover record
- * the delivery person brings back. Every order is paid online, so nothing is collected.
+ * the delivery person brings back, with the cash to collect for a COD order.
  */
 export function DeliverySlip({ order, storePhone }: { order: PrintableOrder; storePhone: string | null }) {
   const a = order.address
@@ -22,13 +22,19 @@ export function DeliverySlip({ order, storePhone }: { order: PrintableOrder; sto
         </div>
         <div className="text-right">
           <p className="font-mono text-3xl font-semibold tracking-wide">{order.orderNumber}</p>
-          <p className="mt-1 text-xs text-muted">{order.paidAt ? `Paid ${formatAdminDate(order.paidAt)}` : null} · {FULFILMENT_ADMIN_LABEL[order.fulfilment]}</p>
+          <p className="mt-1 text-xs text-muted">{order.paidAt ? `${order.cashDueMinor ? 'Confirmed' : 'Paid'} ${formatAdminDate(order.paidAt)}` : null} · {FULFILMENT_ADMIN_LABEL[order.fulfilment]}</p>
         </div>
       </header>
 
-      <p className="mt-4 border-2 border-navy px-4 py-2 text-center text-sm font-semibold uppercase tracking-[0.16em]">
-        Prepaid · {formatINRMinor(order.totalMinor)} paid online · Do not collect money
-      </p>
+      {order.cashDueMinor ? (
+        <p className="mt-4 border-4 border-navy bg-gold-soft px-4 py-3 text-center text-lg font-bold uppercase tracking-[0.12em] print:bg-white">
+          Cash on delivery · Collect {formatINRMinor(order.cashDueMinor)}
+        </p>
+      ) : (
+        <p className="mt-4 border-2 border-navy px-4 py-2 text-center text-sm font-semibold uppercase tracking-[0.16em]">
+          Prepaid · {formatINRMinor(order.totalMinor)} paid online · Do not collect money
+        </p>
+      )}
 
       <div className="mt-6 grid gap-6 sm:grid-cols-[minmax(0,1fr)_14rem] print:grid-cols-[minmax(0,1fr)_14rem]">
         <section>

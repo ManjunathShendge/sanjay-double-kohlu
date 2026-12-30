@@ -140,7 +140,7 @@ async function handle(request: Request, route: { params: Promise<{ path: string[
         } else if (key === 'checkout') {
           const cart = await getServerCart()
           if (!cart.ok) throw new ApiError('Could not load your cart.', 503)
-          data = await startCheckout(body.customer, cart.lines, { couponCode: body.couponCode, expectedTotalMinor: body.expectedTotalMinor })
+          data = await startCheckout(body.customer, cart.lines, { couponCode: body.couponCode, expectedTotalMinor: body.expectedTotalMinor, paymentMethod: body.paymentMethod })
         } else if (key === 'profile') {
           try { data = await updateCustomerProfile(requireCustomer().id, body) }
           catch (error) { if (error instanceof ApiError) throw error; throw new ApiError(error instanceof Error ? error.message : 'Could not save profile.') }
