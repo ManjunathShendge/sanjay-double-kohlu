@@ -21,6 +21,9 @@ if (dsn) {
     },
     // Noise from browser extensions and flaky networks, not store bugs.
     ignoreErrors: ['ResizeObserver loop limit exceeded', 'ResizeObserver loop completed with undelivered notifications', /^Failed to fetch$/, /^Load failed$/],
+    // Scripts that extensions and automation tools inject into the page, never served by us:
+    // our code always loads from this site's own /_next/ address.
+    denyUrls: [/^app:\/\//, /^(chrome|moz|safari-web)-extension:\/\//],
   })
 }
 
