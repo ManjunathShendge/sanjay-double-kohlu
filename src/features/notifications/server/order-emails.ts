@@ -20,14 +20,14 @@ function alertRecipients() {
 }
 
 type OrderRow = {
-  id: string; order_number: string; full_name: string; email: string; phone: string
+  id: string; order_number: string; access_key: string; full_name: string; email: string; phone: string
   shipping_address: EmailOrder['address']; delivery_note: string | null
   subtotal_minor: string; shipping_minor: string; total_minor: string; promotions: EmailOrder['offers']
   expected_on: string | null; revised_on: string | null; delivery_person: string | null; delivery_person_phone: string | null
   payment_method: 'online' | 'cod'; cash_collected_at: Date | null
 }
 
-const RETURNING = 'id, order_number, full_name, email, phone, shipping_address, delivery_note, subtotal_minor, shipping_minor, promotions, total_minor, expected_delivery_on::text AS expected_on, revised_delivery_on::text AS revised_on, delivery_person, delivery_person_phone, payment_method, cash_collected_at'
+const RETURNING = 'id, order_number, access_key, full_name, email, phone, shipping_address, delivery_note, subtotal_minor, shipping_minor, promotions, total_minor, expected_delivery_on::text AS expected_on, revised_delivery_on::text AS revised_on, delivery_person, delivery_person_phone, payment_method, cash_collected_at'
 
 async function withItems(order: OrderRow): Promise<EmailOrder & { id: string }> {
   const items = await getDatabase()<{ product_name: string; variant_label: string; quantity: number; line_total_minor: string }[]>`
@@ -35,6 +35,7 @@ async function withItems(order: OrderRow): Promise<EmailOrder & { id: string }> 
   return {
     id: order.id,
     orderNumber: order.order_number,
+    accessKey: order.access_key,
     fullName: order.full_name,
     email: order.email,
     phone: order.phone,

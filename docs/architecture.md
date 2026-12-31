@@ -125,9 +125,15 @@ checkout reports that online payment is unavailable.
    Razorpay modal times out at 25. Expired holds are released whenever a new
    checkout starts.
 
-Guests can view an order confirmation only from the browser that placed it (an
-httpOnly cookie of recent order IDs); signed-in customers see their orders on
-`/account`. Delivery is currently free: `SHIPPING_FLAT_MINOR` in
+Guests open an order from the browser that placed it (an httpOnly cookie of
+recent order IDs), from its email links (which carry the order's secret
+`access_key`), or on `/track` with the order number and the checkout email or
+phone (failed tries are limited per visitor and per order in
+`commerce_order_lookups`). The app gets the same key after placing or looking up
+an order. Signed-in customers see their orders on `/account`; guest orders are
+linked to an account (`linkGuestOrders`) only by a proven email: the Google
+identity's email, or a confirmed email while Supabase requires email
+confirmation. Delivery is currently free: `SHIPPING_FLAT_MINOR` in
 `src/features/orders/model.ts` sets the charge.
 
 ## Rules

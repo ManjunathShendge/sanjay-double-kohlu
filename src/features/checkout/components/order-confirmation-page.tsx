@@ -3,7 +3,7 @@ import Link from 'next/link'
 
 import { Container } from '@/components/ui/container'
 import { ButtonLink } from '@/components/ui/button'
-import { FULFILMENT_LABEL, ORDER_STATUS_LABEL } from '@/features/orders/model'
+import { FULFILMENT_LABEL, isOrderNumber, ORDER_STATUS_LABEL } from '@/features/orders/model'
 import { OrderTracker } from '@/features/orders/components/order-tracker'
 import { getViewableOrder } from '@/features/orders/server/queries'
 import { OfferRows } from '@/features/promotions/components/coupon'
@@ -16,8 +16,8 @@ const HEADINGS = {
   expired: { eyebrow: 'Payment not completed', title: 'This order was not paid', body: 'The payment window closed before a payment was received. Your cart may still have your items.' },
 } as const
 
-export async function OrderConfirmationPage({ orderNumber }: { orderNumber: unknown }) {
-  const order = await getViewableOrder(orderNumber)
+export async function OrderConfirmationPage({ orderNumber, accessKey }: { orderNumber: unknown; accessKey: unknown }) {
+  const order = await getViewableOrder(orderNumber, accessKey)
 
   if (!order) {
     return (
@@ -26,10 +26,10 @@ export async function OrderConfirmationPage({ orderNumber }: { orderNumber: unkn
           <PackageCheck aria-hidden className="size-7" />
         </div>
         <h1 className="mt-6 font-display text-4xl text-navy md:text-5xl">Order not found</h1>
-        <p className="mx-auto mt-4 max-w-lg text-sm leading-relaxed text-muted">Orders can be viewed from the browser that placed them, or from your account if you were signed in. If you need help, contact us with your order number.</p>
+        <p className="mx-auto mt-4 max-w-lg text-sm leading-relaxed text-muted">Open the link in your order email, or find your order with its number and the email or phone number used at checkout. If you need help, contact us with your order number.</p>
         <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
-          <ButtonLink href="/account" variant="navy" size="lg">My account</ButtonLink>
-          <ButtonLink href="/collections/all" variant="outline" size="lg">Shop All</ButtonLink>
+          <ButtonLink href={`/track${isOrderNumber(orderNumber) ? `?order=${orderNumber}` : ''}`} variant="navy" size="lg">Find your order</ButtonLink>
+          <ButtonLink href="/account" variant="outline" size="lg">My account</ButtonLink>
         </div>
       </Container>
     )

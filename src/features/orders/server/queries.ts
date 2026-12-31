@@ -4,7 +4,8 @@ import { getDatabase, hasDatabaseConfig } from '@/lib/database/postgres'
 import { getCurrentCustomer } from '@/features/auth/server/session'
 import type { Deduction } from '@/features/promotions/model'
 import { isOrderNumber, type FulfilmentStatus, type OrderStatus, type PaymentMethod } from '../model'
-import { readRecentOrderIds } from './orders'
+import { linkGuestOrders } from './guest-orders'
+import { readRecentOrderIds, UUID_PATTERN } from './orders'
 import { mobileContext } from '@/lib/mobile-context'
 
 /** What the customer sees about delivery. Delivery person details only while it is out. */
@@ -71,17 +72,20 @@ export interface OrderDetails {
 }
 
 /**
- * Loads an order only for the browser that placed it or the signed-in customer
- * who owns it. Anyone else gets null, even with a valid order number.
+ * Loads an order only for the browser that placed or looked it up, the signed-in
+ * customer who owns it, or someone with its secret key (from its email links, or the
+ * app's key after placing or looking it up). Anyone else gets null, even with a valid
+ * order number.
  */
-export async function getViewableOrder(orderNumber: unknown): Promise<OrderDetails | null> {
+export async function getViewableOrder(orderNumber: unknown, accessKey?: unknown): Promise<OrderDetails | null> {
   if (!isOrderNumber(orderNumber) || !hasDatabaseConfig()) return null
   const [recentIds, customer] = await Promise.all([readRecentOrderIds(), getCurrentCustomer()])
   const mobileKey = mobileContext.getStore()?.orderKey ?? null
-  if (!recentIds.length && !customer && !mobileKey) return null
+  const keys = [accessKey, mobileKey].filter((key): key is string => typeof key === 'string' && UUID_PATTERN.test(key))
+  if (!recentIds.length && !customer && !keys.length) return null
 
   const sql = getDatabase()
-  const [order] = await sql<{
+  const find = () => sql<{
     id: string
     order_number: string
     status: OrderStatus
@@ -115,8 +119,15 @@ export async function getViewableOrder(orderNumber: unknown): Promise<OrderDetai
       subtotal_minor, shipping_minor, promotions, total_minor, payment_method, cash_collected_at, created_at, paid_at
     FROM commerce_orders
     WHERE order_number = ${orderNumber}
-      AND (id = ANY(${recentIds}::uuid[]) OR (${customer?.id ?? null}::uuid IS NOT NULL AND customer_id = ${customer?.id ?? null}::uuid)
+      AND (id = ANY(${recentIds}::uuid[]) OR access_key = ANY(${keys}::uuid[])
+        OR (${customer?.id ?? null}::uuid IS NOT NULL AND customer_id = ${customer?.id ?? null}::uuid)
         OR (${mobileKey}::uuid IS NOT NULL AND cart_id IN (SELECT id FROM commerce_carts WHERE cart_key = ${mobileKey}::uuid)))`
+  let [order] = await find()
+  // A guest order placed with the customer's proven email becomes theirs on first view.
+  if (!order && customer) {
+    await linkGuestOrders(customer)
+    ;[order] = await find()
+  }
   if (!order) return null
 
   const items = await sql<{
@@ -177,9 +188,10 @@ export async function getViewableOrder(orderNumber: unknown): Promise<OrderDetai
   }
 }
 
-/** Paid and in-progress orders for a signed-in customer, newest first. */
-export async function listCustomerOrders(customerId: string): Promise<OrderSummary[]> {
+/** Paid and in-progress orders for a signed-in customer, newest first, with their guest orders linked. */
+export async function listCustomerOrders(customer: { id: string; email: string }): Promise<OrderSummary[]> {
   if (!hasDatabaseConfig()) return []
+  await linkGuestOrders(customer)
   const rows = await getDatabase()<{
     order_number: string
     status: OrderStatus
@@ -194,7 +206,7 @@ export async function listCustomerOrders(customerId: string): Promise<OrderSumma
       o.revised_delivery_on::text AS revised_on, o.total_minor, o.created_at,
       COALESCE((SELECT SUM(quantity) FROM commerce_order_items i WHERE i.order_id = o.id), 0) AS item_count
     FROM commerce_orders o
-    WHERE o.customer_id = ${customerId} AND o.status IN ('paid', 'pending_payment')
+    WHERE o.customer_id = ${customer.id} AND o.status IN ('paid', 'pending_payment')
     ORDER BY o.created_at DESC
     LIMIT 20`
   return rows.map((row) => ({

@@ -12,6 +12,7 @@ import type { StorefrontSettings } from '@/features/content/server/queries'
 const helpLinks = [
   { label: 'FAQ', href: '/pages/faqs' },
   { label: 'Contact', href: '/pages/contact' },
+  { label: 'Track an order', href: '/track' },
   { label: 'My orders', href: '/account' },
   { label: 'Delete account', href: '/pages/delete-account' },
 ]

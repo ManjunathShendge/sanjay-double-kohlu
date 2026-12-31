@@ -2,21 +2,22 @@ import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Linking, Text, View } from 'react-native';
-import { Page, Heading, State, RowLink, Action, s } from '@/components/ui/shop';
+import { Page, Heading, State, RowLink, Action, Field, Consent, ConsentText, s } from '@/components/ui/shop';
 import { Button } from '@/components/ui/button';
 import { api } from '@/lib/api/client';
 import { DELIVERY_STEPS, type Order, type OrderDetail, deliveryDate, money, label } from '@/lib/api/types';
 import { useAuth } from '@/features/auth';
 import { useCartChange } from '@/features/cart';
 import { useProfile, useSaveProfile } from '@/features/customer';
-import { orderKey, recentOrders } from './storage';
+import { CONSENT_REQUIRED } from '@/lib/consent';
+import { orderKey, recentOrders, rememberOrder } from './storage';
 
 export function OrdersScreen({notifications=false}:{notifications?:boolean}) {
   const {session}=useAuth();const [page,setPage]=useState(1);const profile=useProfile();const save=useSaveProfile();
   const query=useQuery({queryKey:[notifications?'notifications':'orders',session?.user.id,page],queryFn:({signal})=>api<Order[]>(`${notifications?'notifications':'orders'}?page=${page}`,undefined,{signal}),enabled:!!session,staleTime:0});
   const recent=useQuery({queryKey:['guest-orders'],queryFn:recentOrders,enabled:!session});
   return <Page><Heading title={notifications?'Your updates':'Your orders'} subtitle={notifications?'The latest status of your purchases.':'Track your orders or stock up on your favourites.'}/>
-    {!session?<><RowLink title="Sign in to see all your orders" onPress={()=>router.push('/login')}/><Text style={s.heading}>Recent orders on this device</Text>{recent.data?.map(number=><RowLink key={number} title={number} onPress={()=>router.push({pathname:'/orders/[number]',params:{number}})}/>)}{!recent.data?.length&&<State empty="Orders placed on this device will appear here."/>}</>:<>
+    {!session?<><RowLink title="Sign in to see all your orders" onPress={()=>router.push('/login')}/><Text style={s.heading}>Recent orders on this device</Text>{recent.data?.map(number=><RowLink key={number} title={number} onPress={()=>router.push({pathname:'/orders/[number]',params:{number}})}/>)}{!recent.data?.length&&<State empty="Orders placed on this device will appear here."/>}{!notifications&&<TrackOrder/>}</>:<>
       <State loading={query.isPending} error={query.error} retry={()=>void query.refetch()}/>
       {notifications&&!!query.data?.length&&<Action label="Mark updates as read" secondary run={()=>save.mutateAsync({markNotificationsRead:true})}/>}
       {query.data?.map(order=><RowLink key={order.orderNumber} title={`${notifications&&new Date(order.updatedAt??order.createdAt).getTime()>new Date(profile.data?.notificationsReadAt??0).getTime()?'New · ':''}${order.orderNumber}`}
@@ -25,6 +26,24 @@ export function OrdersScreen({notifications=false}:{notifications?:boolean}) {
       <View style={s.row}><Button label="Previous" disabled={page===1} onPress={()=>setPage(p=>p-1)} /><Button label="Next" disabled={!query.data||query.data.length<20} onPress={()=>setPage(p=>p+1)}/></View>
     </>}
   </Page>;
+}
+/** Opens a guest order placed elsewhere, from its number and the checkout email or phone. */
+function TrackOrder() {
+  const client=useQueryClient();const [orderNumber,setOrderNumber]=useState('');const [contact,setContact]=useState('');
+  const [consent,setConsent]=useState(false);const [errors,setErrors]=useState<{orderNumber?:string;contact?:string;consent?:string}>({});
+  return <View style={s.card}><Text style={s.heading}>Track an order</Text><Text style={s.muted}>Placed on another device or on the website? Enter its order number and the email or phone number given at checkout.</Text>
+    <Field label="Order number" value={orderNumber} onChangeText={setOrderNumber} autoCapitalize="characters" autoCorrect={false} error={errors.orderNumber}/>
+    <Field label="Email or phone number" value={contact} onChangeText={setContact} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" error={errors.contact}/>
+    <Consent checked={consent} error={errors.consent} onChange={value=>{setConsent(value);setErrors(e=>({...e,consent:undefined}));}}><ConsentText purpose="find my order"/></Consent>
+    <Action label="Track order" run={async()=>{
+      if(!consent){setErrors({consent:CONSENT_REQUIRED});throw new Error(CONSENT_REQUIRED);}
+      const result=await api<{ok:boolean;message?:string;errors?:typeof errors;orderNumber:string;orderKey:string}>('orders/lookup',{orderNumber,contact,consent});
+      setErrors(result.errors??{});
+      if(!result.ok)throw new Error(result.message??'Please check your details.');
+      await rememberOrder(result.orderNumber,result.orderKey);await client.invalidateQueries({queryKey:['guest-orders']});
+      router.push({pathname:'/orders/[number]',params:{number:result.orderNumber}});
+    }}/>
+  </View>;
 }
 export function OrderScreen() {
   const {number}=useLocalSearchParams<{number:string}>();const {session}=useAuth();const cart=useCartChange();const client=useQueryClient();

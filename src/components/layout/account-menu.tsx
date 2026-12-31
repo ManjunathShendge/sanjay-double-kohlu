@@ -37,9 +37,10 @@ function useViewer() {
   return viewer
 }
 
-const links = [
+// Guests track an order by its number instead of opening the account page.
+const links: Array<{ href: string; guestHref?: string; label: string; hint: string; icon: typeof User }> = [
   { href: '/account', label: 'My account', hint: 'Profile and sign-in details', icon: User },
-  { href: '/account#orders', label: 'Track my orders', hint: 'Order status and history', icon: Package },
+  { href: '/account#orders', guestHref: '/track', label: 'Track my orders', hint: 'Order status and history', icon: Package },
   { href: '/pages/faqs', label: 'Help & FAQs', hint: 'Delivery, returns and more', icon: CircleHelp },
 ]
 
@@ -161,7 +162,7 @@ export function AccountMenu({ className }: { className?: string }) {
               </div>
 
               <ul className="p-2">
-                {links.map(({ href, label, hint, icon: Icon }, i) => (
+                {links.map(({ href, guestHref, label, hint, icon: Icon }, i) => (
                   <motion.li
                     key={href}
                     initial={{ opacity: 0, x: -6 }}
@@ -169,7 +170,7 @@ export function AccountMenu({ className }: { className?: string }) {
                     transition={{ delay: 0.05 + i * 0.04, duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
                   >
                     <Link
-                      href={href}
+                      href={viewer ? href : guestHref ?? href}
                       onClick={close}
                       className="group flex items-center gap-3.5 rounded-card px-3 py-2.5 transition-colors duration-300 hover:bg-parchment/70"
                     >

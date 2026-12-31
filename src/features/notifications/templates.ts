@@ -3,6 +3,8 @@
 
 export interface EmailOrder {
   orderNumber: string
+  /** The order's secret key, so its links open on any device without signing in. */
+  accessKey?: string
   fullName: string
   email: string
   phone: string
@@ -125,7 +127,8 @@ const orderBadge = (orderNumber: string) =>
 const button = (href: string, label: string) =>
   `<p style="margin:20px 0 0"><a href="${escapeHtml(href)}" style="display:inline-block;background:#13205a;color:#ffffff;text-decoration:none;font-size:13px;letter-spacing:2px;text-transform:uppercase;padding:14px 24px">${escapeHtml(label)}</a></p>`
 
-const orderLink = (order: EmailOrder, siteUrl: string) => `${siteUrl}/order-confirmation?order=${encodeURIComponent(order.orderNumber)}`
+const orderLink = (order: EmailOrder, siteUrl: string) =>
+  `${siteUrl}/order-confirmation?order=${encodeURIComponent(order.orderNumber)}${order.accessKey ? `&key=${encodeURIComponent(order.accessKey)}` : ''}`
 
 const firstNameOf = (order: EmailOrder) => order.fullName.split(' ')[0] || order.fullName
 

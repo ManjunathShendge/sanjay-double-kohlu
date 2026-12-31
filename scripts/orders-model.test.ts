@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import crypto from 'node:crypto'
 
 import { EMPTY_CUSTOMER, normalizeCustomer, validateCustomer } from '../src/features/checkout/model'
-import { codUnavailableReason, COD_MAX_ORDER_MINOR, createOrderNumber, isOrderNumber, isPaymentMethod, paymentLabel } from '../src/features/orders/model'
+import { codUnavailableReason, COD_MAX_ORDER_MINOR, createOrderNumber, isOrderNumber, isPaymentMethod, normalizeOrderNumber, parseOrderContact, paymentLabel } from '../src/features/orders/model'
 import { verifyCheckoutSignature, verifyWebhookSignature } from '../src/features/payments/signature'
 
 // Checkout signature: HMAC-SHA256 of "order_id|payment_id" with the key secret.
@@ -112,3 +112,25 @@ console.log('Delivery steps, delivery dates and stock checks passed.')
   assert.equal(paymentLabel({ status: 'cancelled', paymentMethod: 'cod', cashCollected: false }), 'Cancelled')
 }
 console.log('Cash on delivery checks passed.')
+
+// Guest order lookup: order numbers typed loosely, and the checkout email or phone.
+{
+  assert.equal(normalizeOrderNumber('SDK-7Q4M9XKP'), 'SDK-7Q4M9XKP')
+  assert.equal(normalizeOrderNumber(' sdk-7q4m 9xkp '), 'SDK-7Q4M9XKP', 'any case, with spaces')
+  assert.equal(normalizeOrderNumber('7Q4M9XKP'), 'SDK-7Q4M9XKP', 'without the prefix')
+  assert.equal(normalizeOrderNumber('SDKABCDE'), 'SDK-SDKABCDE', 'a suffix that starts with SDK')
+  assert.equal(normalizeOrderNumber('SDKSDKABCDE'), 'SDK-SDKABCDE')
+  assert.equal(normalizeOrderNumber('SDK-7Q4M9XK0'), null, 'characters never used')
+  assert.equal(normalizeOrderNumber('SDK-7Q4M9XK'), null)
+  assert.equal(normalizeOrderNumber(42), null)
+
+  assert.deepEqual(parseOrderContact(' Asha@Example.com '), { email: 'asha@example.com', phone: null })
+  assert.deepEqual(parseOrderContact('+91 98765 43210'), { email: null, phone: '9876543210' })
+  assert.deepEqual(parseOrderContact('098765-43210'), { email: null, phone: '9876543210' })
+  assert.equal(parseOrderContact('98765'), null, 'too few digits to prove anything')
+  assert.equal(parseOrderContact('asha@'), null)
+  assert.equal(parseOrderContact('call 9876543210'), null, 'only digits and phone punctuation')
+  assert.equal(parseOrderContact(''), null)
+  assert.equal(parseOrderContact(null), null)
+}
+console.log('Guest order lookup checks passed.')

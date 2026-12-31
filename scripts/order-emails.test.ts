@@ -40,6 +40,14 @@ assert.ok(!orderOutForDeliveryEmail({ ...order, deliveryPerson: null }, site).ht
 const delayed = orderDelayedEmail({ ...order, revisedOn: '2026-12-18' }, site)
 assert.ok(delayed.html.includes('Friday, 18 December') && delayed.text.includes('Friday, 18 December'), 'the revised date is shown')
 
+{
+  const key = '0b9c6f5e-3a43-4d6f-9d0a-2b1f7c8e4a11'
+  const keyed = orderConfirmationEmail({ ...order, accessKey: key }, site)
+  assert.ok(keyed.html.includes(`order-confirmation?order=SDK-7Q4M9XKP&amp;key=${key}`), 'the order link carries its key')
+  assert.ok(keyed.text.includes(`order-confirmation?order=SDK-7Q4M9XKP&key=${key}`))
+  assert.ok(!newOrderAlertEmail({ ...order, accessKey: key }, site).html.includes(key), 'the key is only sent to the customer')
+}
+
 assert.match(orderDeliveredEmail(order, site).subject, /delivered/)
 
 const alert = newOrderAlertEmail(order, site)

@@ -66,6 +66,30 @@ export function isOrderNumber(value: unknown): value is string {
   return typeof value === 'string' && /^SDK-[A-HJ-NP-Z2-9]{8}$/.test(value)
 }
 
+/** An order number as a customer types it: any case, with spaces, or without "SDK-". */
+export function normalizeOrderNumber(value: unknown): string | null {
+  if (typeof value !== 'string') return null
+  const compact = value.toUpperCase().replace(/[\s-]/g, '')
+  const number = `SDK-${compact.length === 11 && compact.startsWith('SDK') ? compact.slice(3) : compact}`
+  return isOrderNumber(number) ? number : null
+}
+
+/** The email or phone number given at checkout. Phones compare on their last 10 digits. */
+export type OrderContact = { email: string; phone: null } | { email: null; phone: string }
+
+export function parseOrderContact(value: unknown): OrderContact | null {
+  if (typeof value !== 'string') return null
+  const trimmed = value.trim()
+  if (trimmed.includes('@')) {
+    return trimmed.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed) ? { email: trimmed.toLowerCase(), phone: null } : null
+  }
+  const digits = trimmed.replace(/\D/g, '')
+  return /^[\d\s()+-]+$/.test(trimmed) && digits.length >= 10 && digits.length <= 15 ? { email: null, phone: digits.slice(-10) } : null
+}
+
+/** Failed order lookups allowed in an hour, before further tries are refused. */
+export const ORDER_LOOKUP_LIMITS = { perVisitor: 10, perOrder: 20 } as const
+
 export const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
   pending_payment: 'Awaiting payment',
   paid: 'Paid',

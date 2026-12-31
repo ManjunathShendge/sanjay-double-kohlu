@@ -7,7 +7,7 @@ import { getDatabase, type Transaction } from '@/lib/database/postgres'
 
 const RECENT_ORDERS_COOKIE = 'commerce_recent_orders'
 const RECENT_ORDERS_LIMIT = 10
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+export const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 /** Order IDs this browser started, so guests can view their own confirmation page. */
 export async function readRecentOrderIds() {

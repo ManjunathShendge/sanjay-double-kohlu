@@ -17,7 +17,7 @@ export default function AccountPage() {
 
 async function CustomerAccount() {
   const customer = await requireCustomer()
-  const orders = await listCustomerOrders(customer.id)
+  const orders = await listCustomerOrders(customer)
   return <div className="mx-auto max-w-3xl">
     <p className="text-xs uppercase tracking-[0.25em] text-gold-ink">My account</p>
     <h1 className="mt-4 break-words font-display text-4xl text-navy sm:text-5xl">Welcome, <em>{customer.name}.</em></h1>
@@ -33,7 +33,7 @@ async function CustomerAccount() {
     <section id="orders" className="mt-8 scroll-mt-32 rounded-card border border-line bg-surface p-6 sm:p-9" aria-labelledby="orders-heading">
       <h2 id="orders-heading" className="font-display text-3xl text-navy">Your orders</h2>
       {orders.length === 0
-        ? <p className="mt-4 text-sm text-muted">Orders you place while signed in will appear here.</p>
+        ? <p className="mt-4 text-sm text-muted">Orders you place while signed in will appear here, along with orders placed as a guest with your verified email. Looking for another order? <Link href="/track" className="text-gold-ink underline underline-offset-4">Find it with your order number</Link>.</p>
         : <ul className="mt-6 divide-y divide-line text-sm">
             {orders.map((order) => (
               <li key={order.orderNumber} className="flex flex-wrap items-center justify-between gap-3 py-4">

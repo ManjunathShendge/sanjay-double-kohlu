@@ -11,6 +11,7 @@ import { quoteCart } from '@/features/promotions/server/promotions'
 import { SHIPPING_FLAT_MINOR } from '@/features/orders/model'
 import { startCheckout } from '@/features/checkout/server/mutations'
 import { getViewableOrder } from '@/features/orders/server/queries'
+import { linkGuestOrders, lookupGuestOrder } from '@/features/orders/server/guest-orders'
 import { checkPincodeAction } from '@/features/shipping/actions'
 import { getSoldOutSkusAction } from '@/features/inventory/actions'
 import { getStorefrontSettings, getPage, getPosts, getPost } from '@/features/content/server/queries'
@@ -117,6 +118,7 @@ async function handle(request: Request, route: { params: Promise<{ path: string[
         else if (key === 'orders' || key === 'notifications') {
           const customer = requireCustomer()
           const page = Math.max(1, Math.min(10000, Number(url.searchParams.get('page')) || 1))
+          if (page === 1) await linkGuestOrders(customer)
           data = await getDatabase()`SELECT order_number AS "orderNumber", status, fulfilment_status AS fulfilment,
             total_minor::float8 AS "totalMinor", created_at AS "createdAt", updated_at AS "updatedAt",
             expected_delivery_on::text AS "expectedOn", revised_delivery_on::text AS "revisedOn"
@@ -141,6 +143,10 @@ async function handle(request: Request, route: { params: Promise<{ path: string[
           const cart = await getServerCart()
           if (!cart.ok) throw new ApiError('Could not load your cart.', 503)
           data = await startCheckout(body.customer, cart.lines, { couponCode: body.couponCode, expectedTotalMinor: body.expectedTotalMinor, paymentMethod: body.paymentMethod, consent: body.consent })
+        } else if (key === 'orders/lookup') {
+          // The key lets this device open the order, as if it had placed it.
+          const result = await lookupGuestOrder({ orderNumber: body.orderNumber, contact: body.contact, consent: body.consent })
+          data = result.ok ? { ok: true, orderNumber: result.orderNumber, orderKey: result.accessKey } : result
         } else if (key === 'profile') {
           try { data = await updateCustomerProfile(requireCustomer().id, body) }
           catch (error) { if (error instanceof ApiError) throw error; throw new ApiError(error instanceof Error ? error.message : 'Could not save profile.') }

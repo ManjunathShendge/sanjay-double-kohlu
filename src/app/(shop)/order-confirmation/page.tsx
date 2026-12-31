@@ -19,6 +19,6 @@ export default function Page({ searchParams }: PageProps<'/order-confirmation'>)
 }
 
 async function OrderLoader({ searchParams }: { searchParams: PageProps<'/order-confirmation'>['searchParams'] }) {
-  const { order } = await searchParams
-  return <OrderConfirmationPage orderNumber={order} />
+  const { order, key } = await searchParams
+  return <OrderConfirmationPage orderNumber={order} accessKey={key} />
 }
