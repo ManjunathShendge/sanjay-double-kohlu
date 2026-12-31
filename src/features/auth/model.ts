@@ -1,5 +1,18 @@
 import { CONSENT_REQUIRED, hasConsent } from '@/lib/consent'
 
+/**
+ * Per hour. A visitor is one IP address (or IPv6 block), which a household or a mobile
+ * network can share, so those limits are higher than the per-account ones.
+ */
+export const AUTH_LIMITS = {
+  signInFailuresPerVisitor: 20,
+  signInFailuresPerAccount: 10,
+  signUpsPerVisitor: 10,
+  /** Confirmation and password reset emails. */
+  emailsPerVisitor: 10,
+  emailsPerAccount: 3,
+} as const
+
 /** Restrict post-login navigation to customer destinations, never arbitrary URLs. */
 export function safeReturnTo(value: unknown): string {
   return typeof value === 'string' && ['/account', '/cart', '/checkout', '/admin', '/studio'].includes(value)

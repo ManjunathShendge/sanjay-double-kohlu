@@ -6,7 +6,7 @@ import { mobileContext } from '@/lib/mobile-context'
 
 import { getDatabase, hasDatabaseConfig } from '@/lib/database/postgres'
 import { getStorefrontCatalog } from '@/features/catalog/server/storefront'
-import { resolveVariant } from '@/features/cart/model'
+import { MAX_CART_LINES, resolveVariant } from '@/features/cart/model'
 import type { StoredCartLine } from '@/features/cart/model'
 
 export const CART_COOKIE = 'commerce_cart_key'
@@ -104,15 +104,18 @@ export async function addServerCartItem(sku: string, quantity = 1): Promise<Serv
   // statement sees the same snapshot, so the outer read takes the changed row from
   // `changed` and every other row from the table.
   const sql = getDatabase()
-  const [result] = await sql<{ blocked: boolean; lines: StoredCartLine[] }[]>`
+  const [result] = await sql<{ blocked: boolean; full: boolean; lines: StoredCartLine[] }[]>`
     WITH blocked AS (
       SELECT 1 FROM commerce_inventory
       WHERE sku = ${sku} AND (NOT active OR quantity_available <= quantity_reserved)
     ),
+    full_cart AS (
+      SELECT 1 WHERE (SELECT count(*) FROM commerce_cart_items WHERE cart_id = ${cartId} AND sku <> ${sku}) >= ${MAX_CART_LINES}
+    ),
     changed AS (
       INSERT INTO commerce_cart_items (cart_id, sku, quantity, unit_price_minor, currency, product_snapshot)
       SELECT ${cartId}::bigint, ${sku}::text, ${quantity}::int, ${Math.round(match.variant.price * 100)}::bigint, 'INR', ${sql.json(snapshot(match))}::jsonb
-      WHERE NOT EXISTS (SELECT 1 FROM blocked)
+      WHERE NOT EXISTS (SELECT 1 FROM blocked) AND NOT EXISTS (SELECT 1 FROM full_cart)
       ON CONFLICT (cart_id, sku) DO UPDATE SET
         quantity = LEAST(99, commerce_cart_items.quantity + EXCLUDED.quantity),
         unit_price_minor = EXCLUDED.unit_price_minor,
@@ -125,9 +128,10 @@ export async function addServerCartItem(sku: string, quantity = 1): Promise<Serv
       UNION ALL
       SELECT id, sku, quantity FROM commerce_cart_items WHERE cart_id = ${cartId} AND sku <> ${sku}
     )
-    SELECT EXISTS (SELECT 1 FROM blocked) AS blocked,
+    SELECT EXISTS (SELECT 1 FROM blocked) AS blocked, EXISTS (SELECT 1 FROM full_cart) AS full,
       COALESCE((SELECT json_agg(json_build_object('sku', sku, 'quantity', quantity) ORDER BY id) FROM lines), '[]'::json) AS lines`
   if (result.blocked) return { ok: false, message: 'This selected pack is unavailable.', lines: [] }
+  if (result.full) return { ok: false, message: `Your cart can hold up to ${MAX_CART_LINES} different packs.`, lines: [] }
   return done(toLines(result.lines))
 }
 
@@ -170,19 +174,22 @@ export async function clearServerCart(): Promise<ServerCartResult> {
   return done([])
 }
 
-/** Replaces the server cart with the browser's copy: one multi-row insert, however many lines. */
-export async function syncServerCart(lines: StoredCartLine[]): Promise<ServerCartResult> {
+/** Replaces the server cart with the browser's copy (up to the cart's line limit) in one insert. */
+export async function syncServerCart(lines: unknown): Promise<ServerCartResult> {
   if (!hasDatabaseConfig()) return notConfigured()
   const sql = getDatabase()
   const [{ products: shopProducts }, cartId] = await Promise.all([getStorefrontCatalog(), openCartId()])
-  const rows = lines.flatMap((line) => {
-    if (!Number.isInteger(line.quantity) || line.quantity < 1 || line.quantity > 99) return []
-    const match = resolveVariant(shopProducts, line.sku)
+  // A server action takes whatever is posted to it, not only what the browser's cart sends.
+  const input: unknown[] = Array.isArray(lines) ? lines.slice(0, MAX_CART_LINES) : []
+  const rows = input.flatMap((line) => {
+    const { sku, quantity } = (line ?? {}) as Partial<Record<keyof StoredCartLine, unknown>>
+    if (typeof sku !== 'string' || typeof quantity !== 'number' || !Number.isInteger(quantity) || quantity < 1 || quantity > 99) return []
+    const match = resolveVariant(shopProducts, sku)
     if (!match?.variant.active) return []
     return [{
       cart_id: cartId,
-      sku: line.sku,
-      quantity: line.quantity,
+      sku,
+      quantity,
       unit_price_minor: Math.round(match.variant.price * 100),
       currency: 'INR',
       // sql.json, not JSON.stringify: a string would be stored as a JSON string, not an object.

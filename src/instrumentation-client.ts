@@ -11,11 +11,12 @@ if (dsn) {
     // Every page load is traced locally; 10% in production keeps costs low.
     tracesSampleRate: process.env.NODE_ENV === 'development' ? 1 : 0.1,
     // Keep customer data out of reports: no user info, cookies (session tokens), request
-    // bodies (checkout forms) or query strings. Only the browser and referring page are kept.
+    // bodies (checkout forms), query strings or referring page (it can hold an order's key).
+    // Only the browser is kept.
     dataCollection: {
       userInfo: false,
       cookies: false,
-      httpHeaders: { request: { allow: ['user-agent', 'referer'] }, response: false },
+      httpHeaders: { request: { allow: ['user-agent'] }, response: false },
       httpBodies: [],
       urlQueryParams: false,
     },

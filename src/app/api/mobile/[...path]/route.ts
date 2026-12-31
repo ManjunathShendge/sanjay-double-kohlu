@@ -18,7 +18,7 @@ import { getStorefrontSettings, getPage, getPosts, getPost } from '@/features/co
 import { faqGroups } from '@/features/content/faqs'
 import { publishedFetchOptions } from '@/sanity/lib/live'
 import { submitEnquiry } from '@/features/content/server/enquiries'
-import { readCustomerProfile, updateCustomerProfile, readProductReviews, saveProductReview } from '@/features/mobile/server/customer'
+import { CustomerInputError, readCustomerProfile, updateCustomerProfile, readProductReviews, saveProductReview } from '@/features/mobile/server/customer'
 import { getDatabase } from '@/lib/database/postgres'
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -149,10 +149,10 @@ async function handle(request: Request, route: { params: Promise<{ path: string[
           data = result.ok ? { ok: true, orderNumber: result.orderNumber, orderKey: result.accessKey } : result
         } else if (key === 'profile') {
           try { data = await updateCustomerProfile(requireCustomer().id, body) }
-          catch (error) { if (error instanceof ApiError) throw error; throw new ApiError(error instanceof Error ? error.message : 'Could not save profile.') }
+          catch (error) { throw error instanceof CustomerInputError ? new ApiError(error.message) : error }
         } else if (key === 'reviews') {
           try { data = await saveProductReview(requireCustomer(), body) }
-          catch (error) { if (error instanceof ApiError) throw error; throw new ApiError(error instanceof Error ? error.message : 'Could not save review.') }
+          catch (error) { throw error instanceof CustomerInputError ? new ApiError(error.message) : error }
         } else if (key === 'account/delete') {
           if (body.confirmation !== 'DELETE') throw new ApiError('Type DELETE to confirm.')
           // Cascades to the profile and reviews; orders keep their records with customer_id set to NULL.

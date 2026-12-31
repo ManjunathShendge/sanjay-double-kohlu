@@ -3,6 +3,8 @@ import type { CatalogProduct } from '@/features/catalog/model'
 export const CART_STORAGE_KEY = 'sanjay-double-kohlu:cart'
 export const CART_STORAGE_VERSION = 1
 export const CART_MAX_QUANTITY = 99
+/** Different packs one cart can hold, as checkout accepts. */
+export const MAX_CART_LINES = 50
 
 export interface StoredCartLine {
   sku: string

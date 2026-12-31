@@ -102,6 +102,9 @@ export function normalizeCode(value: unknown) {
 }
 export const isValidCode = (code: string) => /^[A-Z0-9-]{3,30}$/.test(code)
 
+/** Different wrong codes a visitor may try in an hour, before codes stop being checked. */
+export const WRONG_COUPON_CODES_PER_HOUR = 10
+
 /** A short summary such as "10% off" or "Buy 2, get 1 free". */
 export function describeOffer(promotion: Pick<Promotion, 'type' | 'percentOff' | 'amountOffMinor' | 'buyQuantity' | 'getQuantity'>) {
   if (promotion.type === 'percentage') return `${promotion.percentOff ?? 0}% off`

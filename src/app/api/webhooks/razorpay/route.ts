@@ -9,7 +9,7 @@ import { reportError } from '@/lib/monitoring'
 interface RazorpayWebhook {
   event?: string
   payload?: {
-    payment?: { entity?: { id?: string; order_id?: string; amount?: number; status?: string } }
+    payment?: { entity?: { id?: string; order_id?: string; amount?: number; currency?: string; status?: string } }
   }
 }
 
@@ -44,6 +44,7 @@ export async function POST(request: NextRequest) {
         razorpayOrderId: payment.order_id,
         razorpayPaymentId: payment.id,
         amountMinor: payment.amount,
+        currency: payment.currency,
       })
       // Payments for Razorpay orders this store did not create are acknowledged and logged only.
       if (!result.found) console.warn(`Razorpay ${event} for unknown order ${payment.order_id}`)

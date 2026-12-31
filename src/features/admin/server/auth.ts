@@ -4,16 +4,28 @@ import { notFound, redirect } from 'next/navigation'
 
 import { recordActivity } from '@/features/activity/server/record'
 import { getCurrentCustomer } from '@/features/auth/server/session'
+import { isEmailConfirmationRequired } from '@/lib/auth/providers'
+import { getDatabase } from '@/lib/database/postgres'
 
 /** Store staff, from ADMIN_EMAILS (comma separated). Empty means nobody can open /admin. */
 function adminEmails() {
   return new Set((process.env.ADMIN_EMAILS ?? '').split(',').map((email) => email.trim().toLowerCase()).filter(Boolean))
 }
 
+/**
+ * Staff are signed in with a listed email they have proven they own. Supabase marks every
+ * email as confirmed while confirmation is switched off, so then only a Google sign-in
+ * with that verified email counts: nobody can take a staff email by signing up first.
+ */
 export async function getAdmin() {
   const customer = await getCurrentCustomer()
-  if (!customer?.email || !customer.emailVerified) return null
-  return adminEmails().has(customer.email.toLowerCase()) ? customer : null
+  if (!customer?.email || !customer.emailVerified || !adminEmails().has(customer.email.toLowerCase())) return null
+  if (await isEmailConfirmationRequired()) return customer
+  const [google] = await getDatabase()`
+    SELECT 1 FROM auth.identities
+    WHERE user_id = ${customer.id} AND provider = 'google' AND identity_data->>'email_verified' = 'true'
+      AND lower(identity_data->>'email') = ${customer.email.toLowerCase()}`
+  return google ? customer : null
 }
 
 /** Whether an email is on the staff list, for labelling accounts on the Users screen. */

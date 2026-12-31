@@ -128,9 +128,9 @@ checkout reports that online payment is unavailable.
 Guests open an order from the browser that placed it (an httpOnly cookie of
 recent order IDs), from its email links (which carry the order's secret
 `access_key`), or on `/track` with the order number and the checkout email or
-phone (failed tries are limited per visitor and per order in
-`commerce_order_lookups`). The app gets the same key after placing or looking up
-an order. Signed-in customers see their orders on `/account`; guest orders are
+phone (failed tries are limited per visitor in `security_rate_hits`, which
+also limits failed sign-ins, sign-up and reset emails, and wrong coupon
+codes). The app gets the same key after placing or looking up an order. Signed-in customers see their orders on `/account`; guest orders are
 linked to an account (`linkGuestOrders`) only by a proven email: the Google
 identity's email, or a confirmed email while Supabase requires email
 confirmation. Delivery is currently free: `SHIPPING_FLAT_MINOR` in

@@ -112,6 +112,8 @@ export async function markOrderPaid(input: {
   razorpayOrderId: string
   razorpayPaymentId: string
   amountMinor: number
+  /** Razorpay's currency code; missing from older webhook payloads. */
+  currency?: string
 }): Promise<MarkPaidResult> {
   return getDatabase().begin(async (tx) => {
     const [order] = await tx<{
@@ -143,6 +145,7 @@ export async function markOrderPaid(input: {
     if (Number(order.total_minor) !== input.amountMinor) {
       reasons.push(`Paid ${input.amountMinor} paise but the order total is ${order.total_minor} paise`)
     }
+    if (input.currency !== undefined && input.currency !== 'INR') reasons.push(`Paid in ${input.currency}, not INR`)
 
     const items = await tx<{ id: string; sku: string; quantity: number; reserved: boolean }[]>`
       SELECT id, sku, quantity, reserved FROM commerce_order_items

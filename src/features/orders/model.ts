@@ -34,6 +34,8 @@ export const COD_MAX_ORDER_MINOR = 5_000_00
 export const CHECKOUT_LIMITS = {
   /** Checkouts started by one visitor in an hour, paid or not. Covers normal retries. */
   attemptsPerHour: 15,
+  /** Unpaid online checkouts one visitor can have holding stock at once, from other carts. */
+  openUnpaidPerVisitor: 3,
   /** COD orders placed by one visitor in 24 hours. */
   codPerDay: 3,
   /** COD orders not yet delivered for one phone number or email. */
@@ -87,8 +89,8 @@ export function parseOrderContact(value: unknown): OrderContact | null {
   return /^[\d\s()+-]+$/.test(trimmed) && digits.length >= 10 && digits.length <= 15 ? { email: null, phone: digits.slice(-10) } : null
 }
 
-/** Failed order lookups allowed in an hour, before further tries are refused. */
-export const ORDER_LOOKUP_LIMITS = { perVisitor: 10, perOrder: 20 } as const
+/** Failed order lookups a visitor may make in an hour, before further tries are refused. */
+export const ORDER_LOOKUP_FAILURES_PER_HOUR = 10
 
 export const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
   pending_payment: 'Awaiting payment',

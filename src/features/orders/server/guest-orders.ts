@@ -5,9 +5,10 @@ import { isEmailConfirmationRequired } from '@/lib/auth/providers'
 import { getDatabase, hasDatabaseConfig } from '@/lib/database/postgres'
 import { reportError } from '@/lib/monitoring'
 import { clientHash } from '@/lib/security/client-hash'
+import { isRateLimited, recordRateHit } from '@/lib/security/rate-limit'
 import { CONSENT_REQUIRED, hasConsent } from '@/lib/consent'
 
-import { normalizeOrderNumber, ORDER_LOOKUP_LIMITS, parseOrderContact } from '../model'
+import { normalizeOrderNumber, ORDER_LOOKUP_FAILURES_PER_HOUR, parseOrderContact } from '../model'
 
 /**
  * Links guest orders to this account when they were placed with an email the customer
@@ -55,7 +56,8 @@ const NOT_FOUND = 'We could not find an order with those details. Check the orde
 /**
  * Finds an order from its number and the email or phone given at checkout. Any mismatch
  * gives the same answer, so it does not reveal which orders exist. Failures are limited
- * per visitor and per order, so neither can be guessed.
+ * per visitor. Not per order: then anyone could lock a customer out of their own order,
+ * and guessing one order's email or phone from many addresses is still far out of reach.
  */
 export async function lookupGuestOrder(input: { orderNumber: unknown; contact: unknown; consent: unknown }): Promise<OrderLookupResult> {
   const orderNumber = normalizeOrderNumber(input.orderNumber)
@@ -67,25 +69,18 @@ export async function lookupGuestOrder(input: { orderNumber: unknown; contact: u
   if (!orderNumber || !contact || errors.consent) return { ok: false, message: 'Please check the highlighted fields.', errors }
   if (!hasDatabaseConfig()) return { ok: false, message: 'Order lookup is unavailable right now. Please try again later.' }
 
-  const sql = getDatabase()
-  const visitor = await clientHash()
-  const [recent] = await sql<{ by_visitor: number; by_order: number }[]>`
-    SELECT count(*) FILTER (WHERE client_hash = ${visitor})::int AS by_visitor,
-      count(*) FILTER (WHERE order_number = ${orderNumber})::int AS by_order
-    FROM commerce_order_lookups
-    WHERE created_at > now() - interval '1 hour' AND (client_hash = ${visitor} OR order_number = ${orderNumber})`
-  if (recent.by_visitor >= ORDER_LOOKUP_LIMITS.perVisitor || recent.by_order >= ORDER_LOOKUP_LIMITS.perOrder) {
+  const visitor = `visitor:${await clientHash()}`
+  if (await isRateLimited('order_lookup', [{ subject: visitor, max: ORDER_LOOKUP_FAILURES_PER_HOUR }])) {
     return { ok: false, message: 'Too many attempts. Please try again in an hour, or contact us with your order number.' }
   }
 
-  const [order] = await sql<{ id: string; order_number: string; access_key: string }[]>`
+  const [order] = await getDatabase()<{ id: string; order_number: string; access_key: string }[]>`
     SELECT id, order_number, access_key FROM commerce_orders
     WHERE order_number = ${orderNumber}
       AND (lower(email) = ${contact.email}
         OR right(regexp_replace(phone, '[^0-9]', '', 'g'), 10) = ${contact.phone})`
   if (order) return { ok: true, orderId: order.id, orderNumber: order.order_number, accessKey: order.access_key }
 
-  await sql`INSERT INTO commerce_order_lookups (client_hash, order_number) VALUES (${visitor}, ${orderNumber})`
-  await sql`DELETE FROM commerce_order_lookups WHERE created_at < now() - interval '1 day'`
+  await recordRateHit('order_lookup', [visitor])
   return { ok: false, message: NOT_FOUND }
 }

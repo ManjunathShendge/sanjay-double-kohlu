@@ -6,21 +6,25 @@ import { getAuthConfig } from './config'
 
 /**
  * Sign-in settings from the Supabase dashboard. Cached; a change there shows within the
- * hour. If they cannot be read, Google stays hidden and emails count as unconfirmed.
+ * hour. A failed read throws, so it is not cached and the next request tries again.
  */
-async function readAuthSettings(): Promise<{ google: boolean; emailConfirmation: boolean }> {
+async function fetchAuthSettings(): Promise<{ google: boolean; emailConfirmation: boolean }> {
   'use cache'
   cacheLife('hours')
-  const closed = { google: false, emailConfirmation: false }
   const config = getAuthConfig()
-  if (!config.ready) return closed
+  if (!config.ready) return { google: false, emailConfirmation: false }
+  const response = await fetch(`${config.url}/auth/v1/settings`, { headers: { apikey: config.key } })
+  if (!response.ok) throw new Error(`Supabase settings returned ${response.status}`)
+  const settings = (await response.json()) as { external?: { google?: boolean }; mailer_autoconfirm?: boolean }
+  return { google: settings.external?.google === true, emailConfirmation: settings.mailer_autoconfirm === false }
+}
+
+/** If the settings cannot be read, Google stays hidden and emails count as unconfirmed. */
+async function readAuthSettings() {
   try {
-    const response = await fetch(`${config.url}/auth/v1/settings`, { headers: { apikey: config.key } })
-    if (!response.ok) return closed
-    const settings = (await response.json()) as { external?: { google?: boolean }; mailer_autoconfirm?: boolean }
-    return { google: settings.external?.google === true, emailConfirmation: settings.mailer_autoconfirm === false }
+    return await fetchAuthSettings()
   } catch {
-    return closed
+    return { google: false, emailConfirmation: false }
   }
 }
 

@@ -1,12 +1,13 @@
 'use server'
 
-import { headers } from 'next/headers'
-
 import { recordActivity } from '@/features/activity/server/record'
 import { getServerAuth, isCustomerAuthConfigured } from '@/lib/auth/server'
 import { CONSENT_REQUIRED, CONSENT_VERSION, hasConsent } from '@/lib/consent'
+import { clientHash } from '@/lib/security/client-hash'
+import { isRateLimited, recordRateHit } from '@/lib/security/rate-limit'
 
 import {
+  AUTH_LIMITS,
   safeReturnTo,
   validateEmailOnly,
   validateNewPassword,
@@ -54,25 +55,44 @@ function friendly(error: { code?: string; status?: number; message: string }): s
   }
 }
 
-/** Server actions only run for same-origin requests, so the Origin header is the site's own address. */
-async function siteOrigin() {
-  const origin = (await headers()).get('origin')
-  return origin ?? process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000'
+const TOO_MANY_EMAILS = 'We have sent several emails already. Please wait an hour and try again.'
+
+/** Rate limit subjects: this visitor, and the account being signed in to or emailed. */
+async function limitSubjects(email: string) {
+  return { visitor: `visitor:${await clientHash()}`, account: `email:${email.toLowerCase()}` }
 }
 
-async function callbackUrl(flow: 'signup' | 'recovery', returnTo?: string) {
-  const url = new URL('/auth/callback', await siteOrigin())
+/**
+ * Links in sign-up and reset emails always point at the site's configured address, never
+ * at a request header, so a forged request cannot send a customer's link elsewhere.
+ */
+function callbackUrl(flow: 'signup' | 'recovery', returnTo?: string) {
+  const url = new URL('/auth/callback', process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000')
   url.searchParams.set('flow', flow)
   if (returnTo) url.searchParams.set('returnTo', safeReturnTo(returnTo))
   return url.toString()
+}
+
+/** Counts a confirmation or reset email, unless this visitor or address has had enough this hour. */
+async function allowAuthEmail(email: string) {
+  const { visitor, account } = await limitSubjects(email)
+  if (await isRateLimited('auth_email', [{ subject: visitor, max: AUTH_LIMITS.emailsPerVisitor }, { subject: account, max: AUTH_LIMITS.emailsPerAccount }])) return false
+  await recordRateHit('auth_email', [visitor, account])
+  return true
 }
 
 export async function signInWithPasswordAction(input: { email: unknown; password: unknown; consent: unknown; returnTo: unknown }): Promise<AuthResult> {
   if (!isCustomerAuthConfigured()) return UNAVAILABLE
   const { values, errors } = validateSignIn(input)
   if (Object.keys(errors).length) return { ok: false, message: 'Please check the highlighted fields.', errors }
+  const { visitor, account } = await limitSubjects(values.email)
+  if (await isRateLimited('sign_in', [{ subject: visitor, max: AUTH_LIMITS.signInFailuresPerVisitor }, { subject: account, max: AUTH_LIMITS.signInFailuresPerAccount }])) {
+    return { ok: false, message: 'Too many failed sign-ins. Please wait an hour and try again, or reset your password.' }
+  }
   const auth = await getServerAuth()
   const { data, error } = await auth.auth.signInWithPassword(values)
+  // Only wrong passwords count: an unconfirmed email means the password was right.
+  if (error?.code === 'invalid_credentials') await recordRateHit('sign_in', [visitor, account])
   if (error) await logAuthFailure('auth.sign_in_failed', `Failed sign-in for ${values.email} (${error.code ?? 'error'})`, values.email, error)
   if (error) return { ok: false, message: friendly(error), unconfirmed: error.code === 'email_not_confirmed' }
   await rememberConsent(auth, data.user)
@@ -83,12 +103,19 @@ export async function signUpAction(input: { fullName: unknown; email: unknown; p
   if (!isCustomerAuthConfigured()) return UNAVAILABLE
   const { values, errors } = validateSignUp(input)
   if (Object.keys(errors).length) return { ok: false, message: 'Please check the highlighted fields.', errors }
+  const { visitor, account } = await limitSubjects(values.email)
+  if (await isRateLimited('sign_up', [{ subject: visitor, max: AUTH_LIMITS.signUpsPerVisitor }])
+    || await isRateLimited('auth_email', [{ subject: account, max: AUTH_LIMITS.emailsPerAccount }])) {
+    return { ok: false, message: TOO_MANY_EMAILS }
+  }
+  // Each sign-up sends a confirmation email.
+  await Promise.all([recordRateHit('sign_up', [visitor]), recordRateHit('auth_email', [account])])
   const { data, error } = await (await getServerAuth()).auth.signUp({
     email: values.email,
     password: values.password,
     options: {
       data: { full_name: values.fullName, consent_version: CONSENT_VERSION, consent_at: new Date().toISOString() },
-      emailRedirectTo: await callbackUrl('signup', safeReturnTo(input.returnTo)),
+      emailRedirectTo: callbackUrl('signup', safeReturnTo(input.returnTo)),
     },
   })
   if (error) {
@@ -104,10 +131,11 @@ export async function resendConfirmationAction(input: { email: unknown; returnTo
   if (!isCustomerAuthConfigured()) return UNAVAILABLE
   const { email, error: emailError } = validateEmailOnly(input.email)
   if (emailError) return { ok: false, message: emailError, errors: { email: emailError } }
+  if (!(await allowAuthEmail(email))) return { ok: false, message: TOO_MANY_EMAILS }
   const { error } = await (await getServerAuth()).auth.resend({
     type: 'signup',
     email,
-    options: { emailRedirectTo: await callbackUrl('signup', safeReturnTo(input.returnTo)) },
+    options: { emailRedirectTo: callbackUrl('signup', safeReturnTo(input.returnTo)) },
   })
   if (error) return { ok: false, message: friendly(error) }
   return { ok: true }
@@ -117,7 +145,9 @@ export async function requestPasswordResetAction(input: { email: unknown }): Pro
   if (!isCustomerAuthConfigured()) return UNAVAILABLE
   const { email, error: emailError } = validateEmailOnly(input.email)
   if (emailError) return { ok: false, message: emailError, errors: { email: emailError } }
-  const { error } = await (await getServerAuth()).auth.resetPasswordForEmail(email, { redirectTo: await callbackUrl('recovery') })
+  // Limited per request, not per account, so the answer still says nothing about whether one exists.
+  if (!(await allowAuthEmail(email))) return { ok: false, message: TOO_MANY_EMAILS }
+  const { error } = await (await getServerAuth()).auth.resetPasswordForEmail(email, { redirectTo: callbackUrl('recovery') })
   await recordActivity({ category: 'security', action: 'auth.password_reset_requested', actorType: 'guest', actorEmail: email, targetType: 'user', targetId: email, summary: `Password reset requested for ${email}` })
   // Unknown emails get the same answer, so the form cannot be used to find accounts.
   if (error && (error.status === 429 || error.code?.startsWith('over_'))) return { ok: false, message: friendly(error) }

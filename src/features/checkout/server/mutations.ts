@@ -138,27 +138,40 @@ export async function startCheckout(
   if (!cartKey) return { ok: false, message: 'Could not find your cart. Refresh the page and try again.' }
   const viewer = await getCurrentCustomer()
   const visitor = await clientHash()
+  const phoneDigits = customer.phone.replace(/\D/g, '').slice(-10)
 
   const orderId = crypto.randomUUID()
   const orderNumber = createOrderNumber()
   let totalMinor: number
   try {
     totalMinor = await getDatabase().begin(async (tx) => {
+      // One checkout at a time per visitor, and per phone number for COD, so the limits
+      // below cannot be beaten by sending many checkouts at once. Always visitor first,
+      // then phone, so two checkouts never wait on each other.
+      await tx`SELECT pg_advisory_xact_lock(hashtextextended(${`checkout:${visitor}`}, 0))`
+      if (paymentMethod === 'cod') await tx`SELECT pg_advisory_xact_lock(hashtextextended(${`cod:${phoneDigits}`}, 0))`
       await expireStaleOrders(tx)
 
-      // Abuse limits: too many checkouts from one visitor, or COD orders nobody pays for.
-      const [usage] = await tx<{ attempts: number; cod_today: number; open_cod: number }[]>`
+      // Abuse limits: too many checkouts from one visitor, unpaid checkouts holding stock,
+      // or COD orders nobody pays for.
+      const [usage] = await tx<{ attempts: number; open_unpaid: number; cod_today: number; open_cod: number }[]>`
         SELECT
           count(*) FILTER (WHERE client_hash = ${visitor} AND created_at > now() - interval '1 hour')::int AS attempts,
+          -- This cart's own unpaid attempt is released below, so it does not count.
+          count(*) FILTER (WHERE client_hash = ${visitor} AND status = 'pending_payment' AND expires_at > now()
+            AND cart_id IS DISTINCT FROM (SELECT id FROM commerce_carts WHERE cart_key = ${cartKey}))::int AS open_unpaid,
           count(*) FILTER (WHERE client_hash = ${visitor} AND payment_method = 'cod' AND status = 'paid'
             AND created_at > now() - interval '24 hours')::int AS cod_today,
           count(*) FILTER (WHERE payment_method = 'cod' AND status = 'paid' AND fulfilment_status <> 'delivered'
-            AND (right(regexp_replace(phone, '[^0-9]', '', 'g'), 10) = ${customer.phone.replace(/\D/g, '').slice(-10)}
+            AND (right(regexp_replace(phone, '[^0-9]', '', 'g'), 10) = ${phoneDigits}
               OR lower(email) = ${customer.email.toLowerCase()}))::int AS open_cod
         FROM commerce_orders
         WHERE client_hash = ${visitor} OR (payment_method = 'cod' AND status = 'paid' AND fulfilment_status <> 'delivered')`
       if (usage.attempts >= CHECKOUT_LIMITS.attemptsPerHour) {
         throw new CheckoutRejected('Too many checkout attempts. Please wait a while and try again, or contact us to place your order.')
+      }
+      if (usage.open_unpaid >= CHECKOUT_LIMITS.openUnpaidPerVisitor) {
+        throw new CheckoutRejected('You have unpaid checkouts open. Finish paying for one, or wait 30 minutes and try again.')
       }
       if (paymentMethod === 'cod' && (usage.cod_today >= CHECKOUT_LIMITS.codPerDay || usage.open_cod >= CHECKOUT_LIMITS.openCodPerCustomer)) {
         throw new CheckoutRejected('You already have cash on delivery orders on the way. Please pay online for this order, or contact us.')
@@ -331,7 +344,7 @@ export async function confirmPayment(input: unknown): Promise<ConfirmPaymentResu
   })
   // Anything other than captured is settled later by the webhook; the confirmation page shows it as pending.
   if (payment.status === 'captured') {
-    const paid = await markOrderPaid({ razorpayOrderId, razorpayPaymentId: payment.id, amountMinor: payment.amount })
+    const paid = await markOrderPaid({ razorpayOrderId, razorpayPaymentId: payment.id, amountMinor: payment.amount, currency: payment.currency })
     // Emails go out after the response, so the customer is never kept waiting on them.
     if (paid.found) after(() => sendOrderPlacedEmails(paid.orderNumber))
   }

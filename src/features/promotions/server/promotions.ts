@@ -7,9 +7,11 @@ import { getStorefrontCatalog } from '@/features/catalog/server/storefront'
 import { parseLines } from '@/features/checkout/model'
 import { SHIPPING_FLAT_MINOR } from '@/features/orders/model'
 import { getDatabase, hasDatabaseConfig, type Transaction } from '@/lib/database/postgres'
+import { clientHash } from '@/lib/security/client-hash'
+import { isRateLimited, recordRateHit } from '@/lib/security/rate-limit'
 
 import {
-  EMPTY_SCOPE, normalizeCode, parsePromotion, promotionLine, quotePromotions, validatePromotion,
+  EMPTY_SCOPE, normalizeCode, WRONG_COUPON_CODES_PER_HOUR, parsePromotion, promotionLine, quotePromotions, validatePromotion,
   type Promotion, type PromotionErrors, type PromotionLine, type PromotionQuote, type PromotionStatus,
 } from '../model'
 
@@ -127,7 +129,17 @@ export async function quoteCart(rawLines: unknown, couponCode: unknown): Promise
     return match?.variant.active ? [promotionLine(match.product, match.variant, quantity)] : []
   })
   const blocked = new Map(live.filter((p) => p.usageLimit !== null && p.used >= p.usageLimit).map((p) => [p.id, LIMIT_REACHED]))
-  return quoteWithUsage(priced, live, couponCode, blocked)
+  const code = normalizeCode(couponCode)
+  if (!code) return quoteWithUsage(priced, live, code, blocked)
+
+  // Wrong codes are limited per visitor, so codes cannot be found by guessing. Each
+  // different wrong code counts once: re-pricing a cart with the same typo costs nothing.
+  const visitor = `visitor:${await clientHash()}`
+  if (await isRateLimited('coupon', [{ subject: visitor, max: WRONG_COUPON_CODES_PER_HOUR }])) {
+    return { ...quoteWithUsage(priced, live, '', blocked), couponError: 'Too many codes tried. Please wait an hour and try again.' }
+  }
+  if (!live.some((promotion) => promotion.code === code)) await recordRateHit('coupon', [visitor], code)
+  return quoteWithUsage(priced, live, code, blocked)
 }
 
 /**
