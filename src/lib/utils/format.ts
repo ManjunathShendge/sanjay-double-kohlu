@@ -14,6 +14,18 @@ export function formatINRMinor(amountMinor: number) {
   return formatINR(amountMinor / 100)
 }
 
+const inrPaise = new Intl.NumberFormat('en-IN', {
+  style: 'currency',
+  currency: 'INR',
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+})
+
+/** Rupees and paise from integer paise, e.g. 2429 → "₹24.29". For tax amounts. */
+export function formatINRPaise(amountMinor: number) {
+  return inrPaise.format(amountMinor / 100)
+}
+
 /** Whole-number discount from MRP, e.g. (649, 749) → 13. */
 export function discountPercent(price: number, mrp: number) {
   if (mrp <= 0 || price >= mrp) return 0

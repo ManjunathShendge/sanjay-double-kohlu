@@ -153,7 +153,7 @@ export function CartDrawer() {
                     <span className="text-sm text-muted">Subtotal</span>
                     <span className="font-display text-2xl text-navy">{formatINRMinor(subtotalMinor)}</span>
                   </div>
-                  <p className="mt-1 text-xs text-muted">Delivery and taxes are calculated at checkout.</p>
+                  <p className="mt-1 text-xs text-muted">Prices include GST. Delivery is calculated at checkout.</p>
                   {hasUnavailable ? (
                     <button type="button" disabled className="mt-4 inline-flex h-14 w-full items-center justify-center rounded-btn bg-line px-6 text-label font-medium uppercase tracking-[0.18em] text-muted">Remove unavailable items first</button>
                   ) : (

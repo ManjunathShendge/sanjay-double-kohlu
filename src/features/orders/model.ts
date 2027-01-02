@@ -10,6 +10,34 @@ export const RAZORPAY_MODAL_TIMEOUT_SECONDS = 25 * 60
  */
 export const SHIPPING_FLAT_MINOR = 0
 
+/** The store's state. Deliveries inside it are charged CGST + SGST, others IGST. */
+export const STORE_STATE = 'Delhi'
+
+/**
+ * The GST included in tax-inclusive prices, one row per rate. Item offers lower the
+ * amount taxed, shared across lines in proportion to their value. Lines without a rate
+ * are left out.
+ */
+export function includedGst(lines: Array<{ amountMinor: number; ratePercent: number | null | undefined }>, itemDiscountMinor = 0) {
+  const subtotal = lines.reduce((total, line) => total + line.amountMinor, 0)
+  const charged = subtotal > 0 ? Math.max(0, subtotal - itemDiscountMinor) / subtotal : 0
+  const byRate = new Map<number, number>()
+  for (const line of lines) {
+    if (line.ratePercent == null || !Number.isFinite(line.ratePercent)) continue
+    byRate.set(line.ratePercent, (byRate.get(line.ratePercent) ?? 0) + line.amountMinor)
+  }
+  return [...byRate].sort(([a], [b]) => a - b).map(([ratePercent, amountMinor]) => ({
+    ratePercent,
+    taxMinor: Math.round(amountMinor * charged * ratePercent / (100 + ratePercent)),
+  }))
+}
+
+/** "CGST + SGST 5.0%" within the store's state, "IGST 5.0%" for the rest of India. */
+export function gstLabel(ratePercent: number, state?: string | null) {
+  const interState = state && !state.trim().toLowerCase().includes(STORE_STATE.toLowerCase())
+  return `${interState ? 'IGST' : 'CGST + SGST'} ${ratePercent.toFixed(1)}%`
+}
+
 /** Razorpay rejects orders below ₹1. */
 export const MIN_ORDER_MINOR = 100
 

@@ -25,8 +25,8 @@ const confirmation = orderConfirmationEmail(order, site)
 assert.match(confirmation.subject, /SDK-7Q4M9XKP/)
 assert.ok(!confirmation.html.includes('<script>'), 'customer-typed values are escaped')
 assert.ok(confirmation.html.includes('12 MG Road &amp; &quot;Lane&quot;'))
-assert.ok(confirmation.html.includes('₹498'), 'totals are formatted in rupees')
-assert.ok(confirmation.text.includes('Kachi Ghani Mustard Oil (1 L) × 2'), 'plain-text version lists items')
+assert.ok(confirmation.html.includes('Rs. 498.00'), 'totals are formatted in rupees')
+assert.ok(confirmation.text.includes('Kachi Ghani Mustard Oil\n  Rs. 249.00 × 2: Rs. 498.00'), 'plain-text version lists items')
 
 assert.ok(confirmation.html.includes('Tuesday, 15 December'), 'the expected delivery date is shown')
 
@@ -61,12 +61,40 @@ console.log('Order email checks passed: escaping, totals, delivery dates, delive
   const cod = { ...order, cashDue: true }
   const confirmed = orderConfirmationEmail(cod, site)
   assert.ok(confirmed.html.includes('cash on delivery order is confirmed'))
-  assert.ok(confirmed.html.includes('To pay on delivery') && !confirmed.html.includes('Total paid'))
-  assert.ok(confirmed.text.includes('To pay in cash on delivery: ₹498'))
+  assert.ok(confirmed.html.includes('Cash on Delivery (COD)') && confirmed.html.includes('To pay on delivery'))
+  assert.ok(confirmed.text.includes('Please keep Rs. 498.00 in cash ready'))
   assert.ok(orderOutForDeliveryEmail(cod, site).text.includes('in cash ready'))
   const alert = newOrderAlertEmail(cod, site)
   assert.match(alert.subject, /COD$/)
-  assert.ok(alert.html.includes('New cash on delivery order'))
-  assert.ok(orderConfirmationEmail(order, site).html.includes('Total paid'), 'online orders keep the paid wording')
+  assert.ok(alert.html.includes('New order created') && alert.html.includes('Cash on Delivery (COD)'))
+  assert.ok(orderConfirmationEmail(order, site).html.includes('Paid online (Razorpay)'), 'online orders keep the paid wording')
 }
 console.log('Cash on delivery emails passed.')
+
+// The receipt layout: unit price, SKU, placed time and the GST included in the total.
+{
+  const receipt: EmailOrder = {
+    ...order,
+    address: { addressLine1: 'wz-38, first floor, gali-17', city: 'west delhi', state: 'Delhi', postalCode: '110018', country: 'India' },
+    placedAt: '2026-12-28T13:46:00Z',
+    paymentMethod: 'cod',
+    cashDue: true,
+    items: [{ productName: 'Yellow Mustard Oil Rajasthan (Normal)', variantLabel: '1 Litre', sku: 'SKW-YMO-RJN-1L', quantity: 2, unitPriceMinor: 25500, lineTotalMinor: 51000, gstRatePercent: 5, imageUrl: 'https://cdn.sanity.io/images/p/production/oil.jpg?w=1200&auto=format' }],
+    subtotalMinor: 51000,
+    totalMinor: 51000,
+  }
+  const alert = newOrderAlertEmail(receipt, site)
+  assert.ok(alert.html.includes('2 items'))
+  assert.ok(alert.html.includes('#SDK-7Q4M9XKP · 7:16 pm · Dec 28'), 'order number with the time placed in India')
+  assert.ok(alert.html.includes('Rs. 255.00 × 2') && alert.html.includes('SKU: SKW-YMO-RJN-1L'))
+  assert.ok(alert.html.includes('(CGST + SGST 5.0%)') && alert.html.includes('Rs. 24.29'), 'GST included in a Delhi order')
+  assert.ok(alert.text.includes('Tax (CGST + SGST 5.0%): Rs. 24.29'))
+  assert.ok(alert.html.includes('src="https://cdn.sanity.io/images/p/production/oil.jpg?w=112&amp;h=112&amp;fit=crop&amp;fm=png"'), 'each item shows its photo')
+  const foreign = newOrderAlertEmail({ ...receipt, items: receipt.items.map((item) => ({ ...item, imageUrl: 'https://evil.example/x.png' })) }, site)
+  assert.ok(!foreign.html.includes('evil.example'), 'only Sanity CDN photos are shown')
+  const noida = orderConfirmationEmail({ ...receipt, address: { ...receipt.address, state: 'Uttar Pradesh' } }, site)
+  assert.ok(noida.html.includes('(IGST 5.0%)'), 'deliveries outside Delhi are charged IGST')
+  const legacy = orderConfirmationEmail({ ...receipt, items: receipt.items.map((item) => ({ ...item, gstRatePercent: null })) }, site)
+  assert.ok(!legacy.html.includes('GST'), 'no tax line for orders placed before rates were recorded')
+}
+console.log('Receipt layout passed.')

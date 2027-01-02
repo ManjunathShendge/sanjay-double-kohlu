@@ -1,6 +1,8 @@
 // Order email content: branded HTML with a plain-text twin. Every value from the
 // order is escaped, since names and addresses are typed by customers.
 
+import { gstLabel, includedGst, type PaymentMethod } from '@/features/orders/model'
+
 export interface EmailOrder {
   orderNumber: string
   /** The order's secret key, so its links open on any device without signing in. */
@@ -10,11 +12,21 @@ export interface EmailOrder {
   phone: string
   address: { addressLine1: string; addressLine2?: string; city: string; state: string; postalCode: string; country: string }
   deliveryNote: string | null
-  items: Array<{ productName: string; variantLabel: string; quantity: number; lineTotalMinor: number }>
+  /** When the order was placed (ISO timestamp). */
+  placedAt?: string
+  paymentMethod?: PaymentMethod
+  items: Array<{
+    productName: string; variantLabel: string; quantity: number; lineTotalMinor: number
+    sku?: string; unitPriceMinor?: number
+    /** GST included in the price, as recorded at checkout. */
+    gstRatePercent?: number | null
+    /** Sanity CDN photo of the pack, saved at checkout. */
+    imageUrl?: string | null
+  }>
   subtotalMinor: number
   shippingMinor: number
   /** Offers applied when the order was placed. */
-  offers?: Array<{ name: string; code: string | null; amountMinor: number }>
+  offers?: Array<{ name: string; code: string | null; amountMinor: number; type?: string }>
   totalMinor: number
   /** Expected delivery date (YYYY-MM-DD), and the revised one while delayed. */
   expectedOn?: string | null
@@ -26,6 +38,7 @@ export interface EmailOrder {
 }
 
 const BRAND = 'Sanjay Kohlu Wale India Private Limited'
+const STORE_ADDRESS = 'Main Pandav Road, Sunder Park, Shahdara, Delhi'
 
 export function escapeHtml(value: string) {
   return value.replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]!)
@@ -35,11 +48,39 @@ const deliveryDay = new Intl.DateTimeFormat('en-IN', { weekday: 'long', day: 'nu
 /** "Tuesday, 15 December" for a YYYY-MM-DD date. */
 const longDate = (date: string) => deliveryDay.format(new Date(`${date}T00:00:00Z`))
 
-const inr = (minor: number) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 }).format(minor / 100)
+const rupees = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+/** "Rs. 1,510.00", as on the printed receipt. */
+const inr = (minor: number) => `Rs. ${rupees.format(minor / 100)}`
+
+const placedTime = new Intl.DateTimeFormat('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Asia/Kolkata' })
+const placedDay = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'Asia/Kolkata' })
+/** "#SDK-7Q4M9XKP · 7:16 pm · Dec 28" */
+function orderLine(order: EmailOrder) {
+  if (!order.placedAt) return `#${order.orderNumber}`
+  const at = new Date(order.placedAt)
+  return `#${order.orderNumber} · ${placedTime.format(at).toLowerCase()} · ${placedDay.format(at)}`
+}
+
+const itemCount = (order: EmailOrder) => order.items.reduce((total, item) => total + item.quantity, 0)
+const paymentMethodOf = (order: EmailOrder): PaymentMethod => order.paymentMethod ?? (order.cashDue ? 'cod' : 'online')
+const paymentName = (order: EmailOrder) => (paymentMethodOf(order) === 'cod' ? 'Cash on Delivery (COD)' : 'Paid online (Razorpay)')
+
+/** GST included in the order, one row per rate. Shipping offers do not change it. */
+function taxRows(order: EmailOrder) {
+  const itemDiscount = (order.offers ?? []).filter((offer) => offer.type !== 'free_shipping').reduce((total, offer) => total + offer.amountMinor, 0)
+  return includedGst(order.items.map((item) => ({ amountMinor: item.lineTotalMinor, ratePercent: item.gstRatePercent })), itemDiscount)
+    .map((row) => ({ label: gstLabel(row.ratePercent, order.address.state), taxMinor: row.taxMinor }))
+}
 
 function addressLines(order: EmailOrder) {
   const a = order.address
   return [order.fullName, a.addressLine1, a.addressLine2, `${a.city}, ${a.state} ${a.postalCode}`, a.country, order.phone].filter(Boolean) as string[]
+}
+
+/** Name, street on one line, then "west delhi, Delhi 110018", as the receipt prints it. */
+function receiptAddressLines(order: EmailOrder) {
+  const a = order.address
+  return [order.fullName, [a.addressLine1, a.addressLine2].filter(Boolean).join(', '), `${a.city}, ${a.state} ${a.postalCode}`, order.phone]
 }
 
 // Shown in every email's help panel. Kept here so emails render without a CMS call.
@@ -105,20 +146,76 @@ ${step('3', 'Delivered', 'Enjoy, and tell us how you liked it.', false)}
 </table>`
 }
 
-function itemsTable(order: EmailOrder) {
-  const rows = order.items.map((item) => `<tr>
-<td style="padding:10px 0;border-bottom:1px solid #e4dac5;font-size:14px;color:#13205a">${escapeHtml(item.productName)}<br><span style="color:#63667a;font-size:12px">${escapeHtml(item.variantLabel)} × ${item.quantity}</span></td>
-<td style="padding:10px 0;border-bottom:1px solid #e4dac5;font-size:14px;color:#13205a;text-align:right;white-space:nowrap">${inr(item.lineTotalMinor)}</td></tr>`).join('')
-  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${rows}
-<tr><td style="padding:10px 0 2px;font-size:13px;color:#63667a">Subtotal</td><td style="padding:10px 0 2px;font-size:13px;text-align:right">${inr(order.subtotalMinor)}</td></tr>
-${(order.offers ?? []).map((offer) => `<tr><td style="padding:2px 0;font-size:13px;color:#85641a">${escapeHtml(offer.name)}${offer.code ? ` (${escapeHtml(offer.code)})` : ''}</td><td style="padding:2px 0;font-size:13px;color:#85641a;text-align:right">−${inr(offer.amountMinor)}</td></tr>`).join('')}
-<tr><td style="padding:2px 0;font-size:13px;color:#63667a">Delivery</td><td style="padding:2px 0;font-size:13px;text-align:right">${order.shippingMinor ? inr(order.shippingMinor) : 'Free'}</td></tr>
-<tr><td style="padding:10px 0;font-size:16px;color:#13205a;border-top:1px solid #e4dac5"><strong>${order.cashDue ? 'To pay on delivery' : 'Total paid'}</strong></td><td style="padding:10px 0;font-size:16px;color:#13205a;text-align:right;border-top:1px solid #e4dac5"><strong>${inr(order.totalMinor)}</strong></td></tr></table>`
+const LABEL = 'font-size:15px;font-weight:bold;color:#161a2e;margin:28px 0 12px'
+const ROW = 'padding:4px 0;font-size:14px;line-height:1.5;color:#161a2e'
+const MUTED = 'color:#63667a'
+const amountCell = (value: string, style = '') => `<td valign="top" style="${ROW};text-align:right;white-space:nowrap;${style}">${value}</td>`
+const unitPrice = (item: EmailOrder['items'][number]) => item.unitPriceMinor ?? Math.round(item.lineTotalMinor / item.quantity)
+
+/**
+ * A 56px square thumbnail, cropped by the Sanity CDN as a PNG, which every email client
+ * shows. Only Sanity CDN photos are used; without one the box stays empty so rows line up.
+ */
+function thumbnail(item: EmailOrder['items'][number]) {
+  const box = 'width:56px;height:56px;border:1px solid #e4dac5;border-radius:8px;overflow:hidden;background:#ffffff'
+  if (!item.imageUrl?.startsWith('https://cdn.sanity.io/images/')) return `<div style="${box}">&nbsp;</div>`
+  const src = `${item.imageUrl.split('?')[0]}?w=112&h=112&fit=crop&fm=png`
+  return `<div style="${box}"><img src="${escapeHtml(src)}" width="56" height="56" alt="${escapeHtml(item.productName)}" style="display:block;width:56px;height:56px;border:0"></div>`
 }
+
+/** The receipt: each item at its unit price, then subtotal, shipping, included GST and total. */
+function orderSummary(order: EmailOrder) {
+  const rows = order.items.map((item) => {
+    const detail = [escapeHtml(item.variantLabel), item.sku ? `SKU: ${escapeHtml(item.sku)}` : ''].filter(Boolean).join(' &nbsp;•&nbsp; ')
+    return `<tr><td style="padding:12px 0;border-bottom:1px solid #e4dac5"><table role="presentation" cellpadding="0" cellspacing="0"><tr>
+<td width="70" valign="top">${thumbnail(item)}</td>
+<td valign="top" style="font-size:14px;line-height:1.6;color:#161a2e">${escapeHtml(item.productName)}<br>
+<span style="${MUTED}">${inr(unitPrice(item))} × ${item.quantity}</span><br><span style="${MUTED};font-size:13px">${detail}</span></td></tr></table></td>
+<td valign="top" style="padding:12px 0;border-bottom:1px solid #e4dac5;font-size:14px;line-height:1.6;color:#161a2e;text-align:right;white-space:nowrap"><br>${inr(item.lineTotalMinor)}</td></tr>`
+  }).join('')
+  const offers = (order.offers ?? []).map((offer) => `<tr><td style="${ROW};color:#85641a">${escapeHtml(offer.name)}${offer.code ? ` (${escapeHtml(offer.code)})` : ''}</td>${amountCell(`−${inr(offer.amountMinor)}`, 'color:#85641a')}</tr>`).join('')
+  const taxes = taxRows(order).map((row) => `<tr><td style="${ROW}">Tax<br><span style="${MUTED}">(${row.label})</span></td>${amountCell(inr(row.taxMinor))}</tr>`).join('')
+  return `<p style="${LABEL}">Order summary</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${rows}
+<tr><td style="${ROW};padding-top:14px">Subtotal</td>${amountCell(inr(order.subtotalMinor), 'padding-top:14px;font-weight:bold')}</tr>
+${offers}
+<tr><td style="${ROW}">Shipping<br><span style="${MUTED}">(Standard)</span></td>${amountCell(inr(order.shippingMinor))}</tr>
+${taxes}
+<tr><td style="padding:16px 0 4px;border-top:1px solid #e4dac5;font-size:18px;font-weight:bold;color:#161a2e">Total</td><td style="padding:16px 0 4px;border-top:1px solid #e4dac5;font-size:18px;font-weight:bold;color:#161a2e;text-align:right;white-space:nowrap">${inr(order.totalMinor)}</td></tr></table>`
+}
+
+function paymentBlock(order: EmailOrder) {
+  return `<p style="${LABEL}">Payment</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="${ROW}">${paymentName(order)}${order.cashDue ? `<br><span style="${MUTED}">To pay on delivery</span>` : ''}</td>${amountCell(inr(order.totalMinor))}</tr></table>`
+}
+
+function shippingBlock(order: EmailOrder) {
+  return `<p style="${LABEL}">Shipping</p>
+<p style="font-size:14px;line-height:1.6;color:#161a2e;margin:0 0 12px">Standard</p>
+<p style="font-size:14px;line-height:1.6;color:#161a2e;margin:0">${receiptAddressLines(order).map(escapeHtml).join('<br>')}</p>`
+}
+
+const receipt = (order: EmailOrder) => orderSummary(order) + paymentBlock(order) + shippingBlock(order)
 
 function addressBlock(order: EmailOrder) {
   return `<p style="font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#85641a;margin:24px 0 6px">Delivering to</p>
 <p style="font-size:14px;line-height:1.6;color:#13205a;margin:0">${addressLines(order).map(escapeHtml).join('<br>')}</p>`
+}
+
+/** The receipt as plain text. */
+function textReceipt(order: EmailOrder) {
+  const items = order.items.map((item) =>
+    `${item.productName}\n  ${inr(unitPrice(item))} × ${item.quantity}: ${inr(item.lineTotalMinor)}\n  ${item.variantLabel}${item.sku ? ` • SKU: ${item.sku}` : ''}`)
+  return [
+    'Order summary', ...items, '',
+    `Subtotal: ${inr(order.subtotalMinor)}`,
+    ...(order.offers ?? []).map((offer) => `${offer.name}${offer.code ? ` (${offer.code})` : ''}: −${inr(offer.amountMinor)}`),
+    `Shipping (Standard): ${inr(order.shippingMinor)}`,
+    ...taxRows(order).map((row) => `Tax (${row.label}): ${inr(row.taxMinor)}`),
+    `Total: ${inr(order.totalMinor)}`, '',
+    `Payment: ${paymentName(order)}, ${inr(order.totalMinor)}`, '',
+    'Shipping: Standard', ...receiptAddressLines(order),
+  ].join('\n')
 }
 
 const orderBadge = (orderNumber: string) =>
@@ -132,7 +229,6 @@ const orderLink = (order: EmailOrder, siteUrl: string) =>
 
 const firstNameOf = (order: EmailOrder) => order.fullName.split(' ')[0] || order.fullName
 
-const textItems = (order: EmailOrder) => order.items.map((item) => `- ${item.productName} (${item.variantLabel}) × ${item.quantity}: ${inr(item.lineTotalMinor)}`).join('\n')
 
 export function orderConfirmationEmail(order: EmailOrder, siteUrl: string) {
   const firstName = firstNameOf(order)
@@ -143,10 +239,10 @@ export function orderConfirmationEmail(order: EmailOrder, siteUrl: string) {
       preheader: `Thank you, ${firstName}. We are preparing your order.`,
       heading: 'Thank you for your order',
       intro: `Namaste ${escapeHtml(firstName)}, ${order.cashDue ? `your cash on delivery order is confirmed and we are preparing it. Please keep <strong>${inr(order.totalMinor)}</strong> in cash ready for the delivery person.` : 'your payment was received and we are preparing your order.'}${expected} We will email you again when it is out for delivery.`,
-      body: orderBadge(order.orderNumber) + itemsTable(order) + addressBlock(order) + button(orderLink(order, siteUrl), 'View your order') + nextSteps(),
+      body: orderBadge(orderLine(order)) + receipt(order) + button(orderLink(order, siteUrl), 'View your order') + nextSteps(),
       siteUrl,
     }),
-    text: `Thank you for your order, ${firstName}.\n\nOrder ${order.orderNumber}\n${textItems(order)}\n${order.cashDue ? 'To pay in cash on delivery' : 'Total paid'}: ${inr(order.totalMinor)}\n${order.expectedOn ? `Expected delivery: ${longDate(order.expectedOn)}\n` : ''}\nDelivering to:\n${addressLines(order).join('\n')}\n\nView your order: ${orderLink(order, siteUrl)}\nWe will email you again when it is out for delivery.\n\nNeed help? Call or WhatsApp ${CONTACT.phone}, or reply to this email.\n${siteUrl}`,
+    text: `Thank you for your order, ${firstName}.\n\n${orderLine(order)}\n${order.expectedOn ? `Expected delivery: ${longDate(order.expectedOn)}\n` : ''}${order.cashDue ? `Please keep ${inr(order.totalMinor)} in cash ready on delivery.\n` : ''}\n${textReceipt(order)}\n\nView your order: ${orderLink(order, siteUrl)}\nWe will email you again when it is out for delivery.\n\nNeed help? Call or WhatsApp ${CONTACT.phone}, or reply to this email.\n${siteUrl}`,
   }
 }
 
@@ -191,26 +287,36 @@ export function orderDeliveredEmail(order: EmailOrder, siteUrl: string) {
       preheader: 'Your order has been delivered.',
       heading: 'Delivered',
       intro: `Your order has been delivered, ${escapeHtml(firstName)}. Thank you for choosing us. If anything is not right, just reply to this email.`,
-      body: orderBadge(order.orderNumber) + itemsTable(order),
+      body: orderBadge(orderLine(order)) + orderSummary(order),
       siteUrl,
     }),
     text: `Your order ${order.orderNumber} has been delivered. Thank you for choosing us.\nIf anything is not right, just reply to this email.\n${siteUrl}`,
   }
 }
 
+/** The shop's new-order alert, laid out like the printed order receipt. */
 export function newOrderAlertEmail(order: EmailOrder, siteUrl: string) {
   const adminUrl = `${siteUrl}/admin/orders/${order.orderNumber}`
+  const count = itemCount(order)
+  const items = `${count} item${count === 1 ? '' : 's'}`
+  const heading = 'New order created'
+  const contact = `${escapeHtml(order.fullName)} · ${escapeHtml(order.email)} · ${escapeHtml(order.phone)}`
   return {
-    subject: `New order ${order.orderNumber} · ${inr(order.totalMinor)}${order.cashDue ? ' · COD' : ''}`,
-    html: layout({
-      preheader: order.cashDue ? `${order.fullName} ordered ${inr(order.totalMinor)}, cash on delivery.` : `${order.fullName} paid ${inr(order.totalMinor)}.`,
-      heading: order.cashDue ? 'New cash on delivery order' : 'New paid order',
-      intro: `${escapeHtml(order.fullName)} (${escapeHtml(order.email)}, ${escapeHtml(order.phone)}) ${order.cashDue ? `placed a cash on delivery order. Collect ${inr(order.totalMinor)} in cash at the door.` : `paid ${inr(order.totalMinor)}.`}${order.deliveryNote ? `<br><br><strong>Customer note:</strong> ${escapeHtml(order.deliveryNote)}` : ''}`,
-      body: orderBadge(order.orderNumber) + itemsTable(order) + addressBlock(order)
-        + button(adminUrl, 'Open in admin'),
-      siteUrl,
-      forOwner: true,
-    }),
-    text: `New ${order.cashDue ? 'cash on delivery' : 'paid'} order ${order.orderNumber}: ${inr(order.totalMinor)}\n${order.fullName}, ${order.email}, ${order.phone}\n\n${textItems(order)}\n\n${addressLines(order).join('\n')}\n\n${adminUrl}`,
+    subject: `New order ${order.orderNumber} · ${inr(order.totalMinor)}${paymentMethodOf(order) === 'cod' ? ' · COD' : ''}`,
+    html: `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>${heading}</title></head>
+<body style="margin:0;padding:0;background:#ffffff;font-family:${SANS};color:#161a2e;-webkit-text-size-adjust:100%">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0">${escapeHtml(`${order.fullName} · ${inr(order.totalMinor)} · ${paymentName(order)}`)}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:28px 16px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px">
+<tr><td><table role="presentation" cellpadding="0" cellspacing="0"><tr>
+<td valign="top" style="font-size:15px;font-weight:bold;line-height:1.35;color:#161a2e;padding-right:14px">Sanjay<br>Kohlu<br>Wale</td>
+<td valign="top" style="font-size:14px;line-height:1.5;color:#4a4e63">${STORE_ADDRESS}</td></tr></table></td></tr>
+<tr><td style="padding-top:28px"><h1 style="font-size:26px;font-weight:bold;color:#161a2e;margin:0">${heading} <span style="font-size:14px;font-weight:normal;color:#4a4e63">${items}</span></h1>
+<p style="font-size:14px;color:#63667a;margin:6px 0 0">${escapeHtml(orderLine(order))}</p>
+<p style="margin:16px 0 0"><a href="${escapeHtml(adminUrl)}" style="display:inline-block;border:1px solid #c4c6d0;border-radius:6px;color:#4a4e63;text-decoration:none;font-size:14px;padding:9px 14px">View order</a></p>
+<p style="font-size:13px;line-height:1.6;color:#63667a;margin:18px 0 0">${contact}${order.deliveryNote ? `<br><strong style="color:#161a2e">Customer note:</strong> ${escapeHtml(order.deliveryNote)}` : ''}</p>
+${receipt(order)}
+</td></tr></table></td></tr></table></body></html>`,
+    text: `${heading} · ${items}\n${orderLine(order)}\n${order.fullName}, ${order.email}, ${order.phone}\n${order.deliveryNote ? `Customer note: ${order.deliveryNote}\n` : ''}\n${textReceipt(order)}\n\nView order: ${adminUrl}`,
   }
 }

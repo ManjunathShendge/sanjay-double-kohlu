@@ -24,6 +24,8 @@ export interface CatalogProduct {
   /** Every product photo in Studio order; the first matches image. */
   images?: CatalogImage[]
   variants: CatalogVariant[]
+  /** GST rate included in the prices, from the product or the store default. */
+  gstRatePercent?: number
   seo?: { title?: string; description?: string; noIndex?: boolean }
 }
 export interface CatalogCollection {

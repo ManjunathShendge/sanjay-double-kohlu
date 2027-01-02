@@ -24,14 +24,15 @@ type OrderRow = {
   shipping_address: EmailOrder['address']; delivery_note: string | null
   subtotal_minor: string; shipping_minor: string; total_minor: string; promotions: EmailOrder['offers']
   expected_on: string | null; revised_on: string | null; delivery_person: string | null; delivery_person_phone: string | null
-  payment_method: 'online' | 'cod'; cash_collected_at: Date | null
+  payment_method: 'online' | 'cod'; cash_collected_at: Date | null; created_at: Date
 }
 
-const RETURNING = 'id, order_number, access_key, full_name, email, phone, shipping_address, delivery_note, subtotal_minor, shipping_minor, promotions, total_minor, expected_delivery_on::text AS expected_on, revised_delivery_on::text AS revised_on, delivery_person, delivery_person_phone, payment_method, cash_collected_at'
+const RETURNING = 'id, order_number, access_key, full_name, email, phone, shipping_address, delivery_note, subtotal_minor, shipping_minor, promotions, total_minor, expected_delivery_on::text AS expected_on, revised_delivery_on::text AS revised_on, delivery_person, delivery_person_phone, payment_method, cash_collected_at, created_at'
 
 async function withItems(order: OrderRow): Promise<EmailOrder & { id: string }> {
-  const items = await getDatabase()<{ product_name: string; variant_label: string; quantity: number; line_total_minor: string }[]>`
-    SELECT product_name, variant_label, quantity, line_total_minor FROM commerce_order_items WHERE order_id = ${order.id} ORDER BY id`
+  const items = await getDatabase()<{ sku: string; product_name: string; variant_label: string; quantity: number; unit_price_minor: string; line_total_minor: string; gst_rate_percent: string | null; image_url: string | null }[]>`
+    SELECT sku, product_name, variant_label, quantity, unit_price_minor, line_total_minor, gst_rate_percent, image_url
+    FROM commerce_order_items WHERE order_id = ${order.id} ORDER BY id`
   return {
     id: order.id,
     orderNumber: order.order_number,
@@ -49,8 +50,19 @@ async function withItems(order: OrderRow): Promise<EmailOrder & { id: string }> 
     revisedOn: order.revised_on,
     deliveryPerson: order.delivery_person,
     deliveryPersonPhone: order.delivery_person_phone,
+    placedAt: new Date(order.created_at).toISOString(),
+    paymentMethod: order.payment_method,
     cashDue: order.payment_method === 'cod' && !order.cash_collected_at,
-    items: items.map((item) => ({ productName: item.product_name, variantLabel: item.variant_label, quantity: item.quantity, lineTotalMinor: Number(item.line_total_minor) })),
+    items: items.map((item) => ({
+      sku: item.sku,
+      productName: item.product_name,
+      variantLabel: item.variant_label,
+      quantity: item.quantity,
+      unitPriceMinor: Number(item.unit_price_minor),
+      lineTotalMinor: Number(item.line_total_minor),
+      gstRatePercent: item.gst_rate_percent === null ? null : Number(item.gst_rate_percent),
+      imageUrl: item.image_url,
+    })),
   }
 }
 

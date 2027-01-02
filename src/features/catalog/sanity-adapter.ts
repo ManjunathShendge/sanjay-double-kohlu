@@ -11,6 +11,7 @@ export interface SanityCatalogProduct {
   collectionIds?: string[] | null
   image?: SanityCatalogImage | null
   images?: SanityCatalogImage[] | null
+  gstRatePercent?: number | null
   seo?: { metaTitle?: string | null; metaDescription?: string | null; noIndex?: boolean | null } | null
   variants?: Array<{
     sku?: string | null; label?: string | null; price?: number | null; mrp?: number | null; packType?: string | null
@@ -36,6 +37,7 @@ export function mapSanityProduct(product: SanityCatalogProduct): CatalogProduct 
     image: image(product.image, product.title),
     images: (product.images ?? []).map((photo) => image(photo, product.title)).filter((photo) => photo !== undefined),
     collectionIds: product.collectionIds ?? [],
+    gstRatePercent: typeof product.gstRatePercent === 'number' ? product.gstRatePercent : undefined,
     seo: product.seo ? {
       title: product.seo.metaTitle || undefined, description: product.seo.metaDescription || undefined,
       noIndex: product.seo.noIndex === true,

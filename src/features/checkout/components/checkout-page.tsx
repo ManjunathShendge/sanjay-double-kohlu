@@ -16,14 +16,14 @@ import {
   type CheckoutCustomer,
   type CheckoutErrors,
 } from '@/features/checkout/model'
-import { codUnavailableReason, SHIPPING_FLAT_MINOR, type PaymentMethod } from '@/features/orders/model'
+import { codUnavailableReason, gstLabel, includedGst, SHIPPING_FLAT_MINOR, type PaymentMethod } from '@/features/orders/model'
 import { openRazorpayCheckout } from '@/features/payments/components/razorpay-checkout'
 import { CouponField, OfferRows, offerSavings, useCartQuote } from '@/features/promotions/components/coupon'
 import { checkPincodeAction } from '@/features/shipping/actions'
 import { normalizePincode, type PincodeCheck } from '@/features/shipping/pincodes'
 import { readSavedPincode, savePincode } from '@/features/shipping/saved-pincode'
 import { CONSENT_REQUIRED } from '@/lib/consent'
-import { formatINRMinor } from '@/lib/utils/format'
+import { formatINRMinor, formatINRPaise } from '@/lib/utils/format'
 
 type Customer = CheckoutCustomer
 type Errors = CheckoutErrors
@@ -45,6 +45,11 @@ export function CheckoutPage() {
   // A check result only counts while it matches the pincode currently in the field.
   const deliveryHere = delivery && delivery.status !== 'invalid' && delivery.pincode === normalizePincode(values.postalCode) ? delivery : null
   const totalMinor = subtotalMinor + SHIPPING_FLAT_MINOR - offerSavings(quote)
+  // Prices include GST; this shows how much of the total it is.
+  const taxes = includedGst(
+    lines.filter((line) => line.available).map((line) => ({ amountMinor: line.lineTotalMinor, ratePercent: line.product?.gstRatePercent })),
+    quote?.itemDiscountMinor,
+  )
   const codProblem = codUnavailableReason(totalMinor)
   // A cart that grows past the COD limit falls back to paying online.
   const paymentMethod: PaymentMethod = codProblem ? 'online' : chosenMethod
@@ -289,9 +294,15 @@ export function CheckoutPage() {
             <div className="flex items-center justify-between"><dt className="text-muted">Subtotal</dt><dd className="text-navy">{formatINRMinor(subtotalMinor)}</dd></div>
             <OfferRows deductions={quote?.deductions} />
             <div className="flex items-center justify-between"><dt className="text-muted">Delivery</dt><dd className="text-navy">{SHIPPING_FLAT_MINOR === 0 ? 'Free' : formatINRMinor(SHIPPING_FLAT_MINOR)}</dd></div>
+            {taxes.map((row) => (
+              <div key={row.ratePercent} className="flex items-start justify-between gap-4">
+                <dt className="text-muted">Tax <span className="block text-xs">({gstLabel(row.ratePercent, values.state)}, included)</span></dt>
+                <dd className="text-navy">{formatINRPaise(row.taxMinor)}</dd>
+              </div>
+            ))}
           </dl>
           <div className="mt-4 flex items-center justify-between border-t border-line pt-5">
-            <span className="text-sm text-muted">Total</span>
+            <span className="text-sm text-muted">Total{taxes.length > 0 && <span className="block text-xs">Inclusive of GST</span>}</span>
             <span className="font-display text-2xl text-navy">{formatINRMinor(totalMinor)}</span>
           </div>
           <CouponField quote={quote} pending={quotePending} />

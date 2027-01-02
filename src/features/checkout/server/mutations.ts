@@ -104,6 +104,8 @@ export async function startCheckout(
     variantLabel: string
     unitPriceMinor: number
     lineTotalMinor: number
+    gstRatePercent: number | null
+    imageUrl: string | null
   }> = []
   const offerLines: PromotionLine[] = []
   for (const line of lines) {
@@ -120,6 +122,8 @@ export async function startCheckout(
       variantLabel: match.variant.label,
       unitPriceMinor,
       lineTotalMinor: unitPriceMinor * line.quantity,
+      gstRatePercent: match.product.gstRatePercent ?? null,
+      imageUrl: (match.variant.image ?? match.product.image)?.src ?? null,
     })
     offerLines.push(promotionLine(match.product, match.variant, line.quantity))
   }
@@ -253,10 +257,10 @@ export async function startCheckout(
         await tx`
           INSERT INTO commerce_order_items (
             order_id, sku, product_name, product_slug, variant_label, quantity,
-            unit_price_minor, line_total_minor, reserved
+            unit_price_minor, line_total_minor, gst_rate_percent, image_url, reserved
           ) VALUES (
             ${orderId}, ${item.sku}, ${item.productName}, ${item.productSlug}, ${item.variantLabel},
-            ${item.quantity}, ${item.unitPriceMinor}, ${item.lineTotalMinor}, ${Boolean(stock)}
+            ${item.quantity}, ${item.unitPriceMinor}, ${item.lineTotalMinor}, ${item.gstRatePercent}, ${item.imageUrl}, ${Boolean(stock)}
           )`
       }
       if (paymentMethod === 'cod') await confirmCodOrder(tx, orderId)
