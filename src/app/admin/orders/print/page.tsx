@@ -6,7 +6,6 @@ import { DeliverySlip } from '@/features/admin/components/delivery-slip'
 import { PrintBar } from '@/features/admin/components/print-bar'
 import { requireAdmin } from '@/features/admin/server/auth'
 import { getPrintableOrders, orderView } from '@/features/admin/server/orders'
-import { getStorefrontSettings } from '@/features/content/server/queries'
 
 export const metadata: Metadata = { title: 'Delivery slips' }
 
@@ -22,7 +21,7 @@ export default function PrintQueuePage({ searchParams }: PageProps<'/admin/order
 async function Slips({ searchParams }: Pick<PageProps<'/admin/orders/print'>, 'searchParams'>) {
   await requireAdmin('Print delivery slips')
   const view = orderView((await searchParams).view)
-  const [orders, settings] = await Promise.all([getPrintableOrders({ view }), getStorefrontSettings()])
+  const orders = await getPrintableOrders({ view })
   if (!orders.length) {
     return (
       <p className="py-16 text-center text-muted">
@@ -34,7 +33,7 @@ async function Slips({ searchParams }: Pick<PageProps<'/admin/orders/print'>, 's
     <>
       <PrintBar orderNumbers={orders.map((order) => order.orderNumber)} label={`${orders.length} delivery ${orders.length === 1 ? 'slip' : 'slips'}, one per page`} />
       <div className="space-y-8 print:space-y-0">
-        {orders.map((order) => <DeliverySlip key={order.orderNumber} order={order} storePhone={settings.phoneNumbers[0] ?? null} />)}
+        {orders.map((order) => <DeliverySlip key={order.orderNumber} order={order} />)}
       </div>
     </>
   )

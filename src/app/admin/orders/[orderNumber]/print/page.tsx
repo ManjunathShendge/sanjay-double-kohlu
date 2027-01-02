@@ -6,7 +6,6 @@ import { DeliverySlip } from '@/features/admin/components/delivery-slip'
 import { PrintBar } from '@/features/admin/components/print-bar'
 import { requireAdmin } from '@/features/admin/server/auth'
 import { getPrintableOrders } from '@/features/admin/server/orders'
-import { getStorefrontSettings } from '@/features/content/server/queries'
 
 export const metadata: Metadata = { title: 'Delivery slip' }
 
@@ -21,12 +20,12 @@ export default function PrintOrderPage({ params }: PageProps<'/admin/orders/[ord
 async function Slip({ params }: Pick<PageProps<'/admin/orders/[orderNumber]/print'>, 'params'>) {
   await requireAdmin('Print delivery slip')
   const { orderNumber } = await params
-  const [orders, settings] = await Promise.all([getPrintableOrders({ orderNumber }), getStorefrontSettings()])
+  const orders = await getPrintableOrders({ orderNumber })
   if (!orders.length) notFound()
   return (
     <>
       <PrintBar orderNumbers={[orders[0].orderNumber]} label={`Delivery slip for ${orders[0].orderNumber}`} />
-      <DeliverySlip order={orders[0]} storePhone={settings.phoneNumbers[0] ?? null} />
+      <DeliverySlip order={orders[0]} />
     </>
   )
 }

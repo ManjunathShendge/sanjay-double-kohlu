@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { AlertTriangle, ArrowLeft, ExternalLink, Mail, Phone, Printer } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, ExternalLink, Mail, Phone, Printer, ReceiptText } from 'lucide-react'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { Suspense } from 'react'
@@ -8,9 +8,9 @@ import { DelayBadge, FulfilmentBadge, PaymentBadge, formatAdminDate } from '@/fe
 import { CancelCodOrder, DeliveryDatePanel, FulfilmentPanel, ResolveReview, StaffNote } from '@/features/admin/components/order-actions'
 import { requireAdmin } from '@/features/admin/server/auth'
 import { getAdminOrder, listDeliveryPeople, type AdminOrderDetails } from '@/features/admin/server/orders'
-import { FULFILMENT_ADMIN_LABEL, deliveryOutlook, formatDeliveryDate, isFulfilmentStatus } from '@/features/orders/model'
+import { FULFILMENT_ADMIN_LABEL, deliveryOutlook, formatDeliveryDate, gstLabel, includedGst, isFulfilmentStatus } from '@/features/orders/model'
 import { OfferRows } from '@/features/promotions/components/coupon'
-import { formatINRMinor } from '@/lib/utils/format'
+import { formatINRMinor, formatINRPaise } from '@/lib/utils/format'
 
 export const metadata: Metadata = { title: 'Order' }
 
@@ -56,6 +56,8 @@ async function OrderContent({ params }: Pick<PageProps<'/admin/orders/[orderNumb
   const cashDueMinor = paid && cod && !order.cashCollectedAt ? order.totalMinor : 0
   const outlook = deliveryOutlook({ fulfilment: order.fulfilment, expectedOn: order.expectedOn, revisedOn: order.revisedOn })
   const address = order.address
+  const itemDiscountMinor = order.offers.filter((offer) => offer.type !== 'free_shipping').reduce((total, offer) => total + offer.amountMinor, 0)
+  const taxes = includedGst(order.items.map((item) => ({ amountMinor: item.lineTotalMinor, ratePercent: item.gstRatePercent })), itemDiscountMinor)
   const copyableAddress = [order.fullName, address.addressLine1, address.addressLine2, `${address.city}, ${address.state} ${address.postalCode}`, address.country, order.phone].filter(Boolean).join('\n')
 
   return (
@@ -66,9 +68,13 @@ async function OrderContent({ params }: Pick<PageProps<'/admin/orders/[orderNumb
         <PaymentBadge status={order.status} paymentMethod={order.paymentMethod} cashCollected={Boolean(order.cashCollectedAt)} />
         <FulfilmentBadge status={order.fulfilment} paid={paid} />
         {paid && <DelayBadge outlook={outlook} />}
+        <a href={`/admin/orders/${order.orderNumber}/receipt`} target="_blank" rel="noreferrer"
+          className="ml-auto inline-flex h-11 items-center gap-2 rounded-btn border border-navy px-4 text-xs font-medium uppercase tracking-[0.16em] text-navy transition-colors hover:bg-navy hover:text-white">
+          <ReceiptText aria-hidden className="size-4" />Receipt
+        </a>
         {paid && (
           <a href={`/admin/orders/${order.orderNumber}/print`} target="_blank" rel="noreferrer"
-            className="ml-auto inline-flex h-11 items-center gap-2 rounded-btn border border-navy px-4 text-xs font-medium uppercase tracking-[0.16em] text-navy transition-colors hover:bg-navy hover:text-white">
+            className="inline-flex h-11 items-center gap-2 rounded-btn border border-navy px-4 text-xs font-medium uppercase tracking-[0.16em] text-navy transition-colors hover:bg-navy hover:text-white">
             <Printer aria-hidden className="size-4" />Print slip
           </a>
         )}
@@ -111,7 +117,11 @@ async function OrderContent({ params }: Pick<PageProps<'/admin/orders/[orderNumb
             <ul className="mt-4 divide-y divide-line border-y border-line">
               {order.items.map((item) => (
                 <li key={item.sku} className="flex items-center justify-between gap-4 py-3.5 text-sm">
-                  <span className="min-w-0">
+                  <span className="size-14 shrink-0 overflow-hidden rounded-lg border border-line bg-white">
+                    {/* eslint-disable-next-line @next/next/no-img-element -- Sanity CDN thumbnail saved with the order. */}
+                    {item.imageUrl?.startsWith('https://cdn.sanity.io/images/') && <img src={`${item.imageUrl.split('?')[0]}?w=112&h=112&fit=crop&auto=format`} alt="" width={56} height={56} className="size-full object-cover" />}
+                  </span>
+                  <span className="min-w-0 flex-1">
                     <span className="block text-navy"><span className="mr-2 inline-grid min-w-8 place-items-center rounded-full bg-navy px-2 py-0.5 text-xs font-medium text-white">{item.quantity}×</span>{item.productName}</span>
                     <span className="mt-1 block text-xs text-muted">{item.variantLabel} · <span className="font-mono">{item.sku}</span></span>
                   </span>
@@ -123,6 +133,9 @@ async function OrderContent({ params }: Pick<PageProps<'/admin/orders/[orderNumb
               <div className="flex justify-between"><dt className="text-muted">Subtotal</dt><dd className="text-navy">{formatINRMinor(order.subtotalMinor)}</dd></div>
               <OfferRows deductions={order.offers} />
               <div className="flex justify-between"><dt className="text-muted">Delivery</dt><dd className="text-navy">{order.shippingMinor ? formatINRMinor(order.shippingMinor) : 'Free'}</dd></div>
+              {taxes.map((row) => (
+                <div key={row.ratePercent} className="flex justify-between"><dt className="text-muted">Tax ({gstLabel(row.ratePercent, order.address.state)}, included)</dt><dd className="text-navy">{formatINRPaise(row.taxMinor)}</dd></div>
+              ))}
               <div className="flex justify-between border-t border-line pt-2 text-base"><dt className="text-navy">Total</dt><dd className="font-display text-2xl text-navy">{formatINRMinor(order.totalMinor)}</dd></div>
             </dl>
           </section>

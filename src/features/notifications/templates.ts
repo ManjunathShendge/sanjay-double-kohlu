@@ -294,29 +294,45 @@ export function orderDeliveredEmail(order: EmailOrder, siteUrl: string) {
   }
 }
 
-/** The shop's new-order alert, laid out like the printed order receipt. */
+/**
+ * The order receipt in the store's printed format: shop and address, "New order created",
+ * order number and time, then the order summary, payment and shipping. The new-order
+ * email, the admin receipt and the printed slip all use it. `viewOrderUrl` adds the
+ * "View order" button (not on paper).
+ */
+export function orderReceiptHtml(order: EmailOrder, viewOrderUrl?: string) {
+  const count = itemCount(order)
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;margin:0 auto;font-family:${SANS};color:#161a2e">
+<tr><td><table role="presentation" cellpadding="0" cellspacing="0"><tr>
+<td valign="top" style="font-size:15px;font-weight:bold;line-height:1.35;color:#161a2e;padding-right:14px">Sanjay<br>Kohlu<br>Wale</td>
+<td valign="top" style="font-size:14px;line-height:1.5;color:#4a4e63">${STORE_ADDRESS}</td></tr></table></td></tr>
+<tr><td style="padding-top:28px"><h1 style="font-size:26px;font-weight:bold;color:#161a2e;margin:0">New order created <span style="font-size:14px;font-weight:normal;color:#4a4e63">${count} item${count === 1 ? '' : 's'}</span></h1>
+<p style="font-size:14px;color:#63667a;margin:6px 0 0">${escapeHtml(orderLine(order))}</p>
+${viewOrderUrl ? `<p style="margin:16px 0 0"><a href="${escapeHtml(viewOrderUrl)}" style="display:inline-block;border:1px solid #c4c6d0;border-radius:6px;color:#4a4e63;text-decoration:none;font-size:14px;padding:9px 14px">View order</a></p>` : ''}
+${order.deliveryNote ? `<p style="font-size:13px;line-height:1.6;color:#63667a;margin:18px 0 0"><strong style="color:#161a2e">Customer note:</strong> ${escapeHtml(order.deliveryNote)}</p>` : ''}
+${receipt(order)}
+</td></tr></table>`
+}
+
+/** The shop's new-order alert: the order receipt. */
 export function newOrderAlertEmail(order: EmailOrder, siteUrl: string) {
   const adminUrl = `${siteUrl}/admin/orders/${order.orderNumber}`
   const count = itemCount(order)
-  const items = `${count} item${count === 1 ? '' : 's'}`
   const heading = 'New order created'
-  const contact = `${escapeHtml(order.fullName)} · ${escapeHtml(order.email)} · ${escapeHtml(order.phone)}`
   return {
     subject: `New order ${order.orderNumber} · ${inr(order.totalMinor)}${paymentMethodOf(order) === 'cod' ? ' · COD' : ''}`,
     html: `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>${heading}</title></head>
 <body style="margin:0;padding:0;background:#ffffff;font-family:${SANS};color:#161a2e;-webkit-text-size-adjust:100%">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0">${escapeHtml(`${order.fullName} · ${inr(order.totalMinor)} · ${paymentName(order)}`)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:28px 16px">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px">
-<tr><td><table role="presentation" cellpadding="0" cellspacing="0"><tr>
-<td valign="top" style="font-size:15px;font-weight:bold;line-height:1.35;color:#161a2e;padding-right:14px">Sanjay<br>Kohlu<br>Wale</td>
-<td valign="top" style="font-size:14px;line-height:1.5;color:#4a4e63">${STORE_ADDRESS}</td></tr></table></td></tr>
-<tr><td style="padding-top:28px"><h1 style="font-size:26px;font-weight:bold;color:#161a2e;margin:0">${heading} <span style="font-size:14px;font-weight:normal;color:#4a4e63">${items}</span></h1>
-<p style="font-size:14px;color:#63667a;margin:6px 0 0">${escapeHtml(orderLine(order))}</p>
-<p style="margin:16px 0 0"><a href="${escapeHtml(adminUrl)}" style="display:inline-block;border:1px solid #c4c6d0;border-radius:6px;color:#4a4e63;text-decoration:none;font-size:14px;padding:9px 14px">View order</a></p>
-<p style="font-size:13px;line-height:1.6;color:#63667a;margin:18px 0 0">${contact}${order.deliveryNote ? `<br><strong style="color:#161a2e">Customer note:</strong> ${escapeHtml(order.deliveryNote)}` : ''}</p>
-${receipt(order)}
-</td></tr></table></td></tr></table></body></html>`,
-    text: `${heading} · ${items}\n${orderLine(order)}\n${order.fullName}, ${order.email}, ${order.phone}\n${order.deliveryNote ? `Customer note: ${order.deliveryNote}\n` : ''}\n${textReceipt(order)}\n\nView order: ${adminUrl}`,
+${orderReceiptHtml(order, adminUrl)}
+</td></tr></table></body></html>`,
+    text: `${heading} · ${count} item${count === 1 ? '' : 's'}
+${orderLine(order)}
+${order.deliveryNote ? `Customer note: ${order.deliveryNote}
+` : ''}
+${textReceipt(order)}
+
+View order: ${adminUrl}`,
   }
 }

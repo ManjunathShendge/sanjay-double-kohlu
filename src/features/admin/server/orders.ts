@@ -1,6 +1,8 @@
 import 'server-only'
 
 import { getDatabase } from '@/lib/database/postgres'
+import { resolveVariant } from '@/features/cart/model'
+import { getFreshCartProducts } from '@/features/catalog/server/storefront'
 import type { Deduction } from '@/features/promotions/model'
 import {
   FULFILMENT_STEPS,
@@ -195,8 +197,38 @@ export interface AdminOrderDetails {
   packedAt: Date | null
   outForDeliveryAt: Date | null
   deliveredAt: Date | null
-  items: Array<{ sku: string; productName: string; productSlug: string | null; variantLabel: string; quantity: number; unitPriceMinor: number; lineTotalMinor: number }>
+  items: Array<{
+    sku: string; productName: string; productSlug: string | null; variantLabel: string; quantity: number; unitPriceMinor: number; lineTotalMinor: number
+    /** Recorded at checkout; empty for orders placed before GST rates and photos were kept. */
+    gstRatePercent: number | null; imageUrl: string | null
+  }>
   events: Array<{ kind: string; detail: Record<string, unknown>; actorEmail: string | null; createdAt: Date }>
+}
+
+type ReceiptItem = { sku: string; gstRatePercent: number | null; imageUrl: string | null }
+
+/**
+ * Orders placed before GST rates and photos were saved take them from today's catalog,
+ * so every receipt shows its tax. If the catalog cannot be read the items stay as they are.
+ */
+async function withCatalogDetails<T extends ReceiptItem>(items: T[]): Promise<T[]> {
+  const missing = [...new Set(items.filter((item) => item.gstRatePercent === null || !item.imageUrl).map((item) => item.sku))]
+  if (!missing.length) return items
+  try {
+    const products = (await Promise.all(Array.from({ length: Math.ceil(missing.length / 100) },
+      (_, i) => getFreshCartProducts(missing.slice(i * 100, i * 100 + 100))))).flat()
+    return items.map((item) => {
+      const match = resolveVariant(products, item.sku)
+      if (!match) return item
+      return {
+        ...item,
+        gstRatePercent: item.gstRatePercent ?? match.product.gstRatePercent ?? null,
+        imageUrl: item.imageUrl ?? (match.variant.image ?? match.product.image)?.src ?? null,
+      }
+    })
+  } catch {
+    return items
+  }
 }
 
 export async function getAdminOrder(orderNumber: unknown): Promise<AdminOrderDetails | null> {
@@ -218,8 +250,8 @@ export async function getAdminOrder(orderNumber: unknown): Promise<AdminOrderDet
     FROM commerce_orders WHERE order_number = ${orderNumber}`
   if (!order) return null
   const [items, events] = await Promise.all([
-    sql<{ sku: string; product_name: string; product_slug: string | null; variant_label: string; quantity: number; unit_price_minor: string; line_total_minor: string }[]>`
-      SELECT sku, product_name, product_slug, variant_label, quantity, unit_price_minor, line_total_minor
+    sql<{ sku: string; product_name: string; product_slug: string | null; variant_label: string; quantity: number; unit_price_minor: string; line_total_minor: string; gst_rate_percent: string | null; image_url: string | null }[]>`
+      SELECT sku, product_name, product_slug, variant_label, quantity, unit_price_minor, line_total_minor, gst_rate_percent, image_url
       FROM commerce_order_items WHERE order_id = ${order.id} ORDER BY id`,
     sql<{ kind: string; detail: Record<string, unknown>; actor_email: string | null; created_at: Date }[]>`
       SELECT kind, detail, actor_email, created_at FROM commerce_order_events
@@ -263,7 +295,7 @@ export async function getAdminOrder(orderNumber: unknown): Promise<AdminOrderDet
     packedAt: order.packed_at,
     outForDeliveryAt: order.shipped_at,
     deliveredAt: order.delivered_at,
-    items: items.map((item) => ({
+    items: await withCatalogDetails(items.map((item) => ({
       sku: item.sku,
       productName: item.product_name,
       productSlug: item.product_slug,
@@ -271,7 +303,9 @@ export async function getAdminOrder(orderNumber: unknown): Promise<AdminOrderDet
       quantity: item.quantity,
       unitPriceMinor: Number(item.unit_price_minor),
       lineTotalMinor: Number(item.line_total_minor),
-    })),
+      gstRatePercent: item.gst_rate_percent === null ? null : Number(item.gst_rate_percent),
+      imageUrl: item.image_url,
+    }))),
     events: events.map((event) => ({ kind: event.kind, detail: event.detail, actorEmail: event.actor_email, createdAt: event.created_at })),
   }
 }
@@ -430,7 +464,15 @@ export interface PrintableOrder {
   revisedOn: string | null
   deliveryPerson: string | null
   deliveryPersonPhone: string | null
-  items: Array<{ sku: string; productName: string; variantLabel: string; quantity: number }>
+  createdAt: Date
+  paymentMethod: PaymentMethod
+  subtotalMinor: number
+  shippingMinor: number
+  offers: Deduction[]
+  items: Array<{
+    sku: string; productName: string; variantLabel: string; quantity: number; unitPriceMinor: number; lineTotalMinor: number
+    gstRatePercent: number | null; imageUrl: string | null
+  }>
 }
 
 /**
@@ -451,16 +493,26 @@ export async function getPrintableOrders(input: { orderNumber?: string; view?: O
     shipping_address: AdminOrderDetails['address']; delivery_note: string | null; staff_note: string | null; total_minor: string; paid_at: Date | null
     payment_method: PaymentMethod; cash_collected_at: Date | null
     expected_on: string | null; revised_on: string | null; delivery_person: string | null; delivery_person_phone: string | null
+    created_at: Date; subtotal_minor: string; shipping_minor: string; promotions: Deduction[]
   }[]>`
     SELECT o.id, o.order_number, o.fulfilment_status, o.full_name, o.phone, o.shipping_address, o.delivery_note, o.staff_note, o.total_minor,
-      o.payment_method, o.cash_collected_at, o.paid_at, o.expected_delivery_on::text AS expected_on, o.revised_delivery_on::text AS revised_on,
+      o.created_at, o.subtotal_minor, o.shipping_minor, o.promotions, o.payment_method, o.cash_collected_at, o.paid_at, o.expected_delivery_on::text AS expected_on, o.revised_delivery_on::text AS revised_on,
       o.delivery_person, o.delivery_person_phone
     FROM commerce_orders o WHERE ${filter}
     ORDER BY o.created_at ASC LIMIT 100`
   if (!orders.length) return []
-  const items = await sql<{ order_id: string; sku: string; product_name: string; variant_label: string; quantity: number }[]>`
-    SELECT order_id, sku, product_name, variant_label, quantity FROM commerce_order_items
+  const rows = await sql<{
+    order_id: string; sku: string; product_name: string; variant_label: string; quantity: number
+    unit_price_minor: string; line_total_minor: string; gst_rate_percent: string | null; image_url: string | null
+  }[]>`
+    SELECT order_id, sku, product_name, variant_label, quantity, unit_price_minor, line_total_minor, gst_rate_percent, image_url
+    FROM commerce_order_items
     WHERE order_id = ANY(${orders.map((order) => order.id)}::uuid[]) ORDER BY id`
+  const items = await withCatalogDetails(rows.map((item) => ({
+    orderId: item.order_id, sku: item.sku, productName: item.product_name, variantLabel: item.variant_label, quantity: item.quantity,
+    unitPriceMinor: Number(item.unit_price_minor), lineTotalMinor: Number(item.line_total_minor),
+    gstRatePercent: item.gst_rate_percent === null ? null : Number(item.gst_rate_percent), imageUrl: item.image_url,
+  })))
   return orders.map((order) => ({
     orderNumber: order.order_number,
     fulfilment: order.fulfilment_status,
@@ -476,9 +528,12 @@ export async function getPrintableOrders(input: { orderNumber?: string; view?: O
     revisedOn: order.revised_on,
     deliveryPerson: order.delivery_person,
     deliveryPersonPhone: order.delivery_person_phone,
-    items: items.filter((item) => item.order_id === order.id).map((item) => ({
-      sku: item.sku, productName: item.product_name, variantLabel: item.variant_label, quantity: item.quantity,
-    })),
+    createdAt: order.created_at,
+    paymentMethod: order.payment_method,
+    subtotalMinor: Number(order.subtotal_minor),
+    shippingMinor: Number(order.shipping_minor),
+    offers: order.promotions,
+    items: items.filter((item) => item.orderId === order.id),
   }))
 }
 
